@@ -1,0 +1,33 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/history/history_screen.dart';
+import '../features/home/home_screen.dart';
+import '../features/library/library_screen.dart';
+import '../features/profile/profile_screen.dart';
+import '../features/schedule/schedule_screen.dart';
+import 'shell.dart';
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final router = GoRouter(
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          _branch('/', const HomeScreen()),
+          _branch('/jadwal', const ScheduleScreen()),
+          _branch('/riwayat', const HistoryScreen()),
+          _branch('/koleksi', const LibraryScreen()),
+          _branch('/profil', const ProfileScreen()),
+        ],
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});
+
+StatefulShellBranch _branch(String path, Widget screen) => StatefulShellBranch(
+      routes: [GoRoute(path: path, builder: (context, state) => screen)],
+    );

@@ -1,0 +1,30 @@
+name: risuumik
+description: Aplikasi Android RisuuMik.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+  supabase_flutter: ^2.18.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.14.4
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/risuumik_logo.jpg
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/images/risuumik_logo.jpg
