@@ -14,6 +14,7 @@ const profilA = Profile(username: 'risuu', tagCode: '#4177353', level: 1);
 const profilB = Profile(username: 'budi', tagCode: '#1234567', level: 2);
 
 class FakeAuthRepository implements AuthRepository {
+  // ignore: prefer_initializing_formals
   FakeAuthRepository({String? userId}) : _userId = userId;
 
   String? _userId;
