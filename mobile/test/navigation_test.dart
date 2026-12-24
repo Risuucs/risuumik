@@ -1,18 +1,13 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:risuumik/app.dart';
-import 'package:risuumik/core/shell.dart';
+import 'fakes.dart';
 
 void main() {
   testWidgets('lima tab dengan keadaan kosong', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: RisuuMikApp()));
+    await tester.pumpWidget(
+        buildTestApp(FakeAuthRepository(), FakeProfileRepository()));
     await tester.pumpAndSettle();
 
-    Future<void> buka(String label) async {
-      await tester.tap(find.descendant(
-          of: find.byType(BottomBar), matching: find.text(label)));
-      await tester.pumpAndSettle();
-    }
+    Future<void> buka(String label) => bukaTab(tester, label);
 
     expect(find.text('Belum ada komik'), findsOneWidget);
 

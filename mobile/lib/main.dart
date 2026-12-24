@@ -4,7 +4,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/config.dart';
-import 'core/config_error_screen.dart';
+import 'core/config_error_app.dart';
+import 'features/auth/providers.dart';
+import 'features/auth/supabase_auth_repository.dart';
+import 'features/profile/supabase_profile_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,7 +19,17 @@ Future<void> main() async {
   }
   await Supabase.initialize(
     url: config.supabaseUrl,
-    anonKey: config.publishableKey,
+    publishableKey: config.publishableKey,
   );
-  runApp(const ProviderScope(child: RisuuMikApp()));
+  final client = Supabase.instance.client;
+  runApp(ProviderScope(
+    // Tanpa retry otomatis agar tombol "Coba lagi" tampil saat gagal.
+    retry: (retryCount, error) => null,
+    overrides: [
+      authRepositoryProvider.overrideWithValue(SupabaseAuthRepository(client)),
+      profileRepositoryProvider
+          .overrideWithValue(SupabaseProfileRepository(client)),
+    ],
+    child: const RisuuMikApp(),
+  ));
 }
