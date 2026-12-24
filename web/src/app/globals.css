@@ -1,0 +1,10 @@
+@tailwind base;@tailwind components;@tailwind utilities;
+html{scroll-behavior:smooth;scroll-padding-top:5rem;color-scheme:dark}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@layer components{
+ .panel{@apply rounded-xl border border-cyan/20 bg-card p-5}
+ .btn{@apply inline-flex items-center justify-center gap-2 rounded-lg bg-blue px-4 py-3 font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan disabled:cursor-not-allowed disabled:bg-lift disabled:text-mute}
+ .wrap{@apply mx-auto max-w-5xl px-4 py-14}
+ .h2{@apply mb-6 font-head text-3xl font-extrabold}
+ .tone{background-image:radial-gradient(rgba(56,189,248,.18) 1.5px,transparent 1.5px);background-size:16px 16px}
+}
