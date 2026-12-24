@@ -40,7 +40,7 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async {
     try {
-      // Lokal saja: tetap berhasil tanpa internet.
+      // Sesi lokal dihapus; panggilan ke server bisa gagal saat offline.
       await _auth.signOut(scope: SignOutScope.local);
     } catch (_) {
       if (_auth.currentSession == null) return;

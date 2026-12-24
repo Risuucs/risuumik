@@ -1,0 +1,110 @@
+name: Android debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/android-debug.yml'
+
+# Workflow tidak boleh membuat commit.
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: mobile
+
+env:
+  SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+  SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cek Repository Variables
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Isi Repository Variables SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY (Settings, Secrets and variables, Actions, Variables)."
+            exit 1
+          fi
+          # Hanya publishable key yang boleh tertanam di APK.
+          python3 - <<'PY'
+          import base64, json, os, sys
+          key = os.environ["SUPABASE_PUBLISHABLE_KEY"]
+          bad = key.startswith("sb_secret_")
+          if key.startswith("eyJ"):
+              try:
+                  seg = key.split(".")[1]
+                  role = json.loads(base64.urlsafe_b64decode(seg + "=" * (-len(seg) % 4))).get("role")
+                  bad = bad or role == "service_role"
+              except Exception:
+                  pass
+          if bad:
+              print("::error::SUPABASE_PUBLISHABLE_KEY berisi kunci rahasia. Pakai publishable key.")
+              sys.exit(1)
+          PY
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+
+      - name: Buat folder android (bila belum ada)
+        id: gen
+        run: |
+          if [ -d android ]; then
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+            echo "mobile/android sudah ada, dipakai apa adanya."
+            exit 0
+          fi
+          flutter create --platforms=android --org com.risuucs --project-name risuumik .
+          # flutter create bisa menimpa file proyek; pulihkan versi repo.
+          git checkout -- pubspec.yaml analysis_options.yaml .gitignore lib test
+          # Tes bawaan merujuk MyApp dan membuat analyze gagal.
+          rm -f test/widget_test.dart
+          manifest=android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="[^"]*"/android:label="RisuuMik"/' "$manifest"
+          sed -i '0,/<application/s//<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' "$manifest"
+          flutter pub get
+          dart run flutter_launcher_icons
+          grep -q 'android:label="RisuuMik"' "$manifest"
+          grep -q 'android.permission.INTERNET' "$manifest"
+          grep -Eq 'applicationId\s*=?\s*"com.risuucs.risuumik"' android/app/build.gradle*
+          echo "generated=true" >> "$GITHUB_OUTPUT"
+
+      - name: Unggah android-folder
+        if: steps.gen.outputs.generated == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-folder
+          path: |
+            mobile/android
+            !mobile/android/local.properties
+          include-hidden-files: true
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - name: Build APK debug
+        run: >
+          flutter build apk --debug
+          --dart-define=SUPABASE_URL="$SUPABASE_URL"
+          --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+      - name: Unggah APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: risuumik-debug-apk
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
