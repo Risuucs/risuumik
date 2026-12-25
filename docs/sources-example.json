@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "contoh",
+  "name": "Sumber Contoh",
+  "language": "id",
+  "version": 1,
+  "mirrors": ["https://komik.example", "https://cadangan.example"],
+  "headers": { "Referer": "{mirror}/" },
+  "latest": {
+    "path": "/terbaru?page={page}",
+    "item": ".kartu",
+    "title": { "selector": ".judul" },
+    "slug": { "selector": "a", "attr": "href", "regex": "/komik/(.+?)/?$" },
+    "cover": { "selector": "img", "attr": "data-src", "attrFallback": "src" },
+    "latestChapter": { "selector": ".bab" },
+    "hasNext": "a.berikutnya"
+  },
+  "popular": {
+    "path": "/populer?page={page}",
+    "item": ".kartu",
+    "title": { "selector": ".judul" },
+    "slug": { "selector": "a", "attr": "href", "regex": "/komik/(.+?)/?$" }
+  },
+  "search": {
+    "path": "/cari?q={query}&page={page}",
+    "item": ".kartu",
+    "title": { "selector": ".judul" },
+    "slug": { "selector": "a", "attr": "href", "regex": "/komik/(.+?)/?$" }
+  },
+  "detail": {
+    "path": "/komik/{slug}",
+    "title": { "selector": "h1" },
+    "cover": { "selector": ".sampul img", "attr": "src" },
+    "description": { "selector": ".sinopsis" },
+    "status": { "selector": ".status" },
+    "genres": { "selector": ".genre a" }
+  },
+  "chapters": {
+    "path": "/komik/{slug}",
+    "item": ".daftar-bab li",
+    "slug": { "selector": "a", "attr": "href", "regex": "/baca/(.+?)/?$" },
+    "title": { "selector": "a" },
+    "number": { "selector": "a", "regex": "(\\d+(?:[.,]\\d+)?)" },
+    "date": { "selector": "time", "attr": "datetime" }
+  },
+  "pages": {
+    "path": "/baca/{slug}",
+    "item": "#pembaca img",
+    "attrs": ["data-src", "src"]
+  }
+}
