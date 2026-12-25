@@ -14,10 +14,24 @@ import '../features/profile/profile_screen.dart';
 import '../features/report/report_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/schedule/schedule_screen.dart';
+import '../sources/ui/import_screen.dart';
+import '../sources/ui/source_settings_screen.dart';
+import '../sources/ui/source_test_screen.dart';
 import 'shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
+    redirect: (context, state) {
+      final uri = state.uri;
+      if (uri.scheme == 'risuumik' && uri.host == 'install-ext') {
+        final rawUrl = uri.queryParameters['url'] ?? '';
+        return Uri(
+          path: '/pengaturan/sumber/impor',
+          queryParameters: {'url': rawUrl},
+        ).toString();
+      }
+      return null;
+    },
     routes: [
       GoRoute(path: '/masuk', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/chat', builder: (context, state) => const ChatScreen()),
@@ -30,6 +44,28 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
               path: 'lapor',
               builder: (context, state) => const ReportScreen()),
+          GoRoute(
+            path: 'sumber',
+            builder: (context, state) => const SourceSettingsScreen(),
+            routes: [
+              GoRoute(
+                path: 'impor',
+                builder: (context, state) => ImportScreen(
+                  initialUrl: state.uri.queryParameters['url'],
+                ),
+              ),
+              GoRoute(
+                path: 'cari',
+                builder: (context, state) => const SourceTestScreen(),
+              ),
+              GoRoute(
+                path: 'uji/:id',
+                builder: (context, state) => SourceTestScreen(
+                  sourceId: state.pathParameters['id'],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(

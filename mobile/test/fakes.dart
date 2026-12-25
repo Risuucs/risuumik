@@ -20,6 +20,11 @@ import 'package:risuumik/features/profile/avatar_repository.dart';
 import 'package:risuumik/features/profile/profile.dart';
 import 'package:risuumik/features/profile/profile_repository.dart';
 import 'package:risuumik/features/report/bug_report_repository.dart';
+import 'package:risuumik/sources/config/source_config.dart';
+import 'package:risuumik/sources/config/source_store.dart';
+import 'package:risuumik/sources/net/doh_resolver.dart';
+import 'package:risuumik/sources/net/source_http.dart';
+import 'package:risuumik/sources/providers.dart';
 
 final profilA = Profile(
   username: 'risuu',
@@ -280,13 +285,56 @@ class FakeBugReportRepository implements BugReportRepository {
   }
 }
 
+class FakeSourceStore implements SourceStore {
+  final configs = <String, SourceConfig>{};
+  final disabled = <String>{};
+  DohMode mode = DohMode.cloudflare;
+
+  @override
+  Future<List<SourceConfig>> load() async => configs.values.toList();
+
+  @override
+  Future<void> save(SourceConfig config) async {
+    if (config.id == 'mangadex') {
+      throw const ConfigError('ID "mangadex" sudah dipakai sumber bawaan.');
+    }
+    configs[config.id] = config;
+  }
+
+  @override
+  Future<void> remove(String id) async {
+    configs.remove(id);
+    disabled.remove(id);
+  }
+
+  @override
+  Future<Set<String>> disabledIds() async => Set.of(disabled);
+
+  @override
+  Future<void> setEnabled(String id, bool on) async {
+    if (on) {
+      disabled.remove(id);
+    } else {
+      disabled.add(id);
+    }
+  }
+
+  @override
+  Future<DohMode> dohMode() async => mode;
+
+  @override
+  Future<void> setDohMode(DohMode m) async => mode = m;
+}
+
 Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
     {DateTime? now,
     FakeAvatarPicker? picker,
     FakeAvatarRepository? avatar,
     FakeChatRepository? chat,
     FakeChatReadStore? readStore,
-    FakeBugReportRepository? report}) {
+    FakeBugReportRepository? report,
+    SourceStore? sourceStore,
+    SourceHttp? sourceHttp}) {
   return ProviderScope(
     retry: (retryCount, error) => null,
     overrides: [
@@ -302,6 +350,8 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
           .overrideWithValue(readStore ?? FakeChatReadStore()),
       bugReportRepositoryProvider
           .overrideWithValue(report ?? FakeBugReportRepository()),
+      sourceStoreProvider.overrideWithValue(sourceStore ?? FakeSourceStore()),
+      if (sourceHttp != null) sourceHttpProvider.overrideWithValue(sourceHttp),
       supabaseUrlProvider.overrideWithValue('https://example.supabase.co'),
       // Tanpa isolate: `compute` tidak selesai di dalam fake async.
       avatarProcessorProvider

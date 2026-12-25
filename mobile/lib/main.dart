@@ -15,6 +15,8 @@ import 'features/profile/supabase_avatar_repository.dart';
 import 'features/profile/supabase_profile_repository.dart';
 import 'features/report/bug_report_repository.dart';
 import 'features/report/supabase_bug_report_repository.dart';
+import 'sources/config/source_store.dart';
+import 'sources/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,6 +45,7 @@ Future<void> main() async {
       chatReadStoreProvider.overrideWithValue(PrefsChatReadStore()),
       bugReportRepositoryProvider
           .overrideWithValue(SupabaseBugReportRepository(client)),
+      sourceStoreProvider.overrideWithValue(FileSourceStore()),
       supabaseUrlProvider.overrideWithValue(config.supabaseUrl),
     ],
     child: const RisuuMikApp(),

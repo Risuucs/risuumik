@@ -21,12 +21,11 @@ class ProfileScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Profil'),
         actions: [
-          if (userId.value != null)
-            IconButton(
-              key: const Key('pengaturan'),
-              icon: const Icon(Icons.settings_outlined),
-              onPressed: () => context.push('/pengaturan'),
-            ),
+          IconButton(
+            key: const Key('pengaturan'),
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.push('/pengaturan'),
+          ),
         ],
       ),
       body: userId.when(
