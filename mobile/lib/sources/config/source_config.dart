@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:html/parser.dart' as html_parser;
+
 const kMaxConfigBytes = 64 * 1024;
 const _maxSelector = 200;
 const _maxRegex = 200;
@@ -272,7 +274,26 @@ String _path(Map<String, dynamic> map, String? require) {
 }
 
 String _selector(Map<String, dynamic> map, String key) {
-  return _string(map, key, _maxSelector);
+  final sel = _string(map, key, _maxSelector);
+  _validateSelector(sel, key);
+  return sel;
+}
+
+String? _optionalSelector(Map<String, dynamic> map, String key) {
+  final sel = _optionalString(map, key, _maxSelector);
+  if (sel != null) _validateSelector(sel, key);
+  return sel;
+}
+
+void _validateSelector(String selector, String field) {
+  final probe = html_parser.parseFragment('<div></div>');
+  try {
+    probe.querySelector(selector);
+  } on UnimplementedError {
+    throw ConfigError('Selektor tidak didukung pada $field: $selector');
+  } on FormatException {
+    throw ConfigError('Selektor tidak sah pada $field: $selector');
+  }
 }
 
 ValueSpec _value(Map<String, dynamic> map, String key) {
@@ -286,7 +307,7 @@ ValueSpec _value(Map<String, dynamic> map, String key) {
     }
   }
   return ValueSpec(
-    selector: _optionalString(spec, 'selector', _maxSelector),
+    selector: _optionalSelector(spec, 'selector'),
     attr: _optionalString(spec, 'attr', 60) ?? 'text',
     regex: regex,
     attrFallback: _optionalString(spec, 'attrFallback', 60),
@@ -307,7 +328,7 @@ ListRules? _list(Map<String, dynamic> root, String key, {String? require}) {
     slug: _value(map, 'slug'),
     cover: _optionalValue(map, 'cover'),
     latestChapter: _optionalValue(map, 'latestChapter'),
-    hasNext: _optionalString(map, 'hasNext', _maxSelector),
+    hasNext: _optionalSelector(map, 'hasNext'),
   );
 }
 
@@ -334,7 +355,7 @@ ChapterRules? _chapters(Map<String, dynamic> root) {
     title: _value(map, 'title'),
     number: _optionalValue(map, 'number'),
     date: _optionalValue(map, 'date'),
-    hasNext: _optionalString(map, 'hasNext', _maxSelector),
+    hasNext: _optionalSelector(map, 'hasNext'),
   );
 }
 
