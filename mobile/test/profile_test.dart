@@ -18,13 +18,13 @@ Finder _di(String key, String teks) =>
     find.descendant(of: find.byKey(Key(key)), matching: find.text(teks));
 
 void main() {
-  testWidgets('tamu: penjelasan, tombol Masuk dan Daftar, tanpa pengaturan',
+  testWidgets('tamu: penjelasan, tombol Masuk dan Daftar, pengaturan tampil',
       (tester) async {
     await _bukaProfil(tester, FakeAuthRepository(), FakeProfileRepository());
     expect(find.textContaining('tamu'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
     expect(find.text('Daftar'), findsOneWidget);
-    expect(find.byKey(const Key('pengaturan')), findsNothing);
+    expect(find.byKey(const Key('pengaturan')), findsOneWidget);
   });
 
   testWidgets('login: header, waktu akun, statistik, kartu Pet',

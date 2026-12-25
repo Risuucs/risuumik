@@ -62,6 +62,8 @@ void main() {
     expect(find.textContaining('komik.example'), findsOneWidget);
     expect(store.configs, isEmpty);
 
+    await tester.ensureVisible(find.byKey(const Key('impor-simpan')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('impor-simpan')));
     await tester.pumpAndSettle();
     expect(store.configs.containsKey('contoh'), isTrue);
@@ -86,6 +88,8 @@ void main() {
     await tester.tap(find.text('Pratinjau JSON'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const Key('impor-simpan')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('impor-simpan')));
     await tester.pumpAndSettle();
 
