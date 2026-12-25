@@ -1,3 +1,11 @@
+// Paksa semua plugin library memakai compileSdk 36
+subprojects {
+    plugins.withId("com.android.library") {
+        extensions.configure<com.android.build.api.variant.LibraryAndroidComponentsExtension>("androidComponents") {
+            finalizeDsl { it.compileSdk = 36 }
+        }
+    }
+}
 allprojects {
     repositories {
         google()
