@@ -14,6 +14,8 @@ import 'package:risuumik/features/chat/chat_controller.dart';
 import 'package:risuumik/features/chat/chat_message.dart';
 import 'package:risuumik/features/chat/chat_read_store.dart';
 import 'package:risuumik/features/chat/chat_repository.dart';
+import 'package:risuumik/features/comic/providers.dart';
+import 'package:risuumik/sources/models.dart';
 import 'package:risuumik/features/profile/avatar_image.dart';
 import 'package:risuumik/features/profile/avatar_picker.dart';
 import 'package:risuumik/features/profile/avatar_repository.dart';
@@ -350,6 +352,10 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
           .overrideWithValue(readStore ?? FakeChatReadStore()),
       bugReportRepositoryProvider
           .overrideWithValue(report ?? FakeBugReportRepository()),
+      // Beranda tidak boleh memanggil jaringan di tes.
+      homeComicsProvider.overrideWith(
+        (ref) async => (popular: <ComicSummary>[], latest: <ComicSummary>[]),
+      ),
       sourceStoreProvider.overrideWithValue(sourceStore ?? FakeSourceStore()),
       if (sourceHttp != null) sourceHttpProvider.overrideWithValue(sourceHttp),
       supabaseUrlProvider.overrideWithValue('https://example.supabase.co'),

@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/app_version.dart';
 import '../../core/empty_state.dart';
+import '../../sources/models.dart';
+import '../../sources/ui/source_image.dart';
 import '../auth/providers.dart';
+import '../comic/providers.dart';
 import 'widgets/account_header.dart';
 import 'widgets/chat_preview.dart';
 import 'widgets/guest_invite.dart';
@@ -28,15 +33,102 @@ class HomeScreen extends ConsumerWidget {
             ChatPreview(key: ValueKey('chat-$id'), userId: id),
           ],
           const SizedBox(height: 24),
-          const SizedBox(
-            height: 240,
-            child: EmptyState(
-              icon: Icons.menu_book_rounded,
-              message: 'Belum ada komik',
-            ),
-          ),
+          ...ref.watch(homeComicsProvider).when<List<Widget>>(
+                loading: () => const [
+                  Center(child: CircularProgressIndicator()),
+                ],
+                error: (error, _) => [
+                  Text('Gagal memuat komik: $error'),
+                  TextButton(
+                    onPressed: () => ref.invalidate(homeComicsProvider),
+                    child: const Text('Coba lagi'),
+                  ),
+                ],
+                data: (comics) =>
+                    comics.popular.isEmpty && comics.latest.isEmpty
+                        ? const [
+                            SizedBox(
+                              height: 240,
+                              child: EmptyState(
+                                icon: Icons.menu_book_rounded,
+                                message: 'Belum ada komik',
+                              ),
+                            ),
+                          ]
+                        : [
+                            _ComicRow('Populer', comics.popular),
+                            const SizedBox(height: 16),
+                            _ComicRow('Terbaru', comics.latest),
+                          ],
+              ),
         ],
       ),
+    );
+  }
+}
+
+class _ComicRow extends StatelessWidget {
+  const _ComicRow(this.title, this.comics);
+
+  final String title;
+  final List<ComicSummary> comics;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 210,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: comics.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, i) {
+              final comic = comics[i];
+              final cover = comic.cover;
+              return SizedBox(
+                width: 110,
+                child: InkWell(
+                  onTap: () => context.push(comicPath(comic)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          width: 110,
+                          height: 160,
+                          child: cover == null
+                              ? const Icon(Icons.menu_book_rounded)
+                              : SourceImage(
+                                  url: cover,
+                                  headers: const {
+                                    'User-Agent': 'RisuuMik/$kAppVersion',
+                                  },
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        comic.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
