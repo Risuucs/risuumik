@@ -7,6 +7,7 @@ import '../features/auth/register_screen.dart';
 import '../features/history/history_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/library/library_screen.dart';
+import '../features/pet/pet_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/schedule/schedule_screen.dart';
@@ -28,8 +29,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               const ComingSoonScreen(title: 'Kelola Profil')),
       GoRoute(
           path: '/profil/pet',
-          builder: (context, state) =>
-              const ComingSoonScreen(title: 'Kelola Pet')),
+          builder: (context, state) => const PetScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
