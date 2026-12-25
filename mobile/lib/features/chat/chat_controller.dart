@@ -32,12 +32,14 @@ class ChatController extends AsyncNotifier<List<ChatMessage>> {
   final _items = <String, ChatMessage>{};
   final _deleted = <String>{};
   Future<void> _queue = Future<void>.value();
+  bool _ready = false;
 
   @override
   Future<List<ChatMessage>> build() async {
     ref.watch(chatRepositoryProvider);
     _items.clear();
     _deleted.clear();
+    _ready = false;
     // Berlangganan sebelum memuat agar tidak ada kejadian yang terlewat.
     final subscription = ref
         .read(chatRepositoryProvider)
@@ -47,6 +49,7 @@ class ChatController extends AsyncNotifier<List<ChatMessage>> {
     final lifecycle = AppLifecycleListener(onResume: reload);
     ref.onDispose(lifecycle.dispose);
     await _load();
+    _ready = true;
     return _sorted();
   }
 
@@ -54,6 +57,7 @@ class ChatController extends AsyncNotifier<List<ChatMessage>> {
   Future<void> reload() async {
     try {
       await _load();
+      _ready = true;
       if (ref.mounted) state = AsyncData(_sorted());
     } catch (error, stack) {
       if (ref.mounted && !state.hasValue) state = AsyncError(error, stack);
@@ -100,7 +104,10 @@ class ChatController extends AsyncNotifier<List<ChatMessage>> {
         if (_deleted.contains(id) || _items.containsKey(id)) return;
         final ChatMessage? message;
         try {
-          message = await ref.read(chatRepositoryProvider).fetchById(id);
+          message = await ref
+              .read(chatRepositoryProvider)
+              .fetchById(id)
+              .timeout(kRequestTimeout);
         } catch (_) {
           return; // Tertangkap pada muat ulang berikutnya.
         }
@@ -118,10 +125,12 @@ class ChatController extends AsyncNotifier<List<ChatMessage>> {
 
   Future<void> _emit() async {
     if (!ref.mounted) return;
-    try {
-      await future; // Tunggu pemuatan awal.
-    } catch (_) {
-      return;
+    if (!_ready) {
+      try {
+        await future; // Tunggu pemuatan awal.
+      } catch (_) {
+        return;
+      }
     }
     if (ref.mounted) state = AsyncData(_sorted());
   }
@@ -147,14 +156,12 @@ class ChatLastReadController extends AsyncNotifier<DateTime> {
   @override
   Future<DateTime> build() async {
     final store = ref.watch(chatReadStoreProvider);
-    final messages = ref.watch(chatProvider(userId).future);
     final saved = await store.lastRead(userId);
-    if (saved != null) {
-      messages.ignore();
-      return saved;
-    }
+    if (saved != null) return saved;
     // Pemakaian pertama: tanpa badge, mulai dari pesan terbaru saat ini.
-    final list = await messages;
+    // Dipantau hanya di jalur ini, agar pesan baru tidak memicu bangun ulang
+    // setelah titik awal tersimpan.
+    final list = await ref.watch(chatProvider(userId).future);
     final start = list.isEmpty ? DateTime.utc(1970) : list.last.createdAt;
     await store.setLastRead(userId, start);
     return start;

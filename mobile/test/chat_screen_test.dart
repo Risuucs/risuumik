@@ -101,6 +101,19 @@ void main() {
     expect(find.text('isi m1'), findsOneWidget);
   });
 
+  testWidgets('gagal muat, coba lagi, lalu pesan masuk tetap tampil',
+      (tester) async {
+    chat.fetchError = StateError('putus');
+    await _buka(tester, auth, chat);
+    chat.fetchError = null;
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    chat.messages.add(pesan('m2', 2));
+    chat.emit(const ChatInserted('m2'));
+    await tester.pumpAndSettle();
+    expect(find.text('isi m2'), findsOneWidget);
+  });
+
   testWidgets('keluar akun meninggalkan chat', (tester) async {
     chat.messages.add(pesan('m1', 1));
     await _buka(tester, auth, chat);

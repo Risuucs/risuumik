@@ -60,6 +60,7 @@ void main() {
     await pumpEventQueue();
     repo.fetchGate!.complete();
     await pumpEventQueue();
+    expect(c.read(chatProvider('u1')).hasValue, isTrue);
     expect(ids(c), isEmpty);
   });
 
@@ -134,6 +135,11 @@ void main() {
       '$base/storage/v1/object/public/lain/a.jpg',
       '$base/storage/v1/object/public/avatars/../x/a.jpg',
       '$base/storage/v1/object/public/avatars/%2e%2e/x/a.jpg',
+      '$base/storage/v1/object/public/avatars/%2E%2E/x/a.jpg',
+      '$base/storage/v1/object/public/avatars/x%2fa.jpg',
+      '$base/storage/v1/object/public/avatars/x\\a.jpg',
+      'https://user@abc.supabase.co/storage/v1/object/public/avatars/a.jpg',
+      'https://abc.supabase.co:8443/storage/v1/object/public/avatars/a.jpg',
     ]) {
       expect(safeAvatarUrl(url, base), isNull, reason: '$url');
     }
