@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme.dart';
 import '../profile.dart';
+import 'profile_avatar.dart';
 
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({super.key, required this.profile});
@@ -17,7 +18,7 @@ class ProfileHeader extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Avatar(profile: profile),
+            ProfileAvatar(profile: profile),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -80,36 +81,6 @@ class ProfileHeader extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.profile});
-
-  final Profile profile;
-
-  @override
-  Widget build(BuildContext context) {
-    final initial = Container(
-      color: AppColors.primary,
-      alignment: Alignment.center,
-      child: Text(profile.initial,
-          style: const TextStyle(fontSize: 32, color: AppColors.text)),
-    );
-    final url = profile.avatarUrl;
-    return SizedBox(
-      width: 80,
-      height: 80,
-      child: ClipOval(
-        child: url == null
-            ? initial
-            : Image.network(
-                url,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stack) => initial,
-              ),
-      ),
     );
   }
 }

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
 import '../auth/auth_messages.dart';
+import '../auth/leave_on_account_change.dart';
 import '../auth/providers.dart';
 import '../profile/profile.dart';
 import 'pet_validators.dart';
@@ -13,11 +13,7 @@ class PetScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Keluar atau ganti akun: tinggalkan layar milik akun lama.
-    ref.listen(userIdProvider, (previous, next) {
-      final old = previous?.value;
-      if (old != null && next.value != old) context.go('/profil');
-    });
+    leaveOnAccountChange(context, ref);
     final userId = ref.watch(userIdProvider).value;
     return Scaffold(
       appBar: AppBar(title: const Text('Kelola Pet')),

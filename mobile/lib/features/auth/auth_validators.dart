@@ -1,6 +1,7 @@
 String? validateUsername(String? value) {
   final v = (value ?? '').trim();
-  if (v.isEmpty || v.length > 30) return 'Username wajib 1-30 karakter.';
+  // Dihitung per karakter (rune), sama dengan `length()` Postgres.
+  if (v.isEmpty || v.runes.length > 30) return 'Username wajib 1-30 karakter.';
   return null;
 }
 

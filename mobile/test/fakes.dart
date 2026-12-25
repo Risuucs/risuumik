@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_initializing_formals
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,9 @@ import 'package:risuumik/core/clock.dart';
 import 'package:risuumik/core/shell.dart';
 import 'package:risuumik/features/auth/auth_repository.dart';
 import 'package:risuumik/features/auth/providers.dart';
+import 'package:risuumik/features/profile/avatar_image.dart';
+import 'package:risuumik/features/profile/avatar_picker.dart';
+import 'package:risuumik/features/profile/avatar_repository.dart';
 import 'package:risuumik/features/profile/profile.dart';
 import 'package:risuumik/features/profile/profile_repository.dart';
 
@@ -145,14 +149,47 @@ class FakeProfileRepository implements ProfileRepository {
   }
 }
 
+class FakeAvatarPicker implements AvatarPicker {
+  FakeAvatarPicker(this.bytes);
+
+  /// null = user membatalkan.
+  final Uint8List? bytes;
+
+  @override
+  Future<Uint8List?> pick() async => bytes;
+}
+
+class FakeAvatarRepository implements AvatarRepository {
+  /// Bila diisi, upload melempar ini.
+  Object? error;
+
+  final calls = <({String userId, Uint8List jpeg})>[];
+
+  @override
+  Future<String> upload(String userId, Uint8List jpeg) async {
+    if (error != null) throw error!;
+    calls.add((userId: userId, jpeg: jpeg));
+    return 'https://example.invalid/$userId/avatar.jpg?v=${calls.length}';
+  }
+}
+
 Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
-    {DateTime? now}) {
+    {DateTime? now,
+    FakeAvatarPicker? picker,
+    FakeAvatarRepository? avatar}) {
   return ProviderScope(
     retry: (retryCount, error) => null,
     overrides: [
       if (now != null) nowProvider.overrideWithValue(now),
       authRepositoryProvider.overrideWithValue(auth),
       profileRepositoryProvider.overrideWithValue(profile),
+      avatarPickerProvider
+          .overrideWithValue(picker ?? FakeAvatarPicker(null)),
+      avatarRepositoryProvider
+          .overrideWithValue(avatar ?? FakeAvatarRepository()),
+      // Tanpa isolate: `compute` tidak selesai di dalam fake async.
+      avatarProcessorProvider
+          .overrideWithValue((source) async => prepareAvatar(source)),
     ],
     child: const RisuuMikApp(),
   );

@@ -1,5 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../profile/avatar_image.dart';
+import '../profile/avatar_picker.dart';
+import '../profile/avatar_repository.dart';
 import '../profile/profile.dart';
 import '../profile/profile_repository.dart';
 import '../profile/reading_stats.dart';
@@ -32,3 +36,16 @@ final readingStatsProvider =
     FutureProvider.autoDispose.family<ReadingStats, String>((ref, userId) {
   return ref.watch(readingStatsRepositoryProvider).fetch(userId);
 });
+
+/// Di-override di `main` dan di tes.
+final avatarPickerProvider = Provider<AvatarPicker>(
+    (ref) => throw UnimplementedError('avatarPickerProvider'));
+
+/// Di-override di `main` dan di tes.
+final avatarRepositoryProvider = Provider<AvatarRepository>(
+    (ref) => throw UnimplementedError('avatarRepositoryProvider'));
+
+/// Olah foto di isolate terpisah; di tes dijalankan langsung.
+final avatarProcessorProvider =
+    Provider<Future<Uint8List> Function(Uint8List)>(
+        (ref) => (source) => compute(prepareAvatar, source));

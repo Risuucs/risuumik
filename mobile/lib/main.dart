@@ -7,6 +7,8 @@ import 'core/config.dart';
 import 'core/config_error_app.dart';
 import 'features/auth/providers.dart';
 import 'features/auth/supabase_auth_repository.dart';
+import 'features/profile/avatar_picker.dart';
+import 'features/profile/supabase_avatar_repository.dart';
 import 'features/profile/supabase_profile_repository.dart';
 
 Future<void> main() async {
@@ -29,6 +31,9 @@ Future<void> main() async {
       authRepositoryProvider.overrideWithValue(SupabaseAuthRepository(client)),
       profileRepositoryProvider
           .overrideWithValue(SupabaseProfileRepository(client)),
+      avatarPickerProvider.overrideWithValue(ImagePickerAvatarPicker()),
+      avatarRepositoryProvider
+          .overrideWithValue(SupabaseAvatarRepository(client)),
     ],
     child: const RisuuMikApp(),
   ));
