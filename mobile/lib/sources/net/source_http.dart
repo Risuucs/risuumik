@@ -88,6 +88,10 @@ class SourceResponse {
 abstract class SourceHttp {
   /// Melempar `SourceError`. Hanya status 2xx yang dikembalikan.
   Future<SourceResponse> get(Uri url, {Map<String, String> headers = const {}});
+
+  /// Mengirim JSON dengan POST. Melempar `SourceError` bila bukan 2xx.
+  Future<SourceResponse> postJson(Uri url, Object body,
+      {Map<String, String> headers = const {}});
 }
 
 class DioSourceHttp implements SourceHttp {
@@ -113,6 +117,52 @@ class DioSourceHttp implements SourceHttp {
     final cancel = CancelToken();
     try {
       return await _follow(url, headers, cancel).timeout(_totalTimeout);
+    } on TimeoutException {
+      cancel.cancel();
+      throw const NetworkError('Sumber terlalu lama menjawab.');
+    } on DioException catch (e) {
+      final cause = e.error;
+      if (cause is SourceError) throw cause;
+      throw const NetworkError();
+    } on IOException {
+      throw const NetworkError();
+    }
+  }
+
+  @override
+  Future<SourceResponse> postJson(Uri url, Object body,
+      {Map<String, String> headers = const {}}) async {
+    if (url.scheme != 'https' || url.host.isEmpty) {
+      throw const NetworkError('Hanya alamat https yang diizinkan.');
+    }
+    final cancel = CancelToken();
+    try {
+      await _resolver.resolve(url.host);
+      final response = await _dio
+          .postUri<ResponseBody>(
+            url,
+            data: jsonEncode(body),
+            options: Options(headers: {
+              'content-type': 'application/json',
+              ...headers,
+            }),
+            cancelToken: cancel,
+          )
+          .timeout(_totalTimeout);
+      final data = response.data!;
+      final status = response.statusCode ?? 0;
+      final found = {
+        for (final e in response.headers.map.entries)
+          e.key.toLowerCase(): e.value,
+      };
+      final result = SourceResponse(
+        status: status,
+        headers: found,
+        bytes: await _read(data.stream),
+        url: url,
+      );
+      _check(result);
+      return result;
     } on TimeoutException {
       cancel.cancel();
       throw const NetworkError('Sumber terlalu lama menjawab.');
