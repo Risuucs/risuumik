@@ -1,39 +1,101 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:risuumik/features/profile/profile.dart';
+import 'package:risuumik/features/profile/widgets/profile_header.dart';
 
 import 'fakes.dart';
 
+final _now = DateTime.utc(2026, 12, 25, 3);
+
+Future<void> _bukaProfil(WidgetTester tester, FakeAuthRepository auth,
+    FakeProfileRepository profil) async {
+  await tester.pumpWidget(buildTestApp(auth, profil, now: _now));
+  await tester.pumpAndSettle();
+  await bukaTab(tester, 'Profil');
+}
+
+Finder _di(String key, String teks) =>
+    find.descendant(of: find.byKey(Key(key)), matching: find.text(teks));
+
 void main() {
-  testWidgets('tamu: penjelasan, tombol Masuk dan Daftar', (tester) async {
-    await tester.pumpWidget(
-        buildTestApp(FakeAuthRepository(), FakeProfileRepository()));
-    await tester.pumpAndSettle();
-    await bukaTab(tester, 'Profil');
+  testWidgets('tamu: penjelasan, tombol Masuk dan Daftar, tanpa pengaturan',
+      (tester) async {
+    await _bukaProfil(tester, FakeAuthRepository(), FakeProfileRepository());
     expect(find.textContaining('tamu'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
     expect(find.text('Daftar'), findsOneWidget);
+    expect(find.byKey(const Key('pengaturan')), findsNothing);
   });
 
-  testWidgets('login: avatar, username, tag, level, Keluar', (tester) async {
-    await tester.pumpWidget(buildTestApp(
-        FakeAuthRepository(userId: 'u1'), FakeProfileRepository()));
-    await tester.pumpAndSettle();
-    await bukaTab(tester, 'Profil');
+  testWidgets('login: header, waktu akun, statistik, kartu Pet',
+      (tester) async {
+    await _bukaProfil(
+        tester, FakeAuthRepository(userId: 'u1'), FakeProfileRepository());
     expect(find.text('R'), findsOneWidget);
     expect(find.text('risuu'), findsOneWidget);
     expect(find.text('#4177353'), findsOneWidget);
     expect(find.text('##4177353'), findsNothing);
-    expect(find.text('Level 1'), findsOneWidget);
-    expect(find.text('Keluar'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(ProfileHeader), matching: find.text('Lvl. 1')),
+        findsOneWidget);
+    expect(find.text('1 hari'), findsOneWidget);
+    expect(find.text('EXP 0 / 500'), findsOneWidget);
+    expect(find.text('Kelola Profil'), findsOneWidget);
+
+    expect(find.text('Bergabung'), findsOneWidget);
+    expect(find.text('25 Des 2026'), findsOneWidget);
+    expect(find.text('Umur Akun'), findsOneWidget);
+    expect(find.text('0 hr'), findsOneWidget);
+
+    expect(find.text('STATISTIK'), findsOneWidget);
+    expect(_di('stat-bab', 'Bab Dibaca'), findsOneWidget);
+    expect(_di('stat-bab', '0'), findsOneWidget);
+    expect(_di('stat-komik', 'Komik Dibaca'), findsOneWidget);
+    expect(_di('stat-komik', '0'), findsOneWidget);
+    expect(_di('stat-menit', 'Menit Baca'), findsOneWidget);
+    expect(_di('stat-menit', '0'), findsOneWidget);
+
+    expect(_di('kartu-pet', 'Risuu'), findsOneWidget);
+    expect(_di('kartu-pet', 'Lvl. 1'), findsOneWidget);
+
+    expect(find.text('Keluar'), findsNothing);
     expect(find.textContaining('Teman'), findsNothing);
     expect(find.textContaining('Suka'), findsNothing);
   });
 
+  testWidgets('EXP di dalam level: 1463 tampil 463 / 500', (tester) async {
+    final p = Profile.fromMap({
+      'username': 'risuu',
+      'tag_code': '#4177353',
+      'avatar_url': null,
+      'exp': 1463,
+      'level': 3,
+      'streak_days': 1,
+      'pet_name': 'Risuu',
+      'pet_level': 1,
+      'pet_exp': 0,
+      'created_at': '2026-12-24T17:30:00+00:00',
+    });
+    await _bukaProfil(tester, FakeAuthRepository(userId: 'u1'),
+        FakeProfileRepository({'u1': p}));
+    expect(find.text('EXP 463 / 500'), findsOneWidget);
+  });
+
+  testWidgets('foto gagal dimuat jatuh ke huruf awal tanpa exception',
+      (tester) async {
+    final profil = FakeProfileRepository({
+      'u1': profilA.copyWith(avatarUrl: 'https://example.invalid/a.jpg'),
+    });
+    await _bukaProfil(tester, FakeAuthRepository(userId: 'u1'), profil);
+    await tester.pumpAndSettle();
+    expect(find.text('R'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('fetch gagal: Coba lagi lalu berhasil', (tester) async {
     final profil = FakeProfileRepository()..error = Exception('x');
-    await tester.pumpWidget(
-        buildTestApp(FakeAuthRepository(userId: 'u1'), profil));
-    await tester.pumpAndSettle();
-    await bukaTab(tester, 'Profil');
+    await _bukaProfil(tester, FakeAuthRepository(userId: 'u1'), profil);
     expect(find.text('Gagal memuat profil.'), findsOneWidget);
     expect(find.text('Coba lagi'), findsOneWidget);
     expect(find.text('Keluar'), findsOneWidget);
@@ -44,15 +106,25 @@ void main() {
     expect(find.text('risuu'), findsOneWidget);
   });
 
-  testWidgets('ganti akun: profil lama tidak terlihat', (tester) async {
+  testWidgets('Pengaturan: Keluar kembali ke Profil tamu', (tester) async {
     final auth = FakeAuthRepository(userId: 'u1');
-    await tester.pumpWidget(buildTestApp(auth, FakeProfileRepository()));
+    await _bukaProfil(tester, auth, FakeProfileRepository());
+    await tester.tap(find.byKey(const Key('pengaturan')));
     await tester.pumpAndSettle();
-    await bukaTab(tester, 'Profil');
-    expect(find.text('risuu'), findsOneWidget);
-
+    expect(find.text('Pengaturan'), findsOneWidget);
     await tester.tap(find.text('Keluar'));
     await tester.pumpAndSettle();
+    expect(auth.signOutCalls, 1);
+    expect(find.text('Masuk'), findsOneWidget);
+    expect(find.text('risuu'), findsNothing);
+  });
+
+  testWidgets('ganti akun: profil lama tidak terlihat', (tester) async {
+    final auth = FakeAuthRepository(userId: 'u1');
+    await _bukaProfil(tester, auth, FakeProfileRepository());
+    expect(find.text('risuu'), findsOneWidget);
+
+    await keluarLewatPengaturan(tester);
     expect(find.text('risuu'), findsNothing);
 
     auth.userIdOnAuth = 'u2';
@@ -65,11 +137,8 @@ void main() {
   testWidgets('keluar tanpa internet: kembali ke tamu tanpa crash',
       (tester) async {
     final auth = FakeAuthRepository(userId: 'u1')..error = Exception('offline');
-    await tester.pumpWidget(buildTestApp(auth, FakeProfileRepository()));
-    await tester.pumpAndSettle();
-    await bukaTab(tester, 'Profil');
-    await tester.tap(find.text('Keluar'));
-    await tester.pumpAndSettle();
+    await _bukaProfil(tester, auth, FakeProfileRepository());
+    await keluarLewatPengaturan(tester);
     expect(find.text('Masuk'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

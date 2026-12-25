@@ -4,7 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
 import '../auth/providers.dart';
+import '../auth/sign_out.dart';
 import 'profile.dart';
+import 'widgets/account_time_cards.dart';
+import 'widgets/pet_summary_card.dart';
+import 'widgets/profile_header.dart';
+import 'widgets/stats_cards.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -13,7 +18,17 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final userId = ref.watch(userIdProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+      appBar: AppBar(
+        title: const Text('Profil'),
+        actions: [
+          if (userId.value != null)
+            IconButton(
+              key: const Key('pengaturan'),
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () => context.push('/pengaturan'),
+            ),
+        ],
+      ),
       body: userId.when(
         data: (id) => id == null ? const _Guest() : _LoggedIn(userId: id),
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -65,19 +80,6 @@ class _LoggedIn extends ConsumerWidget {
 
   final String userId;
 
-  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
-    final repo = ref.read(authRepositoryProvider);
-    try {
-      await repo.signOut();
-    } catch (_) {
-      // Sesi masih ada: beri tahu user. Bila sesi sudah hilang, abaikan.
-      if (context.mounted && repo.currentUserId != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Gagal keluar. Coba lagi.')));
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider(userId));
@@ -95,49 +97,37 @@ class _LoggedIn extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             OutlinedButton(
-              onPressed: () => _signOut(context, ref),
+              onPressed: () => signOutAndReturn(context, ref),
               child: const Text('Keluar'),
             ),
           ],
         ),
       ),
-      data: (p) => _ProfileCard(
-        profile: p,
-        onSignOut: () => _signOut(context, ref),
-      ),
+      data: (p) => _ProfileView(profile: p, userId: userId),
     );
   }
 }
 
-class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({required this.profile, required this.onSignOut});
+class _ProfileView extends StatelessWidget {
+  const _ProfileView({required this.profile, required this.userId});
 
   final Profile profile;
-  final VoidCallback onSignOut;
+  final String userId;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CircleAvatar(
-            radius: 44,
-            backgroundColor: AppColors.primary,
-            child: Text(profile.initial,
-                style: const TextStyle(fontSize: 36, color: AppColors.text)),
-          ),
+          ProfileHeader(profile: profile),
           const SizedBox(height: 16),
-          Text(profile.username,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 4),
-          Text(profile.tagCode,
-              style: const TextStyle(color: AppColors.textMuted)),
-          const SizedBox(height: 8),
-          Text('Level ${profile.level}',
-              style: const TextStyle(color: AppColors.accent)),
-          const SizedBox(height: 24),
-          OutlinedButton(onPressed: onSignOut, child: const Text('Keluar')),
+          AccountTimeCards(profile: profile),
+          const SizedBox(height: 20),
+          StatsCards(userId: userId),
+          const SizedBox(height: 20),
+          PetSummaryCard(profile: profile),
         ],
       ),
     );

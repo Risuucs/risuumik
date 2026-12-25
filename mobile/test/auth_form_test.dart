@@ -80,7 +80,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(auth.signUpCalls.single.username, 'Risuu');
       expect(auth.signUpCalls.single.email, 'a@b.co');
-      expect(find.text('Keluar'), findsOneWidget);
+      expect(find.text('risuu'), findsOneWidget);
     });
 
     testWidgets('tombol nonaktif selama proses', (tester) async {
@@ -140,7 +140,7 @@ void main() {
       await kirim(tester);
       await tester.pumpAndSettle();
       expect(auth.signInCalls.single.email, 'a@b.co');
-      expect(find.text('Keluar'), findsOneWidget);
+      expect(find.text('risuu'), findsOneWidget);
     });
   });
 }

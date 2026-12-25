@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:risuumik/app.dart';
+import 'package:risuumik/core/clock.dart';
 import 'package:risuumik/core/shell.dart';
 import 'package:risuumik/features/auth/auth_repository.dart';
 import 'package:risuumik/features/auth/providers.dart';
@@ -144,10 +145,12 @@ class FakeProfileRepository implements ProfileRepository {
   }
 }
 
-Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile) {
+Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
+    {DateTime? now}) {
   return ProviderScope(
     retry: (retryCount, error) => null,
     overrides: [
+      if (now != null) nowProvider.overrideWithValue(now),
       authRepositoryProvider.overrideWithValue(auth),
       profileRepositoryProvider.overrideWithValue(profile),
     ],
@@ -158,5 +161,13 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile) {
 Future<void> bukaTab(WidgetTester tester, String label) async {
   await tester.tap(find.descendant(
       of: find.byType(BottomBar), matching: find.text(label)));
+  await tester.pumpAndSettle();
+}
+
+/// Keluar lewat ikon pengaturan di tab Profil.
+Future<void> keluarLewatPengaturan(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('pengaturan')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Keluar'));
   await tester.pumpAndSettle();
 }

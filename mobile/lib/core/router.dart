@@ -8,7 +8,9 @@ import '../features/history/history_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/library/library_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/settings/settings_screen.dart';
 import '../features/schedule/schedule_screen.dart';
+import 'coming_soon_screen.dart';
 import 'shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -17,6 +19,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/masuk', builder: (context, state) => const LoginScreen()),
       GoRoute(
           path: '/daftar', builder: (context, state) => const RegisterScreen()),
+      GoRoute(
+          path: '/pengaturan',
+          builder: (context, state) => const SettingsScreen()),
+      GoRoute(
+          path: '/profil/kelola',
+          builder: (context, state) =>
+              const ComingSoonScreen(title: 'Kelola Profil')),
+      GoRoute(
+          path: '/profil/pet',
+          builder: (context, state) =>
+              const ComingSoonScreen(title: 'Kelola Pet')),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
