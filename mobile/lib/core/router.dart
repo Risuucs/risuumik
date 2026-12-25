@@ -11,6 +11,7 @@ import '../features/library/library_screen.dart';
 import '../features/pet/pet_screen.dart';
 import '../features/profile/edit_profile_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/report/report_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/schedule/schedule_screen.dart';
 import 'shell.dart';
@@ -23,8 +24,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/daftar', builder: (context, state) => const RegisterScreen()),
       GoRoute(
-          path: '/pengaturan',
-          builder: (context, state) => const SettingsScreen()),
+        path: '/pengaturan',
+        builder: (context, state) => const SettingsScreen(),
+        routes: [
+          GoRoute(
+              path: 'lapor',
+              builder: (context, state) => const ReportScreen()),
+        ],
+      ),
       GoRoute(
           path: '/profil/kelola',
           builder: (context, state) => const EditProfileScreen()),

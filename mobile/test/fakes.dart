@@ -19,6 +19,7 @@ import 'package:risuumik/features/profile/avatar_picker.dart';
 import 'package:risuumik/features/profile/avatar_repository.dart';
 import 'package:risuumik/features/profile/profile.dart';
 import 'package:risuumik/features/profile/profile_repository.dart';
+import 'package:risuumik/features/report/bug_report_repository.dart';
 
 final profilA = Profile(
   username: 'risuu',
@@ -247,12 +248,45 @@ class FakeChatReadStore implements ChatReadStore {
   }
 }
 
+class FakeBugReportRepository implements BugReportRepository {
+  /// Bila diisi, send melempar ini.
+  Object? error;
+
+  /// Bila diisi, send menunggu sampai selesai.
+  Completer<void>? gate;
+
+  final calls = <({
+    String userId,
+    String category,
+    String description,
+    String appVersion
+  })>[];
+
+  @override
+  Future<void> send({
+    required String userId,
+    required String category,
+    required String description,
+    required String appVersion,
+  }) async {
+    calls.add((
+      userId: userId,
+      category: category,
+      description: description,
+      appVersion: appVersion
+    ));
+    await gate?.future;
+    if (error != null) throw error!;
+  }
+}
+
 Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
     {DateTime? now,
     FakeAvatarPicker? picker,
     FakeAvatarRepository? avatar,
     FakeChatRepository? chat,
-    FakeChatReadStore? readStore}) {
+    FakeChatReadStore? readStore,
+    FakeBugReportRepository? report}) {
   return ProviderScope(
     retry: (retryCount, error) => null,
     overrides: [
@@ -266,6 +300,8 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
       chatRepositoryProvider.overrideWithValue(chat ?? FakeChatRepository()),
       chatReadStoreProvider
           .overrideWithValue(readStore ?? FakeChatReadStore()),
+      bugReportRepositoryProvider
+          .overrideWithValue(report ?? FakeBugReportRepository()),
       supabaseUrlProvider.overrideWithValue('https://example.supabase.co'),
       // Tanpa isolate: `compute` tidak selesai di dalam fake async.
       avatarProcessorProvider

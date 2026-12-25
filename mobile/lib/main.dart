@@ -13,6 +13,8 @@ import 'features/chat/supabase_chat_repository.dart';
 import 'features/profile/avatar_picker.dart';
 import 'features/profile/supabase_avatar_repository.dart';
 import 'features/profile/supabase_profile_repository.dart';
+import 'features/report/bug_report_repository.dart';
+import 'features/report/supabase_bug_report_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,6 +41,8 @@ Future<void> main() async {
           .overrideWithValue(SupabaseAvatarRepository(client)),
       chatRepositoryProvider.overrideWithValue(SupabaseChatRepository(client)),
       chatReadStoreProvider.overrideWithValue(PrefsChatReadStore()),
+      bugReportRepositoryProvider
+          .overrideWithValue(SupabaseBugReportRepository(client)),
       supabaseUrlProvider.overrideWithValue(config.supabaseUrl),
     ],
     child: const RisuuMikApp(),
