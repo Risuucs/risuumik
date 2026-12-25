@@ -20,12 +20,11 @@ const _maxTtl = 600;
 
 class DohResolver {
   DohResolver({
-    required DohMode Function() mode,
+    required this._mode,
     DohTransport? transport,
     SystemLookup? systemLookup,
     DateTime Function()? now,
-  })  : _mode = mode,
-        _transport = transport ?? _httpTransport,
+  })  : _transport = transport ?? _httpTransport,
         _systemLookup = systemLookup ?? InternetAddress.lookup,
         _now = now ?? DateTime.now;
 
