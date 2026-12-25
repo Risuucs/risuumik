@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../profile/profile.dart';
 import '../profile/profile_repository.dart';
+import '../profile/reading_stats.dart';
 import 'auth_repository.dart';
 
 /// Di-override di `main` dan di tes.
@@ -22,4 +23,12 @@ final userIdProvider = StreamProvider<String?>((ref) async* {
 final profileProvider =
     FutureProvider.autoDispose.family<Profile, String>((ref, userId) {
   return ref.watch(profileRepositoryProvider).fetch(userId);
+});
+
+final readingStatsRepositoryProvider = Provider<ReadingStatsRepository>(
+    (ref) => const PlaceholderReadingStatsRepository());
+
+final readingStatsProvider =
+    FutureProvider.autoDispose.family<ReadingStats, String>((ref, userId) {
+  return ref.watch(readingStatsRepositoryProvider).fetch(userId);
 });

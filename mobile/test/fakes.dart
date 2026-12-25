@@ -11,8 +11,30 @@ import 'package:risuumik/features/auth/providers.dart';
 import 'package:risuumik/features/profile/profile.dart';
 import 'package:risuumik/features/profile/profile_repository.dart';
 
-const profilA = Profile(username: 'risuu', tagCode: '#4177353', level: 1);
-const profilB = Profile(username: 'budi', tagCode: '#1234567', level: 2);
+final profilA = Profile(
+  username: 'risuu',
+  tagCode: '#4177353',
+  avatarUrl: null,
+  exp: 0,
+  level: 1,
+  streakDays: 1,
+  petName: 'Risuu',
+  petLevel: 1,
+  petExp: 0,
+  createdAt: DateTime.utc(2026, 12, 24, 17, 30),
+);
+final profilB = Profile(
+  username: 'budi',
+  tagCode: '#1234567',
+  avatarUrl: null,
+  exp: 500,
+  level: 2,
+  streakDays: 4,
+  petName: 'Mochi',
+  petLevel: 2,
+  petExp: 500,
+  createdAt: DateTime.utc(2026, 11, 1, 3),
+);
 
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({String? userId}) : _userId = userId;
@@ -82,12 +104,43 @@ class FakeProfileRepository implements ProfileRepository {
       : profiles = profiles ?? {'u1': profilA, 'u2': profilB};
 
   final Map<String, Profile> profiles;
+
+  /// Bila diisi, fetch melempar ini.
   Object? error;
+
+  /// Bila diisi, semua update* melempar ini.
+  Object? updateError;
+
+  /// Bila diisi, semua update* menunggu sampai selesai.
+  Completer<void>? updateGate;
+
+  /// Catatan panggilan update*: (kolom, userId, nilai).
+  final updateCalls = <({String column, String userId, String value})>[];
 
   @override
   Future<Profile> fetch(String userId) async {
     if (error != null) throw error!;
     return profiles[userId] ?? (throw StateError('profil $userId tidak ada'));
+  }
+
+  @override
+  Future<void> updateUsername(String userId, String username) => _update(
+      'username', userId, username, (p) => p.copyWith(username: username));
+
+  @override
+  Future<void> updatePetName(String userId, String petName) =>
+      _update('pet_name', userId, petName, (p) => p.copyWith(petName: petName));
+
+  @override
+  Future<void> updateAvatarUrl(String userId, String url) =>
+      _update('avatar_url', userId, url, (p) => p.copyWith(avatarUrl: url));
+
+  Future<void> _update(String column, String userId, String value,
+      Profile Function(Profile) change) async {
+    updateCalls.add((column: column, userId: userId, value: value));
+    await updateGate?.future;
+    if (updateError != null) throw updateError!;
+    profiles[userId] = change(profiles[userId]!);
   }
 }
 
