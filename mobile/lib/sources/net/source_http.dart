@@ -1,0 +1,187 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
+
+import '../../core/app_version.dart';
+import '../source_error.dart';
+import 'challenge.dart';
+import 'doh_resolver.dart';
+
+const _maxBytes = 10 * 1024 * 1024;
+const _maxRedirects = 5;
+const _connectTimeout = Duration(seconds: 8);
+const _totalTimeout = Duration(seconds: 30);
+
+/// `HttpClient` yang menyambung ke alamat hasil `resolver`, dengan SNI dan
+/// pemeriksaan sertifikat atas nama asli. Hanya https.
+HttpClient createSourceHttpClient(DohResolver resolver) {
+  final client = HttpClient()
+    ..userAgent = 'RisuuMik/$kAppVersion'
+    ..findProxy = ((_) => 'DIRECT');
+  client.connectionFactory = (uri, proxyHost, proxyPort) async {
+    if (uri.scheme != 'https') {
+      throw const SocketException('Hanya https.');
+    }
+    var cancelled = false;
+    ConnectionTask<Socket>? current;
+
+    Future<SecureSocket> connect() async {
+      final resolved = await resolver.resolve(uri.host);
+      Object failure = const SocketException('Sambungan dibatalkan.');
+      for (final address in resolved.addresses) {
+        if (cancelled) break;
+        Socket? socket;
+        try {
+          final task = await Socket.startConnect(address, uri.port);
+          current = task;
+          socket = await task.socket.timeout(_connectTimeout);
+          final secure = await SecureSocket.secure(socket, host: uri.host)
+              .timeout(_connectTimeout);
+          if (cancelled) {
+            secure.destroy();
+            break;
+          }
+          return secure;
+        } on Exception catch (e) {
+          failure = e;
+          current?.cancel();
+          socket?.destroy();
+        }
+      }
+      throw failure;
+    }
+
+    return ConnectionTask.fromSocket(connect(), () {
+      cancelled = true;
+      current?.cancel();
+    });
+  };
+  return client;
+}
+
+class SourceResponse {
+  SourceResponse({
+    required this.status,
+    required this.headers,
+    required this.bytes,
+    required this.url,
+  });
+
+  final int status;
+
+  /// Nama header huruf kecil.
+  final Map<String, List<String>> headers;
+  final Uint8List bytes;
+
+  /// URL akhir setelah redirect.
+  final Uri url;
+
+  late final String body = utf8.decode(bytes, allowMalformed: true);
+
+  String? header(String name) => headers[name.toLowerCase()]?.firstOrNull;
+}
+
+abstract class SourceHttp {
+  /// Melempar `SourceError`. Hanya status 2xx yang dikembalikan.
+  Future<SourceResponse> get(Uri url, {Map<String, String> headers = const {}});
+}
+
+class DioSourceHttp implements SourceHttp {
+  DioSourceHttp(this._resolver, {HttpClientAdapter? adapter})
+      : _dio = Dio(BaseOptions(
+          followRedirects: false,
+          responseType: ResponseType.stream,
+          validateStatus: (_) => true,
+          receiveTimeout: const Duration(seconds: 15),
+        )) {
+    _dio.httpClientAdapter = adapter ??
+        IOHttpClientAdapter(
+          createHttpClient: () => createSourceHttpClient(_resolver),
+        );
+  }
+
+  final DohResolver _resolver;
+  final Dio _dio;
+
+  @override
+  Future<SourceResponse> get(Uri url,
+      {Map<String, String> headers = const {}}) async {
+    final cancel = CancelToken();
+    try {
+      return await _follow(url, headers, cancel).timeout(_totalTimeout);
+    } on TimeoutException {
+      cancel.cancel();
+      throw const NetworkError('Sumber terlalu lama menjawab.');
+    } on DioException catch (e) {
+      final cause = e.error;
+      if (cause is SourceError) throw cause;
+      throw const NetworkError();
+    } on IOException {
+      throw const NetworkError();
+    }
+  }
+
+  Future<SourceResponse> _follow(
+      Uri url, Map<String, String> headers, CancelToken cancel) async {
+    var current = url;
+    for (var hop = 0; hop <= _maxRedirects; hop++) {
+      if (current.scheme != 'https' || current.host.isEmpty) {
+        throw const NetworkError('Hanya alamat https yang diizinkan.');
+      }
+      // Diperiksa tiap lompatan, termasuk tujuan redirect.
+      await _resolver.resolve(current.host);
+      final response = await _dio.getUri<ResponseBody>(
+        current,
+        options: Options(headers: headers),
+        cancelToken: cancel,
+      );
+      final data = response.data!;
+      final status = response.statusCode ?? 0;
+      final found = {
+        for (final e in response.headers.map.entries)
+          e.key.toLowerCase(): e.value,
+      };
+      final location = found['location']?.firstOrNull;
+      if (const {301, 302, 303, 307, 308}.contains(status) &&
+          location != null) {
+        await data.stream.listen(null).cancel();
+        final next = Uri.tryParse(location);
+        if (next == null) throw const NetworkError('Redirect tidak sah.');
+        current = current.resolveUri(next);
+        continue;
+      }
+      final result = SourceResponse(
+        status: status,
+        headers: found,
+        bytes: await _read(data.stream),
+        url: current,
+      );
+      _check(result);
+      return result;
+    }
+    throw const NetworkError('Terlalu banyak redirect.');
+  }
+
+  Future<Uint8List> _read(Stream<Uint8List> stream) async {
+    final buffer = BytesBuilder(copy: false);
+    await for (final chunk in stream) {
+      buffer.add(chunk);
+      if (buffer.length > _maxBytes) {
+        throw const NetworkError('Respons sumber terlalu besar.');
+      }
+    }
+    return buffer.takeBytes();
+  }
+
+  void _check(SourceResponse r) {
+    if (r.status >= 200 && r.status < 300) return;
+    if (isChallenge(r)) throw ChallengeError(r.url);
+    if (r.status == 404 || r.status == 410) throw const NotFoundError();
+    if (r.status == 429) throw const RateLimitError();
+    throw NetworkError('Sumber menolak permintaan (kode ${r.status}).', r.status);
+  }
+}

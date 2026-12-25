@@ -9,7 +9,11 @@ sealed class SourceError implements Exception {
 }
 
 class NetworkError extends SourceError {
-  const NetworkError([super.message = 'Tidak bisa terhubung ke sumber.']);
+  const NetworkError(
+      [super.message = 'Tidak bisa terhubung ke sumber.', this.status]);
+
+  /// Status HTTP bila server sempat menjawab.
+  final int? status;
 }
 
 /// Situs meminta verifikasi. RisuuMik tidak melewatinya.
