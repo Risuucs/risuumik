@@ -44,6 +44,7 @@ class SourceSettingsScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           SegmentedButton<DohMode>(
             key: const Key('doh'),
+            showSelectedIcon: false,
             segments: const [
               ButtonSegment(
                 value: DohMode.cloudflare,
