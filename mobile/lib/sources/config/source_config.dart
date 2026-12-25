@@ -291,6 +291,8 @@ void _validateSelector(String selector, String field) {
     probe.querySelector(selector);
   } on UnimplementedError {
     throw ConfigError('Selektor tidak didukung pada $field: $selector');
+  } on UnsupportedError {
+    throw ConfigError('Selektor tidak didukung pada $field: $selector');
   } on FormatException {
     throw ConfigError('Selektor tidak sah pada $field: $selector');
   }

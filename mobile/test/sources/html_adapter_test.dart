@@ -237,7 +237,7 @@ void main() {
     );
   });
 
-  test('selektor tidak didukung ditolak saat parse config', () {
+  test('selektor tidak sah atau tidak didukung ditolak saat parse config', () {
     final bad = jsonEncode({
       'schema': 1,
       'id': 'contoh',
@@ -247,7 +247,7 @@ void main() {
       'mirrors': ['https://komik.example'],
       'latest': {
         'path': '/terbaru?page={page}',
-        'item': 'a:nth-child(2)',
+        'item': 'div[broken',
         'title': {'selector': '.judul'},
         'slug': {'selector': 'a', 'attr': 'href'},
       },
