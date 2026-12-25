@@ -137,9 +137,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final config = _preview;
     if (config == null) return;
 
-    final existing = (ref.read(installedSourcesProvider).value ?? const [])
-        .where((c) => c.id == config.id)
-        .firstOrNull;
+    final installed = await ref.read(installedSourcesProvider.future);
+    if (!mounted) return;
+    final existing = installed.where((c) => c.id == config.id).firstOrNull;
     if (existing != null) {
       final downgrade = config.version < existing.version;
       final confirmed = await showDialog<bool>(

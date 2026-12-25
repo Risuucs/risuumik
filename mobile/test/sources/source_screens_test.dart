@@ -63,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sumber Contoh'), findsOneWidget);
-    expect(find.textContaining('komik.example'), findsOneWidget);
+    expect(find.textContaining('Host mirror: komik.example'), findsOneWidget);
     expect(store.configs, isEmpty);
 
     await tester.ensureVisible(find.byKey(const Key('impor-simpan')));
