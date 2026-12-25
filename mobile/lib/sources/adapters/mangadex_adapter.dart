@@ -128,7 +128,7 @@ class MangaDexAdapter implements ComicSourceAdapter {
   Future<ComicDetail> getComicDetail(String comicSlug) async {
     _requireSlug(comicSlug);
     final json = await _getJson(Uri.https(_apiHost, '/manga/$comicSlug', {
-      'includes[]': const ['cover_art'],
+      'includes[]': const ['cover_art', 'author', 'artist'],
     }));
     final data = _asMap(json['data']);
     if (data == null) throw const ParseError('Detail komik tidak ditemukan.');
@@ -156,8 +156,43 @@ class MangaDexAdapter implements ComicSourceAdapter {
       description: _pickLocale(_asMap(attrs['description'])) ?? '',
       status: _asString(attrs['status']) ?? '',
       genres: genres,
+      author: _people(_asList(data['relationships']), 'author'),
+      artist: _people(_asList(data['relationships']), 'artist'),
+      type: _comicType(_asString(attrs['originalLanguage'])),
     );
   }
+
+  Future<ComicStats> getStats(String comicSlug) async {
+    _requireSlug(comicSlug);
+    final json = await _getJson(
+      Uri.https(_apiHost, '/statistics/manga/$comicSlug'),
+    );
+    final entry = _asMap(_asMap(json['statistics'])?[comicSlug]);
+    final rating = _asMap(entry?['rating']);
+    final score = rating?['bayesian'] ?? rating?['average'];
+    return ComicStats(
+      rating: score is num && score > 0 ? score.toDouble() : null,
+      followers: _asInt(entry?['follows']),
+    );
+  }
+
+  String? _people(List<dynamic> relationships, String type) {
+    final names = <String>{};
+    for (final rel in relationships) {
+      final relMap = _asMap(rel);
+      if (_asString(relMap?['type']) != type) continue;
+      final name = _asString(_asMap(relMap?['attributes'])?['name']);
+      if (name != null && name.trim().isNotEmpty) names.add(name.trim());
+    }
+    return names.isEmpty ? null : names.join(', ');
+  }
+
+  String? _comicType(String? language) => switch (language) {
+        'ja' => 'Manga',
+        'ko' => 'Manhwa',
+        'zh' || 'zh-hk' => 'Manhua',
+        _ => null,
+      };
 
   @override
   Future<List<ComicChapter>> getChapters(String comicSlug) async {

@@ -25,6 +25,9 @@ class ComicDetail {
     this.description = '',
     this.status = '',
     this.genres = const [],
+    this.author,
+    this.artist,
+    this.type,
   });
 
   final String sourceId;
@@ -34,6 +37,20 @@ class ComicDetail {
   final String description;
   final String status;
   final List<String> genres;
+  final String? author;
+  final String? artist;
+
+  /// `Manga`, `Manhwa`, atau `Manhua`; null bila sumber tidak menyediakan.
+  final String? type;
+}
+
+/// Statistik opsional. Nilai null berarti tidak ditampilkan.
+class ComicStats {
+  const ComicStats({this.rating, this.followers});
+
+  /// Skala 0-10.
+  final double? rating;
+  final int? followers;
 }
 
 class ComicChapter {
