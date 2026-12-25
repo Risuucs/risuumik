@@ -200,11 +200,13 @@ class FakeChatRepository implements ChatRepository {
 
   final sendCalls = <({String userId, String content})>[];
   final deleteCalls = <String>[];
+  int fetchCalls = 0;
 
   void emit(ChatEvent event) => _controller.add(event);
 
   @override
   Future<List<ChatMessage>> fetchRecent() async {
+    fetchCalls++;
     // Isi diambil saat permintaan dimulai, seperti server.
     final snapshot = List.of(messages);
     await fetchGate?.future;
