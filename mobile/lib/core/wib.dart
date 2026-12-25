@@ -22,6 +22,15 @@ String formatJoined(DateTime createdAt) {
   return '${d.day} ${_bulan[d.month - 1]} ${d.year}';
 }
 
+/// Jam WIB `14:05`; bila bukan hari ini, `24 Des 14:05`.
+String formatChatTime(DateTime createdAt, DateTime now) {
+  final wib = createdAt.toUtc().add(const Duration(hours: 7));
+  String dua(int v) => v.toString().padLeft(2, '0');
+  final jam = '${dua(wib.hour)}:${dua(wib.minute)}';
+  if (todayWib(createdAt) == todayWib(now)) return jam;
+  return '${wib.day} ${_bulan[wib.month - 1]} $jam';
+}
+
 /// Umur akun menurut tanggal WIB: `0 hr`, `N hr` (di bawah 1 bulan), `N bln N hr`.
 /// Jangkar bulan dijepit ke akhir bulan (31 Jan + 1 bulan = 28 Feb).
 String accountAge(DateTime createdAt, DateTime now) {

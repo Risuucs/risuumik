@@ -7,6 +7,9 @@ import 'core/config.dart';
 import 'core/config_error_app.dart';
 import 'features/auth/providers.dart';
 import 'features/auth/supabase_auth_repository.dart';
+import 'features/chat/chat_controller.dart';
+import 'features/chat/chat_read_store.dart';
+import 'features/chat/supabase_chat_repository.dart';
 import 'features/profile/avatar_picker.dart';
 import 'features/profile/supabase_avatar_repository.dart';
 import 'features/profile/supabase_profile_repository.dart';
@@ -34,6 +37,9 @@ Future<void> main() async {
       avatarPickerProvider.overrideWithValue(ImagePickerAvatarPicker()),
       avatarRepositoryProvider
           .overrideWithValue(SupabaseAvatarRepository(client)),
+      chatRepositoryProvider.overrideWithValue(SupabaseChatRepository(client)),
+      chatReadStoreProvider.overrideWithValue(PrefsChatReadStore()),
+      supabaseUrlProvider.overrideWithValue(config.supabaseUrl),
     ],
     child: const RisuuMikApp(),
   ));

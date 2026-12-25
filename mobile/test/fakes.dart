@@ -10,6 +10,10 @@ import 'package:risuumik/core/clock.dart';
 import 'package:risuumik/core/shell.dart';
 import 'package:risuumik/features/auth/auth_repository.dart';
 import 'package:risuumik/features/auth/providers.dart';
+import 'package:risuumik/features/chat/chat_controller.dart';
+import 'package:risuumik/features/chat/chat_message.dart';
+import 'package:risuumik/features/chat/chat_read_store.dart';
+import 'package:risuumik/features/chat/chat_repository.dart';
 import 'package:risuumik/features/profile/avatar_image.dart';
 import 'package:risuumik/features/profile/avatar_picker.dart';
 import 'package:risuumik/features/profile/avatar_repository.dart';
@@ -173,10 +177,76 @@ class FakeAvatarRepository implements AvatarRepository {
   }
 }
 
+/// Pesan uji; [menit] menentukan urutan.
+ChatMessage pesan(String id, int menit, {String userId = 'u2'}) => ChatMessage(
+      id: id,
+      userId: userId,
+      content: 'isi $id',
+      createdAt: DateTime.utc(2026, 12, 25, 1, menit),
+      author: ChatAuthor(username: userId == 'u1' ? 'risuu' : 'budi'),
+    );
+
+class FakeChatRepository implements ChatRepository {
+  final messages = <ChatMessage>[];
+  final _controller = StreamController<ChatEvent>.broadcast();
+
+  /// Bila diisi, fetchRecent menunggu sampai selesai.
+  Completer<void>? fetchGate;
+  Object? fetchError;
+  Object? sendError;
+
+  final sendCalls = <({String userId, String content})>[];
+  final deleteCalls = <String>[];
+
+  void emit(ChatEvent event) => _controller.add(event);
+
+  @override
+  Future<List<ChatMessage>> fetchRecent() async {
+    // Isi diambil saat permintaan dimulai, seperti server.
+    final snapshot = List.of(messages);
+    await fetchGate?.future;
+    if (fetchError != null) throw fetchError!;
+    return snapshot;
+  }
+
+  @override
+  Future<ChatMessage?> fetchById(String id) async =>
+      messages.where((m) => m.id == id).firstOrNull;
+
+  @override
+  Stream<ChatEvent> events() => _controller.stream;
+
+  @override
+  Future<void> send(String userId, String content) async {
+    sendCalls.add((userId: userId, content: content));
+    if (sendError != null) throw sendError!;
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    deleteCalls.add(id);
+    messages.removeWhere((m) => m.id == id);
+  }
+}
+
+class FakeChatReadStore implements ChatReadStore {
+  final values = <String, DateTime>{};
+
+  @override
+  Future<DateTime?> lastRead(String userId) async => values[userId];
+
+  @override
+  Future<void> setLastRead(String userId, DateTime value) async {
+    values[userId] = value;
+  }
+}
+
 Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
     {DateTime? now,
     FakeAvatarPicker? picker,
-    FakeAvatarRepository? avatar}) {
+    FakeAvatarRepository? avatar,
+    FakeChatRepository? chat,
+    FakeChatReadStore? readStore}) {
   return ProviderScope(
     retry: (retryCount, error) => null,
     overrides: [
@@ -187,6 +257,10 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
           .overrideWithValue(picker ?? FakeAvatarPicker(null)),
       avatarRepositoryProvider
           .overrideWithValue(avatar ?? FakeAvatarRepository()),
+      chatRepositoryProvider.overrideWithValue(chat ?? FakeChatRepository()),
+      chatReadStoreProvider
+          .overrideWithValue(readStore ?? FakeChatReadStore()),
+      supabaseUrlProvider.overrideWithValue('https://example.supabase.co'),
       // Tanpa isolate: `compute` tidak selesai di dalam fake async.
       avatarProcessorProvider
           .overrideWithValue((source) async => prepareAvatar(source)),
