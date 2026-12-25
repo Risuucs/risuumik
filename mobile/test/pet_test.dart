@@ -133,6 +133,29 @@ void main() {
     });
   }
 
+  testWidgets('simpan macet: pesan jaringan setelah 30 detik', (tester) async {
+    final profil = FakeProfileRepository()..updateGate = Completer<void>();
+    await _bukaPet(tester, FakeAuthRepository(userId: 'u1'), profil);
+    await _isiNama(tester, 'Mochi');
+    await tester.tap(find.byKey(_simpan));
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(find.text('Tidak ada koneksi internet. Coba lagi.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byKey(_simpan)).onPressed,
+        isNotNull);
+  });
+
+  testWidgets('tersimpan tetapi muat ulang gagal: layar tetap tampil',
+      (tester) async {
+    final profil = FakeProfileRepository();
+    await _bukaPet(tester, FakeAuthRepository(userId: 'u1'), profil);
+    await _isiNama(tester, 'Mochi');
+    profil.error = Exception('offline');
+    await _ketukSimpan(tester);
+    expect(find.text('Gagal memuat profil.'), findsNothing);
+    expect(find.byKey(const Key('nama-pet')), findsOneWidget);
+  });
+
   testWidgets('keluar saat dialog terbuka: kembali ke Profil tamu',
       (tester) async {
     final auth = FakeAuthRepository(userId: 'u1');

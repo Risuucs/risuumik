@@ -25,6 +25,8 @@ class EditProfileScreen extends ConsumerWidget {
       body: userId == null
           ? const SizedBox.shrink()
           : ref.watch(profileProvider(userId)).when(
+                // Muat ulang gagal setelah simpan: tetap tampilkan data.
+                skipError: true,
                 loading: () =>
                     const Center(child: CircularProgressIndicator()),
                 error: (error, stack) => Center(
@@ -89,7 +91,8 @@ class _EditFormState extends ConsumerState<_EditForm> {
     try {
       await ref
           .read(profileRepositoryProvider)
-          .updateUsername(widget.userId, _username.text.trim());
+          .updateUsername(widget.userId, _username.text.trim())
+          .timeout(kRequestTimeout);
       if (!mounted) return;
       ref.invalidate(profileProvider(widget.userId));
       context.pop();
@@ -116,11 +119,13 @@ class _EditFormState extends ConsumerState<_EditForm> {
       }
       final url = await ref
           .read(avatarRepositoryProvider)
-          .upload(widget.userId, jpeg);
+          .upload(widget.userId, jpeg)
+          .timeout(kRequestTimeout);
       if (!mounted) return;
       await ref
           .read(profileRepositoryProvider)
-          .updateAvatarUrl(widget.userId, url);
+          .updateAvatarUrl(widget.userId, url)
+          .timeout(kRequestTimeout);
       if (!mounted) return;
       ref.invalidate(profileProvider(widget.userId));
       setState(() => _busy = false);

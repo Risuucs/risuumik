@@ -84,6 +84,8 @@ class _LoggedIn extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider(userId));
     return profile.when(
+      // Muat ulang gagal: tetap tampilkan data terakhir.
+      skipError: true,
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, stack) => Center(
         child: Column(

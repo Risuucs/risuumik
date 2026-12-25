@@ -30,6 +30,8 @@ class _PetBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(profileProvider(userId)).when(
+          // Muat ulang gagal setelah simpan: tetap tampilkan data.
+          skipError: true,
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, stack) => Center(
             child: Column(
@@ -155,7 +157,8 @@ class _RenameDialogState extends ConsumerState<_RenameDialog> {
     try {
       await ref
           .read(profileRepositoryProvider)
-          .updatePetName(widget.userId, _name.text.trim());
+          .updatePetName(widget.userId, _name.text.trim())
+          .timeout(kRequestTimeout);
       if (!mounted) return;
       ref.invalidate(profileProvider(widget.userId));
       Navigator.of(context).pop();

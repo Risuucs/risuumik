@@ -3,6 +3,9 @@ import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Batas tunggu simpan dan unggah; lewat dari ini dianggap gagal jaringan.
+const kRequestTimeout = Duration(seconds: 30);
+
 const _pesanJaringan = 'Tidak ada koneksi internet. Coba lagi.';
 const _pesanUmum = 'Terjadi kesalahan. Coba lagi.';
 
