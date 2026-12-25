@@ -45,6 +45,10 @@ void main() {
 
   testWidgets('tempel JSON tampil pratinjau dan baru tersimpan setelah klik simpan',
       (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     final store = FakeSourceStore();
     await tester.pumpWidget(
       ProviderScope(
@@ -70,6 +74,10 @@ void main() {
   });
 
   testWidgets('id sama atau versi lebih rendah meminta konfirmasi', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     final store = FakeSourceStore();
     store.configs['contoh'] = SourceConfig.parse(_json(version: 3));
 
