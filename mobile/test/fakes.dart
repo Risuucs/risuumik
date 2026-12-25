@@ -195,6 +195,9 @@ class FakeChatRepository implements ChatRepository {
   Object? fetchError;
   Object? sendError;
 
+  /// Bila diisi, send menunggu sampai selesai.
+  Completer<void>? sendGate;
+
   final sendCalls = <({String userId, String content})>[];
   final deleteCalls = <String>[];
 
@@ -219,6 +222,7 @@ class FakeChatRepository implements ChatRepository {
   @override
   Future<void> send(String userId, String content) async {
     sendCalls.add((userId: userId, content: content));
+    await sendGate?.future;
     if (sendError != null) throw sendError!;
   }
 
