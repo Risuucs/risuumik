@@ -23,6 +23,8 @@ import 'package:risuumik/features/profile/avatar_repository.dart';
 import 'package:risuumik/features/profile/profile.dart';
 import 'package:risuumik/features/profile/profile_repository.dart';
 import 'package:risuumik/features/report/bug_report_repository.dart';
+import 'package:risuumik/features/review/review_providers.dart';
+import 'package:risuumik/features/review/review_repository.dart';
 import 'package:risuumik/sources/config/source_config.dart';
 import 'package:risuumik/sources/config/source_store.dart';
 import 'package:risuumik/sources/net/doh_resolver.dart';
@@ -339,6 +341,29 @@ class FakeComicRepository extends Fake implements ComicRepository {
   Future<List<HistoryEntry>> history(String userId) async => entries;
 }
 
+class FakeReviewRepository implements ReviewRepository {
+  MyReview? own;
+  Object? summaryError;
+  Object? submitError;
+  final submitted = <MyReview>[];
+
+  @override
+  Future<ReviewSummary> summary() async {
+    if (summaryError != null) throw summaryError!;
+    return (average: 5.0, count: 2);
+  }
+
+  @override
+  Future<MyReview?> mine() async => own;
+
+  @override
+  Future<void> submit(int rating, String comment) async {
+    if (submitError != null) throw submitError!;
+    own = (rating: rating, comment: comment);
+    submitted.add(own!);
+  }
+}
+
 Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
     {DateTime? now,
     FakeAvatarPicker? picker,
@@ -356,6 +381,7 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
       authRepositoryProvider.overrideWithValue(auth),
       comicRepositoryProvider
           .overrideWithValue(comic ?? FakeComicRepository()),
+      reviewRepositoryProvider.overrideWithValue(FakeReviewRepository()),
       profileRepositoryProvider.overrideWithValue(profile),
       avatarPickerProvider
           .overrideWithValue(picker ?? FakeAvatarPicker(null)),

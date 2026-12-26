@@ -7,6 +7,7 @@ import '../../sources/models.dart';
 import '../../sources/ui/cover_image.dart';
 import '../auth/providers.dart';
 import '../comic/providers.dart';
+import '../review/widgets/rating_card.dart';
 import 'widgets/account_header.dart';
 import 'widgets/chat_preview.dart';
 import 'widgets/guest_invite.dart';
@@ -65,6 +66,8 @@ class HomeScreen extends ConsumerWidget {
                             _ComicRow('Terbaru', comics.latest),
                           ],
               ),
+          const SizedBox(height: 24),
+          const RatingCard(),
         ],
       ),
     );

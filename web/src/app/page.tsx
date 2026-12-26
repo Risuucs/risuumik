@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Download } from "lucide-react";
 import { LiveStats, ReviewForm } from "@/components/Live";
+import { Reviews } from "@/components/Reviews";
 import { Features, Preview } from "@/components/Tabs";
 import { db, type Review, type Stats } from "@/lib/public";
 
@@ -11,7 +12,7 @@ async function load() {
   const [release, stats, reviews] = await Promise.all([
     db.from("app_releases").select("*").eq("is_latest", true).maybeSingle(),
     db.from("public_app_stats").select("*").maybeSingle(),
-    db.from("app_reviews").select("id,reviewer_name,rating,comment").order("created_at", { ascending: false }).limit(6),
+    db.rpc("list_reviews"),
   ]);
   return { release: release.data, stats: stats.data as Stats | null, reviews: (reviews.data ?? []) as Review[] };
 }
@@ -72,18 +73,10 @@ export default async function Home() {
         <section id="stats" className="wrap">
           <h2 className="h2">Statistik dan ulasan</h2>
           <LiveStats initial={stats} />
-          <div className="mt-5 grid gap-5 md:grid-cols-2">
+          <div className="mt-5 max-w-xl">
             <ReviewForm />
-            <ul className="space-y-3">
-              {reviews.length === 0 && <li className="text-mute">Belum ada ulasan. Jadilah yang pertama.</li>}
-              {reviews.map((r) => (
-                <li key={r.id} className="panel break-words">
-                  <b>{r.reviewer_name}</b> <span className="text-star" aria-label={`${r.rating} bintang`}>{"★".repeat(r.rating)}</span>
-                  <p className="text-mute">{r.comment}</p>
-                </li>
-              ))}
-            </ul>
           </div>
+          <Reviews initial={reviews} />
         </section>
 
         <section id="preview" className="wrap"><h2 className="h2">Isi aplikasi</h2><Preview /></section>

@@ -13,6 +13,8 @@ import 'features/comic/download_store.dart';
 import 'features/comic/downloads.dart';
 import 'features/comic/presence.dart';
 import 'features/comic/providers.dart';
+import 'features/review/review_providers.dart';
+import 'features/review/review_repository.dart';
 import 'features/chat/chat_controller.dart';
 import 'features/chat/chat_read_store.dart';
 import 'features/chat/supabase_chat_repository.dart';
@@ -52,6 +54,8 @@ Future<void> main() async {
       bugReportRepositoryProvider
           .overrideWithValue(SupabaseBugReportRepository(client)),
       comicRepositoryProvider.overrideWithValue(SupabaseComicRepository(client)),
+      reviewRepositoryProvider
+          .overrideWithValue(SupabaseReviewRepository(client)),
       readingPresenceProvider.overrideWithValue(
         ReadingPresence(supabasePresenceJoin(client)),
       ),
