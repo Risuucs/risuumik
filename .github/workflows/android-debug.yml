@@ -94,6 +94,19 @@ jobs:
             !mobile/android/local.properties
           include-hidden-files: true
 
+      # Kunci debug tetap supaya APK baru bisa menimpa APK lama di HP.
+      - name: Pasang kunci debug tetap
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::error::Isi Secret DEBUG_KEYSTORE_BASE64 (Settings, Secrets and variables, Actions, Secrets)."
+            exit 1
+          fi
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/debug.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -alias androiddebugkey
+          echo "DEBUG_KEYSTORE_PATH=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
+
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
@@ -102,6 +115,18 @@ jobs:
           flutter build apk --debug
           --dart-define=SUPABASE_URL="$SUPABASE_URL"
           --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+      - name: Cek tanda tangan APK
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          want=$(keytool -exportcert -keystore "$DEBUG_KEYSTORE_PATH" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          got=$("$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-debug.apk | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          echo "kunci: $want"
+          echo "apk:   $got"
+          if [ "$want" != "$got" ]; then
+            echo "::error::APK tidak ditandatangani dengan kunci tetap."
+            exit 1
+          fi
 
       - name: Unggah APK
         uses: actions/upload-artifact@v4

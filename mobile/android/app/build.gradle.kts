@@ -29,6 +29,13 @@ android {
         versionName = flutter.versionName
     }
 
+    // CI mengisi DEBUG_KEYSTORE_PATH; build lokal tetap pakai kunci debug bawaan.
+    signingConfigs {
+        getByName("debug") {
+            System.getenv("DEBUG_KEYSTORE_PATH")?.let { storeFile = file(it) }
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
