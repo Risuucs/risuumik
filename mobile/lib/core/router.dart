@@ -7,6 +7,7 @@ import '../features/auth/register_screen.dart';
 import '../features/chat/chat_screen.dart';
 import '../features/comic/comic_detail_screen.dart';
 import '../features/comic/reader_screen.dart';
+import '../features/explore/explore_screen.dart';
 import '../features/history/history_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/library/library_screen.dart';
@@ -15,7 +16,6 @@ import '../features/profile/edit_profile_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/report/report_screen.dart';
 import '../features/settings/settings_screen.dart';
-import '../features/schedule/schedule_screen.dart';
 import '../sources/ui/import_screen.dart';
 import '../sources/ui/source_settings_screen.dart';
 import '../sources/ui/source_test_screen.dart';
@@ -97,7 +97,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
           _branch('/', const HomeScreen()),
-          _branch('/jadwal', const ScheduleScreen()),
+          _branch('/explore', const ExploreScreen()),
           _branch('/riwayat', const HistoryScreen()),
           _branch('/koleksi', const LibraryScreen()),
           _branch('/profil', const ProfileScreen()),

@@ -37,6 +37,9 @@ class ConfigurableHtmlAdapter implements ComicSourceAdapter {
   @override
   Uri? get iconUrl => null;
 
+  /// Header untuk memuat sampul (Referer dan header dari config).
+  Map<String, String> get imageHeaders => _headersFor(baseUrl);
+
   @override
   bool get supportsLatest => config.latest != null;
 

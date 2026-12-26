@@ -29,7 +29,7 @@ class BottomBar extends StatelessWidget {
 
   static const _items = [
     (Icons.home_rounded, 'Beranda'),
-    (Icons.calendar_month_rounded, 'Jadwal'),
+    (Icons.explore_rounded, 'Explore'),
     (Icons.history_rounded, 'Riwayat'),
     (Icons.bookmarks_rounded, 'Koleksi'),
     (Icons.person_rounded, 'Profil'),

@@ -3,18 +3,19 @@ import 'fakes.dart';
 
 void main() {
   testWidgets('lima tab dengan keadaan kosong', (tester) async {
-    await tester.pumpWidget(
-        buildTestApp(FakeAuthRepository(), FakeProfileRepository()));
+    // Tanpa sumber aktif supaya Explore tidak memanggil jaringan.
+    await tester.pumpWidget(buildTestApp(
+        FakeAuthRepository(), FakeProfileRepository(),
+        sourceStore: FakeSourceStore()..disabled.add('mangadex')));
     await tester.pumpAndSettle();
 
     Future<void> buka(String label) => bukaTab(tester, label);
 
     expect(find.text('Belum ada komik'), findsOneWidget);
 
-    await buka('Jadwal');
-    expect(find.text('Belum ada jadwal'), findsOneWidget);
+    await buka('Explore');
+    expect(find.text('Belum ada sumber aktif'), findsOneWidget);
     expect(find.text('Semua'), findsOneWidget);
-    expect(find.text('Favorit'), findsOneWidget);
 
     await buka('Riwayat');
     expect(find.text('Belum ada riwayat'), findsOneWidget);
