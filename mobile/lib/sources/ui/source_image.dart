@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -30,6 +31,15 @@ class SourceImage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Halaman unduhan dibaca langsung dari HP.
+    if (url.isScheme('file')) {
+      return Image.file(
+        File.fromUri(url),
+        fit: fit,
+        errorBuilder: (context, error, stack) =>
+            const Center(child: Icon(Icons.broken_image_outlined)),
+      );
+    }
     return Image(
       image: _SourceImageProvider(
           url, headers, ref.watch(sourceHttpProvider), onResult),

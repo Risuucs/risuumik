@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
@@ -8,6 +9,8 @@ import 'core/config_error_app.dart';
 import 'features/auth/providers.dart';
 import 'features/auth/supabase_auth_repository.dart';
 import 'features/comic/comic_repository.dart';
+import 'features/comic/download_store.dart';
+import 'features/comic/downloads.dart';
 import 'features/comic/presence.dart';
 import 'features/comic/providers.dart';
 import 'features/chat/chat_controller.dart';
@@ -51,6 +54,9 @@ Future<void> main() async {
       comicRepositoryProvider.overrideWithValue(SupabaseComicRepository(client)),
       readingPresenceProvider.overrideWithValue(
         ReadingPresence(supabasePresenceJoin(client)),
+      ),
+      downloadStoreProvider.overrideWithValue(
+        FileDownloadStore(getApplicationDocumentsDirectory),
       ),
       sourceStoreProvider.overrideWithValue(FileSourceStore()),
       supabaseUrlProvider.overrideWithValue(config.supabaseUrl),

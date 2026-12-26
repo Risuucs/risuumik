@@ -8,6 +8,8 @@ import '../auth/providers.dart';
 import '../chat/chat_message.dart';
 import 'chapter_list.dart';
 import 'comic_repository.dart';
+import 'download_store.dart';
+import 'downloads.dart';
 
 typedef ComicRef = ({String sourceId, String slug});
 typedef ComicData = ({
@@ -38,9 +40,37 @@ final homeComicsProvider = FutureProvider<HomeComics>(
   retry: (retryCount, error) => null,
 );
 
+/// Data dari unduhan saja, untuk saat sumber tidak bisa dihubungi.
+ComicData? _offlineData(List<DownloadInfo> all, ComicRef comic) {
+  final saved = all
+      .where((d) => d.sourceId == comic.sourceId && d.comicSlug == comic.slug)
+      .toList()
+    ..sort((a, b) => (b.number ?? 0).compareTo(a.number ?? 0));
+  if (saved.isEmpty) return null;
+  return (
+    detail: ComicDetail(
+      sourceId: comic.sourceId,
+      slug: comic.slug,
+      title: saved.first.comicTitle,
+      type: saved.first.type,
+    ),
+    chapters: [
+      for (final d in saved)
+        ComicChapter(
+          slug: d.chapterSlug,
+          title: d.chapterTitle,
+          number: d.number,
+        ),
+    ],
+    stats: const ComicStats(),
+    sourceName: saved.first.sourceName,
+  );
+}
+
 final comicProvider =
     FutureProvider.autoDispose.family<ComicData, ComicRef>(
   (ref, comic) async {
+    final store = ref.watch(downloadStoreProvider);
     final adapter = ref
         .watch(allAdaptersProvider)
         .where((a) => a.id == comic.sourceId)
@@ -48,8 +78,16 @@ final comicProvider =
     if (adapter == null) {
       throw const ParseError('Sumber komik ini tidak tersedia.');
     }
-    final detail = await adapter.getComicDetail(comic.slug);
-    final chapters = uniqueChapters(await adapter.getChapters(comic.slug));
+    final ComicDetail detail;
+    final List<ComicChapter> chapters;
+    try {
+      detail = await adapter.getComicDetail(comic.slug);
+      chapters = uniqueChapters(await adapter.getChapters(comic.slug));
+    } on SourceError {
+      final offline = _offlineData(await store.list(), comic);
+      if (offline == null) rethrow;
+      return offline;
+    }
     var stats = const ComicStats();
     if (adapter is MangaDexAdapter) {
       try {

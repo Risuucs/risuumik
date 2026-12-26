@@ -16,6 +16,7 @@ import '../auth/providers.dart';
 import 'chapter_list.dart';
 import 'comic_repository.dart';
 import 'comments_section.dart';
+import 'downloads.dart';
 import 'presence.dart';
 import 'providers.dart';
 import 'reader_settings.dart';
@@ -32,7 +33,11 @@ typedef PagesRef = ({String sourceId, String chapterSlug, bool saver});
 
 final pagesProvider =
     FutureProvider.autoDispose.family<List<ComicPage>, PagesRef>(
-  (ref, chapter) {
+  (ref, chapter) async {
+    final saved = await ref
+        .watch(downloadStoreProvider)
+        .pages(chapter.sourceId, chapter.chapterSlug);
+    if (saved != null) return saved;
     final adapter = ref
         .watch(allAdaptersProvider)
         .where((a) => a.id == chapter.sourceId)

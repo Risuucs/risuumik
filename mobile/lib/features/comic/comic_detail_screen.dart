@@ -15,6 +15,8 @@ import '../auth/providers.dart';
 import 'chapter_list.dart';
 import 'comic_repository.dart';
 import 'comments_section.dart';
+import 'download_store.dart';
+import 'downloads.dart';
 import 'providers.dart';
 import 'reader_screen.dart';
 
@@ -54,6 +56,8 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
   var _newestFirst = true;
   var _expanded = false;
   var _saving = false;
+  var _queued = const <String, double>{};
+  var _downloaded = const <String>{};
   final _scroll = ScrollController();
   final _toolbarKey = GlobalKey();
 
@@ -145,6 +149,112 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
         readerPath(widget.sourceId, widget.slug, chapter.slug),
       );
 
+  DownloadInfo _info(ComicData data, ComicChapter chapter) => DownloadInfo(
+        sourceId: widget.sourceId,
+        sourceName: data.sourceName,
+        comicSlug: widget.slug,
+        comicTitle: data.detail.title,
+        chapterSlug: chapter.slug,
+        chapterTitle: chapterLabel(chapter),
+        number: chapter.number,
+        type: data.detail.type,
+      );
+
+  Future<void> _pickDownloads(ComicData data) async {
+    final saved = {
+      for (final d in ref.read(downloadListProvider).value ?? const [])
+        d.key,
+    };
+    final available = [
+      for (final c in data.chapters)
+        if (!saved.contains(downloadKey(widget.sourceId, c.slug))) c,
+    ];
+    final selected = <ComicChapter>{};
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (_, update) => SizedBox(
+          height: MediaQuery.sizeOf(sheet).height * 0.7,
+          child: Column(
+            children: [
+              CheckboxListTile(
+                title: const Text('Pilih semua'),
+                value: available.isNotEmpty &&
+                    selected.length == available.length,
+                onChanged: (on) => update(() {
+                  selected.clear();
+                  if (on ?? false) selected.addAll(available);
+                }),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: available.length,
+                  itemBuilder: (_, i) => CheckboxListTile(
+                    title: Text(chapterLabel(available[i])),
+                    value: selected.contains(available[i]),
+                    onChanged: (on) => update(() => (on ?? false)
+                        ? selected.add(available[i])
+                        : selected.remove(available[i])),
+                  ),
+                ),
+              ),
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: FilledButton(
+                    onPressed: selected.isEmpty
+                        ? null
+                        : () => Navigator.pop(sheet, true),
+                    child: Text('Unduh (${selected.length})'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final queue = ref.read(downloadQueueProvider.notifier);
+    // Bab terlama diunduh lebih dulu.
+    for (final chapter in data.chapters.reversed) {
+      if (selected.contains(chapter)) queue.add(_info(data, chapter));
+    }
+    _toast(context, 'Mengunduh. Jangan tutup aplikasi sampai selesai.');
+  }
+
+  Widget _downloadStatus(ComicData data, ComicChapter chapter) {
+    final info = _info(data, chapter);
+    final progress = _queued[info.key];
+    final done = _downloaded.contains(info.key);
+    final queue = ref.read(downloadQueueProvider.notifier);
+    if (done) {
+      return IconButton(
+        tooltip: 'Hapus unduhan',
+        icon: const Icon(Icons.download_done, color: AppColors.accent),
+        onPressed: () async {
+          await queue.remove(info);
+          if (mounted) _toast(context, 'Unduhan dihapus');
+        },
+      );
+    }
+    if (progress == null) return const Icon(Icons.chevron_right);
+    if (progress < 0) {
+      return IconButton(
+        tooltip: 'Gagal, coba lagi',
+        icon: const Icon(Icons.error_outline),
+        onPressed: () => queue.add(info),
+      );
+    }
+    return SizedBox.square(
+      dimension: 24,
+      child: CircularProgressIndicator(
+        value: progress == 0 ? null : progress,
+      ),
+    );
+  }
+
   /// Tombol pin ada di toolbar, jadi toolbar pasti sudah dibangun.
   void _jumpTo(int index) {
     final box = _toolbarKey.currentContext?.findRenderObject() as RenderBox?;
@@ -192,6 +302,12 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
 
   Widget _content(ComicData data) {
     final detail = data.detail;
+    // Dipantau di sini: pembangun daftar berjalan di luar build.
+    _queued = ref.watch(downloadQueueProvider);
+    _downloaded = {
+      for (final d in ref.watch(downloadListProvider).value ?? const [])
+        d.key,
+    };
     final chapters = visibleChapters(
       data.chapters,
       query: _query,
@@ -234,7 +350,7 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
             padding: const EdgeInsets.all(16),
             sliver: SliverList.list(
               children: [
-                _actions(detail, favorite),
+                _actions(data, favorite),
                 const SizedBox(height: 12),
                 _progress(progress),
                 const SizedBox(height: 12),
@@ -271,13 +387,16 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
           else ...[
             SliverToBoxAdapter(
               key: const ValueKey('toolbar'),
-              child: KeyedSubtree(key: _toolbarKey, child: _toolbar(lastIndex)),
+              child: KeyedSubtree(
+                key: _toolbarKey,
+                child: _toolbar(data, lastIndex),
+              ),
             ),
             SliverFixedExtentList.builder(
               itemExtent: _chapterHeight,
               itemCount: chapters.length,
               itemBuilder: (context, i) =>
-                  _chapter(chapters[i], isLast: i == lastIndex),
+                  _chapter(data, chapters[i], isLast: i == lastIndex),
             ),
           ],
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
@@ -381,7 +500,8 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
         child: Text(text, style: const TextStyle(fontSize: 13)),
       );
 
-  Widget _actions(ComicDetail detail, bool favorite) {
+  Widget _actions(ComicData data, bool favorite) {
+    final detail = data.detail;
     Widget action(IconData icon, String label, VoidCallback onTap) => Expanded(
           child: Card(
             child: InkWell(
@@ -409,7 +529,7 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
         action(
           Icons.download_outlined,
           'Unduh',
-          () => _toast(context, 'Unduh segera hadir'),
+          () => _pickDownloads(data),
         ),
         action(Icons.swap_horiz, 'Sumber', () => _otherSources(detail)),
         action(Icons.share_outlined, 'Bagikan', () => _share(detail)),
@@ -524,7 +644,7 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
     );
   }
 
-  Widget _toolbar(int lastIndex) => Padding(
+  Widget _toolbar(ComicData data, int lastIndex) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
@@ -548,11 +668,20 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
               icon: const Icon(Icons.push_pin_outlined),
               onPressed: lastIndex < 0 ? null : () => _jumpTo(lastIndex),
             ),
+            IconButton(
+              tooltip: 'Unduh massal',
+              icon: const Icon(Icons.download, color: AppColors.primary),
+              onPressed: () => _pickDownloads(data),
+            ),
           ],
         ),
       );
 
-  Widget _chapter(ComicChapter chapter, {required bool isLast}) {
+  Widget _chapter(
+    ComicData data,
+    ComicChapter chapter, {
+    required bool isLast,
+  }) {
     final date = chapter.date?.toLocal();
     final label = chapterLabel(chapter);
     final dateText = date == null
@@ -578,7 +707,7 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
       subtitle: isLast
           ? const Text('TERAKHIR DIBACA')
           : (dateText == null ? null : Text(dateText)),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: _downloadStatus(data, chapter),
       onTap: () => _read(chapter),
     );
   }
