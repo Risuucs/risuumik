@@ -149,7 +149,7 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
         readerPath(widget.sourceId, widget.slug, chapter.slug),
       );
 
-  DownloadInfo _info(ComicData data, ComicChapter chapter) => DownloadInfo(
+  DownloadInfo _downloadInfo(ComicData data, ComicChapter chapter) => DownloadInfo(
         sourceId: widget.sourceId,
         sourceName: data.sourceName,
         comicSlug: widget.slug,
@@ -219,13 +219,13 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
     final queue = ref.read(downloadQueueProvider.notifier);
     // Bab terlama diunduh lebih dulu.
     for (final chapter in data.chapters.reversed) {
-      if (selected.contains(chapter)) queue.add(_info(data, chapter));
+      if (selected.contains(chapter)) queue.add(_downloadInfo(data, chapter));
     }
     _toast(context, 'Mengunduh. Jangan tutup aplikasi sampai selesai.');
   }
 
   Widget _downloadStatus(ComicData data, ComicChapter chapter) {
-    final info = _info(data, chapter);
+    final info = _downloadInfo(data, chapter);
     final progress = _queued[info.key];
     final done = _downloaded.contains(info.key);
     final queue = ref.read(downloadQueueProvider.notifier);
