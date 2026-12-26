@@ -7,9 +7,10 @@ import '../auth/providers.dart';
 import 'providers.dart';
 
 class CommentsSection extends ConsumerStatefulWidget {
-  const CommentsSection({super.key, required this.comicKey});
+  const CommentsSection({super.key, required this.comicKey, this.chapter});
 
   final String comicKey;
+  final double? chapter;
 
   @override
   ConsumerState<CommentsSection> createState() => _CommentsState();
@@ -18,6 +19,8 @@ class CommentsSection extends ConsumerStatefulWidget {
 class _CommentsState extends ConsumerState<CommentsSection> {
   final _input = TextEditingController();
   var _busy = false;
+
+  CommentsRef get _at => (key: widget.comicKey, chapter: widget.chapter);
 
   @override
   void dispose() {
@@ -29,7 +32,7 @@ class _CommentsState extends ConsumerState<CommentsSection> {
     setState(() => _busy = true);
     try {
       await action();
-      if (mounted) ref.invalidate(commentsProvider(widget.comicKey));
+      if (mounted) ref.invalidate(commentsProvider(_at));
     } on Object {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -47,7 +50,7 @@ class _CommentsState extends ConsumerState<CommentsSection> {
     _run(() async {
       await ref
           .read(comicRepositoryProvider)
-          .addComment(userId, widget.comicKey, text);
+          .addComment(userId, widget.comicKey, text, chapter: widget.chapter);
       if (mounted) _input.clear();
     });
   }
@@ -79,12 +82,12 @@ class _CommentsState extends ConsumerState<CommentsSection> {
                 ),
               ),
             ),
-          ...ref.watch(commentsProvider(widget.comicKey)).when<List<Widget>>(
+          ...ref.watch(commentsProvider(_at)).when<List<Widget>>(
                 loading: () => const [CircularProgressIndicator()],
                 error: (_, _) => [
                   TextButton(
                     onPressed: () =>
-                        ref.invalidate(commentsProvider(widget.comicKey)),
+                        ref.invalidate(commentsProvider(_at)),
                     child: const Text('Gagal memuat komentar. Coba lagi'),
                   ),
                 ],

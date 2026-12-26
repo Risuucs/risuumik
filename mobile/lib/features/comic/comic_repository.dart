@@ -24,9 +24,22 @@ abstract class ComicRepository {
     required int totalPages,
   });
 
-  /// Komentar tingkat seri, terbaru dulu.
-  Future<List<ChatMessage>> comments(String key);
-  Future<void> addComment(String userId, String key, String content);
+  /// Halaman terakhir yang disimpan untuk satu chapter, 0 bila belum ada.
+  Future<int> lastPage(
+    String userId,
+    String sourceId,
+    String slug,
+    String chapterSlug,
+  );
+
+  /// Terbaru dulu. [chapter] null berarti komentar tingkat seri.
+  Future<List<ChatMessage>> comments(String key, {double? chapter});
+  Future<void> addComment(
+    String userId,
+    String key,
+    String content, {
+    double? chapter,
+  });
   Future<void> deleteComment(String id);
 }
 
@@ -117,23 +130,53 @@ class SupabaseComicRepository implements ComicRepository {
   }
 
   @override
-  Future<List<ChatMessage>> comments(String key) async {
-    final rows = await _client
+  Future<int> lastPage(
+    String userId,
+    String sourceId,
+    String slug,
+    String chapterSlug,
+  ) async {
+    final row = await _client
+        .from('reading_history')
+        .select('last_page, total_pages')
+        .eq('user_id', userId)
+        .eq('source_id', sourceId)
+        .eq('comic_slug', slug)
+        .eq('chapter_slug', chapterSlug)
+        .maybeSingle();
+    if (row == null) return 0;
+    final page = row['last_page'] as int;
+    // Sudah tamat: mulai lagi dari awal.
+    return page >= (row['total_pages'] as int) - 1 ? 0 : page;
+  }
+
+  @override
+  Future<List<ChatMessage>> comments(String key, {double? chapter}) async {
+    final query = _client
         .from('chapter_comments')
         .select('id, user_id, content, created_at, '
             'profiles(username, avatar_url)')
-        .eq('comic_key', key)
-        .isFilter('chapter_number', null)
+        .eq('comic_key', key);
+    final filtered = chapter == null
+        ? query.isFilter('chapter_number', null)
+        : query.eq('chapter_number', chapter);
+    final rows = await filtered
         .order('created_at', ascending: false)
         .limit(50);
     return rows.map(ChatMessage.fromMap).toList();
   }
 
   @override
-  Future<void> addComment(String userId, String key, String content) async {
+  Future<void> addComment(
+    String userId,
+    String key,
+    String content, {
+    double? chapter,
+  }) async {
     await _client.from('chapter_comments').insert({
       'user_id': userId,
       'comic_key': key,
+      'chapter_number': chapter,
       'content': content,
     });
   }

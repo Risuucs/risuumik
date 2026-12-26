@@ -90,7 +90,11 @@ final lastReadProvider =
       .lastRead(userId, comic.sourceId, comic.slug);
 });
 
+typedef CommentsRef = ({String key, double? chapter});
+
 final commentsProvider =
-    FutureProvider.autoDispose.family<List<ChatMessage>, String>(
-  (ref, key) => ref.watch(comicRepositoryProvider).comments(key),
+    FutureProvider.autoDispose.family<List<ChatMessage>, CommentsRef>(
+  (ref, at) => ref
+      .watch(comicRepositoryProvider)
+      .comments(at.key, chapter: at.chapter),
 );

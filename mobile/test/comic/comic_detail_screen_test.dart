@@ -39,10 +39,19 @@ class _FakeComicRepository implements ComicRepository {
   }) async {}
 
   @override
-  Future<List<ChatMessage>> comments(String key) async => const [];
+  Future<List<ChatMessage>> comments(String key, {double? chapter}) async =>
+      const [];
 
   @override
-  Future<void> addComment(String userId, String key, String content) async {}
+  Future<void> addComment(
+    String userId,
+    String key,
+    String content, {
+    double? chapter,
+  }) async {}
+
+  @override
+  Future<int> lastPage(String u, String s, String slug, String c) async => 0;
 
   @override
   Future<void> deleteComment(String id) async {}

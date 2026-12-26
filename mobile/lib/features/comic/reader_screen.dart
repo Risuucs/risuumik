@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../sources/models.dart';
 import '../../sources/providers.dart';
@@ -11,6 +13,8 @@ import '../../sources/source_error.dart';
 import '../../sources/ui/source_image.dart';
 import '../auth/providers.dart';
 import 'chapter_list.dart';
+import 'comic_repository.dart';
+import 'comments_section.dart';
 import 'providers.dart';
 
 enum ReaderMode { webtoon, leftToRight, rightToLeft }
@@ -36,6 +40,24 @@ final pagesProvider =
     return adapter.getChapterPages(chapter.chapterSlug);
   },
   retry: (retryCount, error) => null,
+);
+
+final _resumeProvider =
+    FutureProvider.autoDispose.family<int, ({ComicRef comic, String chapter})>(
+  (ref, at) async {
+    final userId = await ref.watch(userIdProvider.future);
+    if (userId == null) return 0;
+    try {
+      return await ref.watch(comicRepositoryProvider).lastPage(
+            userId,
+            at.comic.sourceId,
+            at.comic.slug,
+            at.chapter,
+          );
+    } on Object {
+      return 0;
+    }
+  },
 );
 
 String readerPath(String sourceId, String slug, String chapterSlug) =>
@@ -70,6 +92,15 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
   var _total = 0;
   var _hud = true;
   var _zoomed = false;
+  final _offset = ScrollOffsetController();
+  Timer? _autoTimer;
+  var _speed = 2.0;
+  var _resumed = false;
+  var _locked = false;
+  int? _pin;
+
+  String get _pinKey =>
+      'pin:${widget.sourceId}:${widget.slug}:${widget.chapterSlug}';
 
   ComicRef get _comic => (sourceId: widget.sourceId, slug: widget.slug);
 
@@ -77,6 +108,101 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
   void initState() {
     super.initState();
     _positions.itemPositions.addListener(_onScroll);
+    _loadPin();
+  }
+
+  Future<void> _loadPin() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (mounted) setState(() => _pin = prefs.getInt(_pinKey));
+    } on Object {
+      // Pin hanya pelengkap.
+    }
+  }
+
+  Future<void> _togglePin() async {
+    final pin = _pin == _page ? null : _page;
+    setState(() => _pin = pin);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(pin == null
+          ? 'Pin dihapus'
+          : 'Halaman ${pin + 1} dipin. Tekan lama ikon pin untuk kembali.'),
+    ));
+    final prefs = await SharedPreferences.getInstance();
+    if (pin == null) {
+      await prefs.remove(_pinKey);
+    } else {
+      await prefs.setInt(_pinKey, pin);
+    }
+  }
+
+  Future<void> _toggleLock() async {
+    final portrait =
+        MediaQuery.orientationOf(context) == Orientation.portrait;
+    setState(() => _locked = !_locked);
+    await SystemChrome.setPreferredOrientations(!_locked
+        ? const []
+        : portrait
+            ? const [DeviceOrientation.portraitUp]
+            : const [
+                DeviceOrientation.landscapeLeft,
+                DeviceOrientation.landscapeRight,
+              ]);
+  }
+
+  void _stopAuto() {
+    _autoTimer?.cancel();
+    if (mounted) setState(() => _autoTimer = null);
+  }
+
+  /// Webtoon menggulir halus; mode halaman membalik tiap beberapa detik.
+  void _startAuto() {
+    _autoTimer?.cancel();
+    final webtoon = _mode == ReaderMode.webtoon;
+    final interval = webtoon
+        ? const Duration(milliseconds: 100)
+        : Duration(seconds: 8 - _speed.round());
+    setState(() {
+      _autoTimer = Timer.periodic(interval, (_) {
+        if (webtoon) {
+          if (!_items.isAttached) return;
+          _offset.animateScroll(
+            offset: _speed * 8,
+            duration: interval,
+          );
+        } else if (_page < _total - 1) {
+          _pageController?.nextPage(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+          );
+        } else {
+          _stopAuto();
+        }
+      });
+    });
+  }
+
+  void _showComments(ComicChapter chapter) {
+    _stopAuto();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(sheet).bottom,
+        ),
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheet).height * 0.6,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(top: 16),
+            child: CommentsSection(
+              comicKey: comicKey(widget.sourceId, widget.slug),
+              chapter: chapter.number,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -89,6 +215,8 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
   void dispose() {
     _positions.itemPositions.removeListener(_onScroll);
     _saveTimer?.cancel();
+    _autoTimer?.cancel();
+    if (_locked) SystemChrome.setPreferredOrientations(const []);
     // Ditunda: provider tidak boleh diubah saat pohon widget dibongkar.
     final save = _pendingSave;
     if (save != null) scheduleMicrotask(save);
@@ -165,6 +293,7 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
   }
 
   void _setMode(ReaderMode mode) {
+    _stopAuto();
     final old = _pageController;
     setState(() {
       _mode = mode;
@@ -186,7 +315,20 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
           ? ReaderMode.rightToLeft
           : ReaderMode.webtoon;
     }
-    final pages = ref.watch(pagesProvider(key));
+    var pages = ref.watch(pagesProvider(key));
+    // Tunggu halaman terakhir dibaca sebelum menampilkan daftar.
+    final resume = ref.watch(
+      _resumeProvider((comic: _comic, chapter: widget.chapterSlug)),
+    );
+    if (!_resumed) {
+      final saved = resume.value;
+      if (saved == null) {
+        pages = const AsyncValue.loading();
+      } else {
+        _page = saved;
+        _resumed = true;
+      }
+    }
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
@@ -202,11 +344,16 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
               ),
               data: (list) {
                 _total = list.length;
+                // Sumber bisa mengubah jumlah halaman.
+                if (_page >= _total) _page = 0;
                 if (list.isEmpty) {
                   return const Center(child: Text('Chapter ini kosong.'));
                 }
                 return GestureDetector(
-                  onTap: () => setState(() => _hud = !_hud),
+                  onTap: () {
+                    if (_autoTimer != null) _stopAuto();
+                    setState(() => _hud = !_hud);
+                  },
                   child: _reader(list),
                 );
               },
@@ -214,6 +361,7 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
           ),
           if (_hud || pages.value == null) _topBar(data),
           if (_hud && data != null) _bottomBar(data),
+          if (_hud && data != null) _sideBar(data),
         ],
       ),
     );
@@ -227,6 +375,7 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
         initialScrollIndex: _page,
         itemScrollController: _items,
         itemPositionsListener: _positions,
+        scrollOffsetController: _offset,
         // Muat lebih awal kira-kira 3 layar ke depan.
         minCacheExtent: MediaQuery.sizeOf(context).height * 3,
         itemBuilder: (context, i) => ConstrainedBox(
@@ -296,6 +445,76 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
           ],
         ),
       );
+
+  Widget _sideBar(ComicData data) {
+    final chapter = data.chapters
+        .where((c) => c.slug == widget.chapterSlug)
+        .firstOrNull;
+    return Positioned(
+      right: 8,
+      top: 0,
+      bottom: 0,
+      child: Center(
+        child: Material(
+          color: const Color(0xDD0D1526),
+          borderRadius: BorderRadius.circular(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Kunci orientasi',
+                icon: Icon(_locked ? Icons.lock : Icons.lock_open),
+                onPressed: _toggleLock,
+              ),
+              IconButton(
+                tooltip: 'Komentar chapter',
+                icon: const Icon(Icons.chat_bubble_outline),
+                // Tanpa nomor, komentar akan tercampur ke tingkat seri.
+                onPressed: chapter?.number == null
+                    ? null
+                    : () => _showComments(chapter!),
+              ),
+              GestureDetector(
+                onLongPress: _pin == null || _pin! >= _total
+                    ? null
+                    : () => _seek(_pin!),
+                child: IconButton(
+                  icon: Icon(
+                    _pin == _page ? Icons.push_pin : Icons.push_pin_outlined,
+                  ),
+                  onPressed: _togglePin,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Auto-scroll',
+                icon: Icon(
+                  _autoTimer == null ? Icons.play_circle : Icons.pause_circle,
+                ),
+                onPressed: _autoTimer == null ? _startAuto : _stopAuto,
+              ),
+              if (_autoTimer != null)
+                RotatedBox(
+                  quarterTurns: 3,
+                  child: SizedBox(
+                    width: 120,
+                    child: Slider(
+                      value: _speed,
+                      min: 1,
+                      max: 5,
+                      divisions: 4,
+                      onChanged: (v) {
+                        _speed = v;
+                        _startAuto();
+                      },
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _bottomBar(ComicData data) {
     final chapters = data.chapters;
