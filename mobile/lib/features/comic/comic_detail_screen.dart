@@ -6,11 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/app_version.dart';
 import '../../core/theme.dart';
 import '../../sources/models.dart';
 import '../../sources/providers.dart';
-import '../../sources/ui/source_image.dart';
+import '../../sources/ui/cover_image.dart';
 import '../auth/providers.dart';
 import 'chapter_list.dart';
 import 'comic_repository.dart';
@@ -20,7 +19,6 @@ import 'downloads.dart';
 import 'providers.dart';
 import 'reader_screen.dart';
 
-const _coverHeaders = {'User-Agent': 'RisuuMik/$kAppVersion'};
 const _chapterHeight = 76.0;
 const _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
@@ -418,7 +416,7 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
             child: ClipRect(
               child: ImageFiltered(
                 imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: SourceImage(url: cover, headers: _coverHeaders),
+                child: CoverImage(sourceId: detail.sourceId, url: cover),
               ),
             ),
           ),
@@ -449,7 +447,7 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
                             color: AppColors.card,
                             child: Icon(Icons.menu_book_rounded, size: 48),
                           )
-                        : SourceImage(url: cover, headers: _coverHeaders),
+                        : CoverImage(sourceId: detail.sourceId, url: cover),
                   ),
                 ),
               ),

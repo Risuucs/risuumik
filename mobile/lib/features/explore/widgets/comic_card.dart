@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/app_version.dart';
 import '../../../core/theme.dart';
-import '../../../sources/adapters/configurable_html_adapter.dart';
-import '../../../sources/source_adapter.dart';
-import '../../../sources/ui/source_image.dart';
+import '../../../sources/ui/cover_image.dart';
 import '../explore_controller.dart';
 
 const _badgeColors = [
@@ -20,11 +17,6 @@ const _badgeColors = [
 Color sourceColor(String id) =>
     _badgeColors[id.codeUnits.fold<int>(0, (a, b) => a + b) %
         _badgeColors.length];
-
-Map<String, String> _coverHeaders(ComicSourceAdapter source) =>
-    source is ConfigurableHtmlAdapter
-        ? source.imageHeaders
-        : const {'User-Agent': 'RisuuMik/$kAppVersion'};
 
 class ExploreComicCard extends StatelessWidget {
   const ExploreComicCard({super.key, required this.item, required this.onTap});
@@ -42,7 +34,7 @@ class ExploreComicCard extends StatelessWidget {
         children: [
           const ColoredBox(color: AppColors.card),
           if (cover != null)
-            SourceImage(url: cover, headers: _coverHeaders(item.source))
+            CoverImage(sourceId: item.source.id, url: cover)
           else
             const Icon(Icons.menu_book_rounded, color: AppColors.textMuted),
           const DecoratedBox(

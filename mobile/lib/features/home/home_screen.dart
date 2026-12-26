@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/app_version.dart';
 import '../../core/empty_state.dart';
 import '../../sources/models.dart';
-import '../../sources/ui/source_image.dart';
+import '../../sources/ui/cover_image.dart';
 import '../auth/providers.dart';
 import '../comic/providers.dart';
 import 'widgets/account_header.dart';
@@ -106,11 +105,9 @@ class _ComicRow extends StatelessWidget {
                           height: 160,
                           child: cover == null
                               ? const Icon(Icons.menu_book_rounded)
-                              : SourceImage(
+                              : CoverImage(
+                                  sourceId: comic.sourceId,
                                   url: cover,
-                                  headers: const {
-                                    'User-Agent': 'RisuuMik/$kAppVersion',
-                                  },
                                 ),
                         ),
                       ),

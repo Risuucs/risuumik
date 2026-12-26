@@ -8,6 +8,7 @@ import '../net/doh_resolver.dart';
 import '../providers.dart';
 import '../source_adapter.dart';
 import '../source_error.dart';
+import 'cover_image.dart';
 import 'source_image.dart';
 
 class SourceTestScreen extends ConsumerStatefulWidget {
@@ -280,7 +281,10 @@ class _SourceTestScreenState extends ConsumerState<SourceTestScreen> {
                       Expanded(
                         child: item.cover == null
                             ? const ColoredBox(color: AppColors.card)
-                            : SourceImage(url: item.cover!),
+                            : CoverImage(
+                                sourceId: item.sourceId,
+                                url: item.cover!,
+                              ),
                       ),
                       const SizedBox(height: 4),
                       Text(

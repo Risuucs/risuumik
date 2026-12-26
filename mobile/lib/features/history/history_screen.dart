@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/app_version.dart';
 import '../../core/empty_state.dart';
-import '../../sources/ui/source_image.dart';
+import '../../sources/ui/cover_image.dart';
 import '../comic/providers.dart';
 import '../comic/reader_screen.dart';
 
@@ -53,10 +52,7 @@ class HistoryScreen extends ConsumerWidget {
             height: 56,
             child: cover == null || !cover.hasScheme
                 ? const Icon(Icons.menu_book_rounded)
-                : SourceImage(
-                    url: cover,
-                    headers: const {'User-Agent': 'RisuuMik/$kAppVersion'},
-                  ),
+                : CoverImage(sourceId: item.sourceId, url: cover),
           ),
           title: Text(
             item.title,
