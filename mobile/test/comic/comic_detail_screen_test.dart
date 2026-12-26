@@ -15,6 +15,9 @@ class _FakeComicRepository implements ComicRepository {
   var favorite = false;
 
   @override
+  Future<List<HistoryEntry>> history(String userId) async => const [];
+
+  @override
   Future<List<FavoriteComic>> favorites(String userId) async => [
         if (favorite) (sourceId: 'x', slug: 's', title: 'Judul Uji', cover: null),
       ];

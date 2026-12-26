@@ -12,9 +12,22 @@ typedef FavoriteComic = ({
   Uri? cover,
 });
 
+typedef HistoryEntry = ({
+  String sourceId,
+  String slug,
+  String title,
+  Uri? cover,
+  String chapterSlug,
+  String chapterTitle,
+  int page,
+  int totalPages,
+});
+
 String comicKey(String sourceId, String slug) => '$sourceId:$slug';
 
 abstract class ComicRepository {
+  /// 200 catatan baca terbaru, satu per chapter.
+  Future<List<HistoryEntry>> history(String userId);
   /// Terbaru diubah dulu.
   Future<List<FavoriteComic>> favorites(String userId);
   Future<bool> isFavorite(String userId, String sourceId, String slug);
@@ -59,6 +72,30 @@ class SupabaseComicRepository implements ComicRepository {
   SupabaseComicRepository(this._client);
 
   final SupabaseClient _client;
+
+  @override
+  Future<List<HistoryEntry>> history(String userId) async {
+    final rows = await _client
+        .from('reading_history')
+        .select('source_id, comic_slug, comic_title, cover_url, '
+            'chapter_slug, chapter_title, last_page, total_pages')
+        .eq('user_id', userId)
+        .order('read_at', ascending: false)
+        .limit(200);
+    return [
+      for (final row in rows)
+        (
+          sourceId: row['source_id'] as String,
+          slug: row['comic_slug'] as String,
+          title: row['comic_title'] as String,
+          cover: Uri.tryParse(row['cover_url'] as String? ?? ''),
+          chapterSlug: row['chapter_slug'] as String,
+          chapterTitle: row['chapter_title'] as String? ?? 'Chapter',
+          page: row['last_page'] as int,
+          totalPages: row['total_pages'] as int,
+        ),
+    ];
+  }
 
   @override
   Future<List<FavoriteComic>> favorites(String userId) async {

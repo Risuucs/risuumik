@@ -336,6 +336,7 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
             totalPages: total,
           );
           _container.invalidate(lastReadProvider(comic));
+          _container.invalidate(historyProvider);
         } on Object {
           // Riwayat tidak boleh mengganggu membaca.
         }

@@ -129,6 +129,25 @@ final favoritesProvider =
   retry: (retryCount, error) => null,
 );
 
+/// Baris pertama tiap komik; [rows] sudah urut terbaru dulu.
+List<HistoryEntry> latestPerComic(List<HistoryEntry> rows) {
+  final seen = <String>{};
+  return [
+    for (final row in rows)
+      if (seen.add(comicKey(row.sourceId, row.slug))) row,
+  ];
+}
+
+final historyProvider = FutureProvider.autoDispose<List<HistoryEntry>>(
+  (ref) async {
+    final userId = ref.watch(userIdProvider).value;
+    if (userId == null) return const [];
+    final repository = ref.watch(comicRepositoryProvider);
+    return latestPerComic(await repository.history(userId));
+  },
+  retry: (retryCount, error) => null,
+);
+
 final lastReadProvider =
     FutureProvider.autoDispose.family<LastRead?, ComicRef>((ref, comic) async {
   final userId = ref.watch(userIdProvider).value;
