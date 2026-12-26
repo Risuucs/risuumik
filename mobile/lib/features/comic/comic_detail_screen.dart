@@ -16,6 +16,7 @@ import 'chapter_list.dart';
 import 'comic_repository.dart';
 import 'comments_section.dart';
 import 'providers.dart';
+import 'reader_screen.dart';
 
 const _coverHeaders = {'User-Agent': 'RisuuMik/$kAppVersion'};
 const _chapterHeight = 76.0;
@@ -139,6 +140,10 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
       ),
     );
   }
+
+  void _read(ComicChapter chapter) => context.push(
+        readerPath(widget.sourceId, widget.slug, chapter.slug),
+      );
 
   /// Tombol pin ada di toolbar, jadi toolbar pasti sudah dibangun.
   void _jumpTo(int index) {
@@ -574,7 +579,7 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
           ? const Text('TERAKHIR DIBACA')
           : (dateText == null ? null : Text(dateText)),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () => _toast(context, 'Reader segera hadir'),
+      onTap: () => _read(chapter),
     );
   }
 
@@ -582,7 +587,7 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: FilledButton.icon(
-            onPressed: () => _toast(context, 'Reader segera hadir'),
+            onPressed: () => _read(last ?? first),
             icon: const Icon(Icons.play_arrow),
             label: Text(
               last == null

@@ -30,6 +30,15 @@ class _FakeComicRepository implements ComicRepository {
       (chapterSlug: 'c1', chapterNumber: 1.0);
 
   @override
+  Future<void> saveProgress(
+    String userId,
+    ComicDetail comic,
+    ComicChapter chapter, {
+    required int page,
+    required int totalPages,
+  }) async {}
+
+  @override
   Future<List<ChatMessage>> comments(String key) async => const [];
 
   @override

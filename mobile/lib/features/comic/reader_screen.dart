@@ -1,0 +1,412 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+
+import '../../sources/models.dart';
+import '../../sources/providers.dart';
+import '../../sources/source_error.dart';
+import '../../sources/ui/source_image.dart';
+import '../auth/providers.dart';
+import 'chapter_list.dart';
+import 'providers.dart';
+
+enum ReaderMode { webtoon, leftToRight, rightToLeft }
+
+const _modeLabels = {
+  ReaderMode.webtoon: 'Gulir vertikal (Webtoon)',
+  ReaderMode.leftToRight: 'Halaman kiri ke kanan',
+  ReaderMode.rightToLeft: 'Halaman kanan ke kiri (Manga)',
+};
+
+typedef PagesRef = ({String sourceId, String chapterSlug});
+
+final pagesProvider =
+    FutureProvider.autoDispose.family<List<ComicPage>, PagesRef>(
+  (ref, chapter) {
+    final adapter = ref
+        .watch(allAdaptersProvider)
+        .where((a) => a.id == chapter.sourceId)
+        .firstOrNull;
+    if (adapter == null) {
+      throw const ParseError('Sumber komik ini tidak tersedia.');
+    }
+    return adapter.getChapterPages(chapter.chapterSlug);
+  },
+  retry: (retryCount, error) => null,
+);
+
+String readerPath(String sourceId, String slug, String chapterSlug) =>
+    '/baca/$sourceId/${Uri.encodeComponent(slug)}'
+    '/${Uri.encodeComponent(chapterSlug)}';
+
+class ReaderScreen extends ConsumerStatefulWidget {
+  const ReaderScreen({
+    super.key,
+    required this.sourceId,
+    required this.slug,
+    required this.chapterSlug,
+  });
+
+  final String sourceId;
+  final String slug;
+  final String chapterSlug;
+
+  @override
+  ConsumerState<ReaderScreen> createState() => _ReaderState();
+}
+
+class _ReaderState extends ConsumerState<ReaderScreen> {
+  final _items = ItemScrollController();
+  final _positions = ItemPositionsListener.create();
+  late final ProviderContainer _container;
+  PageController? _pageController;
+  ReaderMode? _mode;
+  Timer? _saveTimer;
+  VoidCallback? _pendingSave;
+  var _page = 0;
+  var _total = 0;
+  var _hud = true;
+  var _zoomed = false;
+
+  ComicRef get _comic => (sourceId: widget.sourceId, slug: widget.slug);
+
+  @override
+  void initState() {
+    super.initState();
+    _positions.itemPositions.addListener(_onScroll);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _container = ProviderScope.containerOf(context, listen: false);
+  }
+
+  @override
+  void dispose() {
+    _positions.itemPositions.removeListener(_onScroll);
+    _saveTimer?.cancel();
+    // Ditunda: provider tidak boleh diubah saat pohon widget dibongkar.
+    final save = _pendingSave;
+    if (save != null) scheduleMicrotask(save);
+    _pageController?.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    final visible = _positions.itemPositions.value;
+    if (visible.isEmpty || _mode != ReaderMode.webtoon) return;
+    final atEnd = visible.any(
+      (p) => p.index == _total - 1 && p.itemTrailingEdge <= 1.01,
+    );
+    var page = _total - 1;
+    if (!atEnd) {
+      final started = visible.where((p) => p.itemLeadingEdge < 0.5);
+      if (started.isEmpty) return;
+      page = started.map((p) => p.index).reduce((a, b) => a > b ? a : b);
+    }
+    _setPage(page);
+  }
+
+  void _setPage(int page) {
+    if (page == _page || !mounted) return;
+    setState(() => _page = page);
+    _scheduleSave();
+  }
+
+  /// Simpan riwayat (khusus user login) 1 detik setelah halaman berhenti.
+  void _scheduleSave() {
+    final userId = ref.read(userIdProvider).value;
+    final data = ref.read(comicProvider(_comic)).value;
+    final chapter = data?.chapters
+        .where((c) => c.slug == widget.chapterSlug)
+        .firstOrNull;
+    if (userId == null || data == null || chapter == null) return;
+    final repository = ref.read(comicRepositoryProvider);
+    final page = _page;
+    final total = _total;
+    final comic = _comic;
+    _saveTimer?.cancel();
+    _pendingSave = () {
+      _pendingSave = null;
+      unawaited(() async {
+        try {
+          await repository.saveProgress(
+            userId,
+            data.detail,
+            chapter,
+            page: page,
+            totalPages: total,
+          );
+          _container.invalidate(lastReadProvider(comic));
+        } on Object {
+          // Riwayat tidak boleh mengganggu membaca.
+        }
+      }());
+    };
+    _saveTimer = Timer(const Duration(seconds: 1), () => _pendingSave?.call());
+  }
+
+  void _openChapter(ComicChapter chapter) => context.pushReplacement(
+        readerPath(widget.sourceId, widget.slug, chapter.slug),
+      );
+
+  void _seek(int page) {
+    setState(() => _page = page);
+    if (_mode == ReaderMode.webtoon) {
+      if (_items.isAttached) _items.jumpTo(index: page);
+    } else {
+      _pageController?.jumpToPage(page);
+    }
+    _scheduleSave();
+  }
+
+  void _setMode(ReaderMode mode) {
+    final old = _pageController;
+    setState(() {
+      _mode = mode;
+      _zoomed = false;
+      _pageController = null;
+    });
+    // Controller lama dibuang setelah PageView lama lepas.
+    WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = ref.watch(comicProvider(_comic)).value;
+    final PagesRef key =
+        (sourceId: widget.sourceId, chapterSlug: widget.chapterSlug);
+    // Manga Jepang dibaca kanan ke kiri, lainnya vertikal.
+    if (data != null) {
+      _mode ??= data.detail.type == 'Manga'
+          ? ReaderMode.rightToLeft
+          : ReaderMode.webtoon;
+    }
+    final pages = ref.watch(pagesProvider(key));
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: pages.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => Center(
+                child: TextButton(
+                  onPressed: () => ref.invalidate(pagesProvider(key)),
+                  child: Text('$error\nCoba lagi', textAlign: TextAlign.center),
+                ),
+              ),
+              data: (list) {
+                _total = list.length;
+                if (list.isEmpty) {
+                  return const Center(child: Text('Chapter ini kosong.'));
+                }
+                return GestureDetector(
+                  onTap: () => setState(() => _hud = !_hud),
+                  child: _reader(list),
+                );
+              },
+            ),
+          ),
+          if (_hud || pages.value == null) _topBar(data),
+          if (_hud && data != null) _bottomBar(data),
+        ],
+      ),
+    );
+  }
+
+  Widget _reader(List<ComicPage> pages) {
+    final mode = _mode ?? ReaderMode.webtoon;
+    if (mode == ReaderMode.webtoon) {
+      return ScrollablePositionedList.builder(
+        itemCount: pages.length,
+        initialScrollIndex: _page,
+        itemScrollController: _items,
+        itemPositionsListener: _positions,
+        // Muat lebih awal kira-kira 3 layar ke depan.
+        minCacheExtent: MediaQuery.sizeOf(context).height * 3,
+        itemBuilder: (context, i) => ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 300),
+          child: SourceImage(
+            url: pages[i].url,
+            headers: pages[i].headers,
+            fit: BoxFit.fitWidth,
+          ),
+        ),
+      );
+    }
+    return PageView.builder(
+      controller: _pageController ??= PageController(initialPage: _page),
+      reverse: mode == ReaderMode.rightToLeft,
+      allowImplicitScrolling: true,
+      physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+      onPageChanged: (page) {
+        _zoomed = false;
+        _setPage(page);
+      },
+      itemCount: pages.length,
+      itemBuilder: (context, i) => _ZoomPage(
+        page: pages[i],
+        onZoom: (zoomed) {
+          if (zoomed != _zoomed) setState(() => _zoomed = zoomed);
+        },
+      ),
+    );
+  }
+
+  Widget _topBar(ComicData? data) => Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        child: AppBar(
+          backgroundColor: const Color(0xDD0D1526),
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                data?.detail.title ?? '',
+                style: const TextStyle(fontSize: 16),
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (_total > 0)
+                Text(
+                  'Halaman ${_page + 1} / $_total',
+                  style: const TextStyle(fontSize: 12),
+                ),
+            ],
+          ),
+          actions: [
+            PopupMenuButton<ReaderMode>(
+              tooltip: 'Mode baca',
+              icon: const Icon(Icons.tune),
+              onSelected: _setMode,
+              itemBuilder: (_) => [
+                for (final entry in _modeLabels.entries)
+                  CheckedPopupMenuItem(
+                    value: entry.key,
+                    checked: entry.key == _mode,
+                    child: Text(entry.value),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+  Widget _bottomBar(ComicData data) {
+    final chapters = data.chapters;
+    final at = chapters.indexWhere((c) => c.slug == widget.chapterSlug);
+    // Daftar terbaru dulu: bab berikutnya ada sebelum posisi ini.
+    final next = at > 0 ? chapters[at - 1] : null;
+    final previous =
+        at >= 0 && at < chapters.length - 1 ? chapters[at + 1] : null;
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: Material(
+        color: const Color(0xDD0D1526),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_total > 1)
+                Slider(
+                  value: _page.clamp(0, _total - 1).toDouble(),
+                  max: (_total - 1).toDouble(),
+                  divisions: _total - 1,
+                  label: '${_page + 1}',
+                  activeColor: const Color(0xFF38BDF8),
+                  onChanged: (v) => _seek(v.round()),
+                ),
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Chapter sebelumnya',
+                    icon: const Icon(Icons.skip_previous),
+                    onPressed: previous == null
+                        ? null
+                        : () => _openChapter(previous),
+                  ),
+                  Expanded(
+                    child: TextButton(
+                      onPressed: () => _pickChapter(chapters),
+                      child: Text(
+                        at < 0
+                            ? 'Pilih Chapter'
+                            : '${chapterLabel(chapters[at])} • Pilih Chapter',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Chapter berikutnya',
+                    icon: const Icon(Icons.skip_next),
+                    onPressed: next == null ? null : () => _openChapter(next),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickChapter(List<ComicChapter> chapters) async {
+    final picked = await showModalBottomSheet<ComicChapter>(
+      context: context,
+      builder: (sheet) => ListView.builder(
+        itemCount: chapters.length,
+        itemBuilder: (_, i) => ListTile(
+          selected: chapters[i].slug == widget.chapterSlug,
+          title: Text(chapterLabel(chapters[i])),
+          onTap: () => Navigator.pop(sheet, chapters[i]),
+        ),
+      ),
+    );
+    if (picked != null && mounted && picked.slug != widget.chapterSlug) {
+      _openChapter(picked);
+    }
+  }
+}
+
+class _ZoomPage extends StatefulWidget {
+  const _ZoomPage({required this.page, required this.onZoom});
+
+  final ComicPage page;
+  final ValueChanged<bool> onZoom;
+
+  @override
+  State<_ZoomPage> createState() => _ZoomPageState();
+}
+
+class _ZoomPageState extends State<_ZoomPage> {
+  final _transform = TransformationController();
+
+  @override
+  void dispose() {
+    _transform.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return InteractiveViewer(
+      transformationController: _transform,
+      maxScale: 4,
+      onInteractionEnd: (_) =>
+          widget.onZoom(_transform.value.getMaxScaleOnAxis() > 1.01),
+      child: SourceImage(
+        url: widget.page.url,
+        headers: widget.page.headers,
+        fit: BoxFit.contain,
+      ),
+    );
+  }
+}

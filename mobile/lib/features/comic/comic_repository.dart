@@ -16,6 +16,14 @@ abstract class ComicRepository {
   });
   Future<LastRead?> lastRead(String userId, String sourceId, String slug);
 
+  Future<void> saveProgress(
+    String userId,
+    ComicDetail comic,
+    ComicChapter chapter, {
+    required int page,
+    required int totalPages,
+  });
+
   /// Komentar tingkat seri, terbaru dulu.
   Future<List<ChatMessage>> comments(String key);
   Future<void> addComment(String userId, String key, String content);
@@ -83,6 +91,29 @@ class SupabaseComicRepository implements ComicRepository {
       chapterSlug: row['chapter_slug'] as String,
       chapterNumber: (row['chapter_number'] as num?)?.toDouble(),
     );
+  }
+
+  @override
+  Future<void> saveProgress(
+    String userId,
+    ComicDetail comic,
+    ComicChapter chapter, {
+    required int page,
+    required int totalPages,
+  }) async {
+    await _client.from('reading_history').upsert({
+      'user_id': userId,
+      'source_id': comic.sourceId,
+      'comic_slug': comic.slug,
+      'comic_title': comic.title,
+      'cover_url': comic.cover?.toString(),
+      'chapter_slug': chapter.slug,
+      'chapter_number': chapter.number,
+      'chapter_title': chapter.title,
+      'last_page': page,
+      'total_pages': totalPages,
+      'read_at': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'user_id,source_id,comic_slug,chapter_slug');
   }
 
   @override

@@ -6,6 +6,7 @@ import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/chat/chat_screen.dart';
 import '../features/comic/comic_detail_screen.dart';
+import '../features/comic/reader_screen.dart';
 import '../features/history/history_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/library/library_screen.dart';
@@ -36,6 +37,16 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/masuk', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/chat', builder: (context, state) => const ChatScreen()),
+      GoRoute(
+        path: '/baca/:sourceId/:slug/:chapter',
+        // Kunci per chapter supaya state halaman tidak terbawa.
+        builder: (context, state) => ReaderScreen(
+          key: ValueKey(state.uri.toString()),
+          sourceId: state.pathParameters['sourceId']!,
+          slug: state.pathParameters['slug']!,
+          chapterSlug: state.pathParameters['chapter']!,
+        ),
+      ),
       GoRoute(
         path: '/komik/:sourceId/:slug',
         builder: (context, state) => ComicDetailScreen(
