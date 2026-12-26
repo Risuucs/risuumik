@@ -24,6 +24,9 @@ abstract class ComicRepository {
     required int totalPages,
   });
 
+  /// EXP dihitung server. True bila chapter ini memberi EXP baru.
+  Future<bool> awardExp(String sourceId, String slug, String chapterSlug);
+
   /// Halaman terakhir yang disimpan untuk satu chapter, 0 bila belum ada.
   Future<int> lastPage(
     String userId,
@@ -127,6 +130,23 @@ class SupabaseComicRepository implements ComicRepository {
       'total_pages': totalPages,
       'read_at': DateTime.now().toUtc().toIso8601String(),
     }, onConflict: 'user_id,source_id,comic_slug,chapter_slug');
+  }
+
+  @override
+  Future<bool> awardExp(
+    String sourceId,
+    String slug,
+    String chapterSlug,
+  ) async {
+    final result = await _client.rpc<Map<String, dynamic>>(
+      'award_chapter_exp',
+      params: {
+        'p_source_id': sourceId,
+        'p_comic_slug': slug,
+        'p_chapter_slug': chapterSlug,
+      },
+    );
+    return result['awarded'] == true;
   }
 
   @override

@@ -16,6 +16,7 @@ import '../auth/providers.dart';
 import 'chapter_list.dart';
 import 'comic_repository.dart';
 import 'comments_section.dart';
+import 'presence.dart';
 import 'providers.dart';
 import 'reader_settings.dart';
 
@@ -93,6 +94,9 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
   static var _openReaders = 0;
   int? _battery;
   Timer? _batteryTimer;
+  late final ReadingPresence _presence;
+  late final AppLifecycleListener _lifecycle;
+  var _awarded = false;
   final _items = ItemScrollController();
   final _positions = ItemPositionsListener.create();
   late final ProviderContainer _container;
@@ -122,6 +126,12 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
     _positions.itemPositions.addListener(_onScroll);
     _loadPin();
     _openReaders++;
+    final presence = ref.read(readingPresenceProvider);
+    _presence = presence..enter();
+    _lifecycle = AppLifecycleListener(
+      onHide: () => presence.setForeground(false),
+      onShow: () => presence.setForeground(true),
+    );
     _readBattery();
     _batteryTimer = Timer.periodic(
       const Duration(minutes: 1),
@@ -240,6 +250,8 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
     _saveTimer?.cancel();
     _autoTimer?.cancel();
     _batteryTimer?.cancel();
+    _lifecycle.dispose();
+    _presence.exit();
     if (--_openReaders == 0) setKeepScreenOn(false);
     if (_locked) SystemChrome.setPreferredOrientations(const []);
     // Ditunda: provider tidak boleh diubah saat pohon widget dibongkar.
@@ -268,6 +280,30 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
     if (page == _page || !mounted) return;
     setState(() => _page = page);
     _scheduleSave();
+    // Geser slider tidak lewat sini, jadi tidak memberi EXP.
+    if (page == _total - 1) _awardExp();
+  }
+
+  /// Sekali per chapter; jeda, duplikat, dan batas harian dijaga server.
+  Future<void> _awardExp() async {
+    final userId = ref.read(userIdProvider).value;
+    if (_awarded || userId == null) return;
+    _awarded = true;
+    final container = _container;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final awarded = await ref.read(comicRepositoryProvider).awardExp(
+            widget.sourceId,
+            widget.slug,
+            widget.chapterSlug,
+          );
+      if (!awarded) return;
+      container.invalidate(profileProvider(userId));
+      messenger.showSnackBar(const SnackBar(content: Text('+10 EXP')));
+    } on Object {
+      // EXP tidak boleh mengganggu membaca.
+      _awarded = false;
+    }
   }
 
   /// Simpan riwayat (khusus user login) 1 detik setelah halaman berhenti.

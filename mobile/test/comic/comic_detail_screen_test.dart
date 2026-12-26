@@ -51,6 +51,9 @@ class _FakeComicRepository implements ComicRepository {
   }) async {}
 
   @override
+  Future<bool> awardExp(String s, String slug, String chapter) async => false;
+
+  @override
   Future<int> lastPage(String u, String s, String slug, String c) async => 0;
 
   @override
