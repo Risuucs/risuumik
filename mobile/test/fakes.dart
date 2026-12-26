@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:risuumik/features/comic/comic_repository.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -328,6 +329,16 @@ class FakeSourceStore implements SourceStore {
   Future<void> setDohMode(DohMode m) async => mode = m;
 }
 
+/// Hanya riwayat; dipakai layar yang memuat Beranda.
+class FakeComicRepository extends Fake implements ComicRepository {
+  FakeComicRepository([this.entries = const []]);
+
+  final List<HistoryEntry> entries;
+
+  @override
+  Future<List<HistoryEntry>> history(String userId) async => entries;
+}
+
 Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
     {DateTime? now,
     FakeAvatarPicker? picker,
@@ -336,12 +347,15 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
     FakeChatReadStore? readStore,
     FakeBugReportRepository? report,
     SourceStore? sourceStore,
-    SourceHttp? sourceHttp}) {
+    SourceHttp? sourceHttp,
+    FakeComicRepository? comic}) {
   return ProviderScope(
     retry: (retryCount, error) => null,
     overrides: [
       if (now != null) nowProvider.overrideWithValue(now),
       authRepositoryProvider.overrideWithValue(auth),
+      comicRepositoryProvider
+          .overrideWithValue(comic ?? FakeComicRepository()),
       profileRepositoryProvider.overrideWithValue(profile),
       avatarPickerProvider
           .overrideWithValue(picker ?? FakeAvatarPicker(null)),

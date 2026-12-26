@@ -10,6 +10,8 @@ import '../comic/providers.dart';
 import 'widgets/account_header.dart';
 import 'widgets/chat_preview.dart';
 import 'widgets/guest_invite.dart';
+import 'widgets/home_search.dart';
+import 'widgets/recent_reads.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -23,6 +25,8 @@ class HomeScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          const HomeSearch(),
+          const SizedBox(height: 12),
           if (userId.hasValue && id == null) ...[
             const GuestInvite(),
           ] else if (id != null) ...[
@@ -30,6 +34,7 @@ class HomeScreen extends ConsumerWidget {
             AccountHeader(key: ValueKey('header-$id'), userId: id),
             const SizedBox(height: 16),
             ChatPreview(key: ValueKey('chat-$id'), userId: id),
+            RecentReads(key: ValueKey('baca-$id')),
           ],
           const SizedBox(height: 24),
           ...ref.watch(homeComicsProvider).when<List<Widget>>(

@@ -35,6 +35,13 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
   var _type = ContentType.comic;
 
   @override
+  void initState() {
+    super.initState();
+    // Pencarian bisa datang dari Beranda sebelum layar ini dibuat.
+    _search.text = ref.read(exploreQueryProvider).query;
+  }
+
+  @override
   void dispose() {
     _timer?.cancel();
     _search.dispose();
@@ -67,6 +74,11 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(exploreProvider);
+    ref.listen(exploreQueryProvider, (previous, next) {
+      if (next.query == _search.text.trim()) return;
+      _timer?.cancel();
+      _search.text = next.query;
+    });
     // Sumber yang dipilih bisa saja baru dimatikan.
     final selected =
         state.sources.any((s) => s.id == _sourceId) ? _sourceId : null;

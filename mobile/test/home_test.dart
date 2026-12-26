@@ -64,6 +64,49 @@ void main() {
     expect(find.byKey(_badge), findsNothing);
   });
 
+  testWidgets('Terakhir Dibaca tampil bila ada riwayat', (tester) async {
+    await tester.pumpWidget(buildTestApp(
+      auth,
+      FakeProfileRepository(),
+      chat: chat,
+      now: _now,
+      comic: FakeComicRepository(const [
+        (
+          sourceId: 'x',
+          slug: 's',
+          title: 'Judul Uji',
+          cover: null,
+          chapterSlug: 'c1',
+          chapterTitle: 'Chapter 1',
+          page: 2,
+          totalPages: 10,
+        ),
+      ]),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Terakhir Dibaca'), findsOneWidget);
+    expect(find.text('Judul Uji'), findsOneWidget);
+  });
+
+  testWidgets('cari di Beranda membuka Explore dengan kata yang sama',
+      (tester) async {
+    await tester.pumpWidget(buildTestApp(
+      auth,
+      FakeProfileRepository(),
+      chat: chat,
+      now: _now,
+      // Tanpa sumber aktif supaya Explore tidak memanggil jaringan.
+      sourceStore: FakeSourceStore()..disabled.add('mangadex'),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Terakhir Dibaca'), findsNothing);
+    await tester.enterText(find.byKey(const Key('cari-beranda')), 'naga');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(find.text('Katalog Lintas Sumber'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'naga'), findsOneWidget);
+  });
+
   testWidgets('tanpa pesan: teks kosong dan komik kosong', (tester) async {
     await _buka(tester, auth, chat);
     expect(find.text('Belum ada pesan. Mulai obrolan.'), findsOneWidget);
