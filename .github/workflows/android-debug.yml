@@ -1,4 +1,4 @@
-name: Android debug APK
+name: Android APK
 
 on:
   workflow_dispatch:
@@ -128,8 +128,11 @@ jobs:
             exit 1
           fi
 
+      - name: Ganti nama APK
+        run: cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/risuumik.apk"
+
       - name: Unggah APK
         uses: actions/upload-artifact@v4
         with:
-          name: risuumik-debug-apk
-          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          name: risuumik.apk
+          path: ${{ runner.temp }}/risuumik.apk

@@ -1,0 +1,6 @@
+# Kunci tanda tangan dan rahasia tidak boleh masuk repo.
+*.keystore
+*.jks
+*base64*.txt
+.env
+.env.local

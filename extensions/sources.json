@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "id": "mangadex",
+      "name": "MangaDex",
+      "builtin": true
+    },
+    {
+      "id": "contoh",
+      "name": "Sumber Contoh",
+      "builtin": false,
+      "config": "docs/sources-example.json"
+    }
+  ]
+}

@@ -34,13 +34,22 @@ android {
         getByName("debug") {
             System.getenv("DEBUG_KEYSTORE_PATH")?.let { storeFile = file(it) }
         }
+        // Diisi workflow rilis; kunci dan sandinya tidak disimpan di repo.
+        create("release") {
+            System.getenv("RELEASE_KEYSTORE_PATH")?.let {
+                storeFile = file(it)
+                storePassword = System.getenv("RELEASE_STORE_PASSWORD")
+                keyAlias = "risuumik"
+                keyPassword = System.getenv("RELEASE_STORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Tanpa kunci rilis (build lokal) pakai kunci debug.
+            val key = if (System.getenv("RELEASE_KEYSTORE_PATH") != null) "release" else "debug"
+            signingConfig = signingConfigs.getByName(key)
         }
     }
 }

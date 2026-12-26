@@ -21,11 +21,6 @@ const logo = "/images/risuumik-logo.jpg";
 
 export default async function Home() {
   const { release, stats, reviews } = await load();
-  const apks = [
-    ["arm64", "Versi utama 64-bit", release?.apk_arm64_url],
-    ["arm32", "32-bit untuk HP lama", release?.apk_arm32_url],
-    ["universal", "Universal", release?.apk_universal_url],
-  ];
   const nav = [["stats", "Statistik"], ["preview", "Preview"], ["extensions", "Sumber"], ["features", "Fitur"]];
 
   return (
@@ -49,11 +44,11 @@ export default async function Home() {
               <h1 className="font-head text-4xl font-extrabold leading-tight sm:text-6xl">Baca manga, manhwa, dan komik di satu aplikasi</h1>
               <p className="my-5 max-w-prose text-mute">Banyak sumber, bisa offline, dan pet yang tumbuh bersama bacaanmu.</p>
               <div className="flex flex-col items-start gap-3">
-                {apks.map(([arch, label, url]) => url ? (
-                  <a key={arch} href={`/api/download?arch=${arch}`} className="btn w-full max-w-xs"><Download size={18} />{label}</a>
+                {release?.apk_universal_url ? (
+                  <a href="/api/download?arch=universal" className="btn w-full max-w-xs"><Download size={18} />Download risuumik.apk</a>
                 ) : (
-                  <button key={arch} disabled className="btn w-full max-w-xs">{label}: Segera Hadir</button>
-                ))}
+                  <button disabled className="btn w-full max-w-xs">risuumik.apk: Segera Hadir</button>
+                )}
               </div>
               <details className="mt-4 text-mute">
                 <summary className="cursor-pointer">Cara memasang APK</summary>

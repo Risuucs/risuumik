@@ -1,0 +1,129 @@
+name: Rilis APK
+
+# Jalan saat tag vX.Y.Z di-push. Untuk jalan manual, pilih tag di "Run workflow".
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+# Hanya untuk membuat GitHub Release; tidak membuat commit.
+permissions:
+  contents: write
+
+env:
+  SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+  SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cek tag dan versi
+        run: |
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "::error::Jalankan pada tag vX.Y.Z, bukan branch."
+            exit 1
+          fi
+          version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | tr -d '\r')
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME tidak sama dengan versi pubspec.yaml ($version)."
+            exit 1
+          fi
+
+      - name: Cek Repository Variables
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Isi Repository Variables SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY."
+            exit 1
+          fi
+          # Hanya publishable key yang boleh tertanam di APK.
+          python3 - <<'PY'
+          import base64, json, os, sys
+          key = os.environ["SUPABASE_PUBLISHABLE_KEY"]
+          bad = key.startswith("sb_secret_")
+          if key.startswith("eyJ"):
+              try:
+                  seg = key.split(".")[1]
+                  role = json.loads(base64.urlsafe_b64decode(seg + "=" * (-len(seg) % 4))).get("role")
+                  bad = bad or role == "service_role"
+              except Exception:
+                  pass
+          if bad:
+              print("::error::SUPABASE_PUBLISHABLE_KEY berisi kunci rahasia. Pakai publishable key.")
+              sys.exit(1)
+          PY
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+
+      - name: Pasang kunci rilis
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$RELEASE_STORE_PASSWORD" ]; then
+            echo "::error::Isi Secrets RELEASE_KEYSTORE_BASE64 dan RELEASE_STORE_PASSWORD."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass:env RELEASE_STORE_PASSWORD -alias risuumik
+          echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Build APK rilis
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+        run: >
+          flutter build apk --release
+          --dart-define=SUPABASE_URL="$SUPABASE_URL"
+          --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+      - name: Cek tanda tangan dan siapkan berkas
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+        run: |
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          want=$(keytool -exportcert -keystore "$RELEASE_KEYSTORE_PATH" -storepass:env RELEASE_STORE_PASSWORD -alias risuumik | sha256sum | cut -d' ' -f1)
+          got=$("$apksigner" verify --print-certs "$apk" | grep -m1 'SHA-256 digest' | awk '{print $NF}')
+          if [ "$want" != "$got" ]; then
+            echo "::error::APK tidak ditandatangani dengan kunci rilis."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$apk" "$RUNNER_TEMP/out/risuumik.apk"
+          bash ../.github/scripts/release_sql.sh "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" "$RUNNER_TEMP/out/risuumik.apk" > "$RUNNER_TEMP/out/app_releases.sql"
+          {
+            echo "Tempel SQL ini di Supabase SQL Editor:"
+            echo '```sql'
+            cat "$RUNNER_TEMP/out/app_releases.sql"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Terbitkan GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=("$RUNNER_TEMP/out/risuumik.apk" "$RUNNER_TEMP/out/app_releases.sql")
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "RisuuMik $GITHUB_REF_NAME" --generate-notes
+          fi
