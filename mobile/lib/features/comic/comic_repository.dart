@@ -5,9 +5,18 @@ import '../chat/chat_message.dart';
 
 typedef LastRead = ({String chapterSlug, double? chapterNumber});
 
+typedef FavoriteComic = ({
+  String sourceId,
+  String slug,
+  String title,
+  Uri? cover,
+});
+
 String comicKey(String sourceId, String slug) => '$sourceId:$slug';
 
 abstract class ComicRepository {
+  /// Terbaru diubah dulu.
+  Future<List<FavoriteComic>> favorites(String userId);
   Future<bool> isFavorite(String userId, String sourceId, String slug);
   Future<void> setFavorite(
     String userId,
@@ -50,6 +59,24 @@ class SupabaseComicRepository implements ComicRepository {
   SupabaseComicRepository(this._client);
 
   final SupabaseClient _client;
+
+  @override
+  Future<List<FavoriteComic>> favorites(String userId) async {
+    final rows = await _client
+        .from('user_favorites')
+        .select('source_id, comic_slug, comic_title, cover_url')
+        .eq('user_id', userId)
+        .order('updated_at', ascending: false);
+    return [
+      for (final row in rows)
+        (
+          sourceId: row['source_id'] as String,
+          slug: row['comic_slug'] as String,
+          title: row['comic_title'] as String,
+          cover: Uri.tryParse(row['cover_url'] as String? ?? ''),
+        ),
+    ];
+  }
 
   @override
   Future<bool> isFavorite(String userId, String sourceId, String slug) async {

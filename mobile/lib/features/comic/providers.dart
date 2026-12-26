@@ -119,6 +119,16 @@ final favoriteProvider =
       .isFavorite(userId, comic.sourceId, comic.slug);
 });
 
+final favoritesProvider =
+    FutureProvider.autoDispose<List<FavoriteComic>>(
+  (ref) async {
+    final userId = ref.watch(userIdProvider).value;
+    if (userId == null) return const [];
+    return ref.watch(comicRepositoryProvider).favorites(userId);
+  },
+  retry: (retryCount, error) => null,
+);
+
 final lastReadProvider =
     FutureProvider.autoDispose.family<LastRead?, ComicRef>((ref, comic) async {
   final userId = ref.watch(userIdProvider).value;

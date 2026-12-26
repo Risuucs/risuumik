@@ -84,6 +84,7 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
           .setFavorite(userId, detail, favorite: favorite);
       if (!mounted) return;
       ref.invalidate(favoriteProvider(_comic));
+      ref.invalidate(favoritesProvider);
       _toast(
         context,
         favorite ? 'Ditambahkan ke favorit' : 'Dihapus dari favorit',

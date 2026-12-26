@@ -6,12 +6,18 @@ import 'package:risuumik/features/chat/chat_message.dart';
 import 'package:risuumik/features/comic/comic_detail_screen.dart';
 import 'package:risuumik/features/comic/comic_repository.dart';
 import 'package:risuumik/features/comic/providers.dart';
+import 'package:risuumik/features/library/library_screen.dart';
 import 'package:risuumik/sources/models.dart';
 
 import '../fakes.dart';
 
 class _FakeComicRepository implements ComicRepository {
   var favorite = false;
+
+  @override
+  Future<List<FavoriteComic>> favorites(String userId) async => [
+        if (favorite) (sourceId: 'x', slug: 's', title: 'Judul Uji', cover: null),
+      ];
 
   @override
   Future<bool> isFavorite(String userId, String sourceId, String slug) async =>
@@ -61,6 +67,21 @@ class _FakeComicRepository implements ComicRepository {
 }
 
 void main() {
+  testWidgets('tab Favorit di Koleksi menampilkan favorit', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        authRepositoryProvider
+            .overrideWithValue(FakeAuthRepository(userId: 'u1')),
+        comicRepositoryProvider
+            .overrideWithValue(_FakeComicRepository()..favorite = true),
+      ],
+      child: const MaterialApp(home: LibraryScreen()),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Judul Uji'), findsOneWidget);
+    expect(find.text('Belum ada favorit'), findsNothing);
+  });
+
   testWidgets('progres terakhir dibaca dan simpan favorit', (tester) async {
     const ComicData data = (
       detail: ComicDetail(sourceId: 'x', slug: 's', title: 'Judul Uji'),
