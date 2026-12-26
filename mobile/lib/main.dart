@@ -7,6 +7,8 @@ import 'core/config.dart';
 import 'core/config_error_app.dart';
 import 'features/auth/providers.dart';
 import 'features/auth/supabase_auth_repository.dart';
+import 'features/comic/comic_repository.dart';
+import 'features/comic/providers.dart';
 import 'features/chat/chat_controller.dart';
 import 'features/chat/chat_read_store.dart';
 import 'features/chat/supabase_chat_repository.dart';
@@ -45,6 +47,7 @@ Future<void> main() async {
       chatReadStoreProvider.overrideWithValue(PrefsChatReadStore()),
       bugReportRepositoryProvider
           .overrideWithValue(SupabaseBugReportRepository(client)),
+      comicRepositoryProvider.overrideWithValue(SupabaseComicRepository(client)),
       sourceStoreProvider.overrideWithValue(FileSourceStore()),
       supabaseUrlProvider.overrideWithValue(config.supabaseUrl),
     ],

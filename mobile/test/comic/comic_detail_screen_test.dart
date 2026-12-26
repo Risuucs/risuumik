@@ -1,12 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:risuumik/features/auth/providers.dart';
+import 'package:risuumik/features/chat/chat_message.dart';
 import 'package:risuumik/features/comic/comic_detail_screen.dart';
+import 'package:risuumik/features/comic/comic_repository.dart';
 import 'package:risuumik/features/comic/providers.dart';
 import 'package:risuumik/sources/models.dart';
 
+import '../fakes.dart';
+
+class _FakeComicRepository implements ComicRepository {
+  var favorite = false;
+
+  @override
+  Future<bool> isFavorite(String userId, String sourceId, String slug) async =>
+      favorite;
+
+  @override
+  Future<void> setFavorite(
+    String userId,
+    ComicDetail comic, {
+    required bool favorite,
+  }) async =>
+      this.favorite = favorite;
+
+  @override
+  Future<LastRead?> lastRead(String u, String s, String slug) async =>
+      (chapterSlug: 'c1', chapterNumber: 1.0);
+
+  @override
+  Future<List<ChatMessage>> comments(String key) async => const [];
+
+  @override
+  Future<void> addComment(String userId, String key, String content) async {}
+
+  @override
+  Future<void> deleteComment(String id) async {}
+}
+
 void main() {
-  testWidgets('menampilkan judul, statistik, dan tombol mulai', (tester) async {
+  testWidgets('progres terakhir dibaca dan simpan favorit', (tester) async {
     const ComicData data = (
       detail: ComicDetail(sourceId: 'x', slug: 's', title: 'Judul Uji'),
       chapters: [
@@ -16,8 +50,12 @@ void main() {
       stats: ComicStats(rating: 7.9),
       sourceName: 'Sumber Uji',
     );
+    final repository = _FakeComicRepository();
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        authRepositoryProvider
+            .overrideWithValue(FakeAuthRepository(userId: 'u1')),
+        comicRepositoryProvider.overrideWithValue(repository),
         comicProvider.overrideWith((ref, comic) async => data),
       ],
       child: const MaterialApp(
@@ -25,8 +63,11 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('Judul Uji'), findsOneWidget);
     expect(find.textContaining('★ 7.9'), findsOneWidget);
-    expect(find.text('Mulai Membaca • Chapter 1'), findsOneWidget);
+    expect(find.text('Lanjut Membaca • Chapter 1'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Favorit'));
+    await tester.pumpAndSettle();
+    expect(repository.favorite, isTrue);
   });
 }

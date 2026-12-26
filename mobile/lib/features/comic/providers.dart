@@ -4,7 +4,10 @@ import '../../sources/adapters/mangadex_adapter.dart';
 import '../../sources/models.dart';
 import '../../sources/providers.dart';
 import '../../sources/source_error.dart';
+import '../auth/providers.dart';
+import '../chat/chat_message.dart';
 import 'chapter_list.dart';
+import 'comic_repository.dart';
 
 typedef ComicRef = ({String sourceId, String slug});
 typedef ComicData = ({
@@ -63,4 +66,31 @@ final comicProvider =
     );
   },
   retry: (retryCount, error) => null,
+);
+
+/// Di-override di `main` dan di tes.
+final comicRepositoryProvider = Provider<ComicRepository>(
+    (ref) => throw UnimplementedError('comicRepositoryProvider'));
+
+final favoriteProvider =
+    FutureProvider.autoDispose.family<bool, ComicRef>((ref, comic) async {
+  final userId = ref.watch(userIdProvider).value;
+  if (userId == null) return false;
+  return ref
+      .watch(comicRepositoryProvider)
+      .isFavorite(userId, comic.sourceId, comic.slug);
+});
+
+final lastReadProvider =
+    FutureProvider.autoDispose.family<LastRead?, ComicRef>((ref, comic) async {
+  final userId = ref.watch(userIdProvider).value;
+  if (userId == null) return null;
+  return ref
+      .watch(comicRepositoryProvider)
+      .lastRead(userId, comic.sourceId, comic.slug);
+});
+
+final commentsProvider =
+    FutureProvider.autoDispose.family<List<ChatMessage>, String>(
+  (ref, key) => ref.watch(comicRepositoryProvider).comments(key),
 );

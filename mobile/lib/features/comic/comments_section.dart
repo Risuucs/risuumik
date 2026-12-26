@@ -1,0 +1,124 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/theme.dart';
+import '../auth/providers.dart';
+import 'providers.dart';
+
+class CommentsSection extends ConsumerStatefulWidget {
+  const CommentsSection({super.key, required this.comicKey});
+
+  final String comicKey;
+
+  @override
+  ConsumerState<CommentsSection> createState() => _CommentsState();
+}
+
+class _CommentsState extends ConsumerState<CommentsSection> {
+  final _input = TextEditingController();
+  var _busy = false;
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+      if (mounted) ref.invalidate(commentsProvider(widget.comicKey));
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal. Coba lagi.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _send(String userId) {
+    final text = _input.text.trim();
+    if (text.isEmpty) return;
+    _run(() async {
+      await ref
+          .read(comicRepositoryProvider)
+          .addComment(userId, widget.comicKey, text);
+      if (mounted) _input.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final userId = ref.watch(userIdProvider).value;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          if (userId == null)
+            TextButton(
+              onPressed: () => context.push('/masuk'),
+              child: const Text('Masuk untuk berkomentar'),
+            )
+          else
+            TextField(
+              controller: _input,
+              maxLength: 1000,
+              minLines: 1,
+              maxLines: 4,
+              decoration: InputDecoration(
+                hintText: 'Tulis komentar...',
+                suffixIcon: IconButton(
+                  tooltip: 'Kirim',
+                  icon: const Icon(Icons.send),
+                  onPressed: _busy ? null : () => _send(userId),
+                ),
+              ),
+            ),
+          ...ref.watch(commentsProvider(widget.comicKey)).when<List<Widget>>(
+                loading: () => const [CircularProgressIndicator()],
+                error: (_, _) => [
+                  TextButton(
+                    onPressed: () =>
+                        ref.invalidate(commentsProvider(widget.comicKey)),
+                    child: const Text('Gagal memuat komentar. Coba lagi'),
+                  ),
+                ],
+                data: (comments) => [
+                  if (comments.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Text(
+                        'Belum ada komentar.',
+                        style: TextStyle(color: AppColors.textMuted),
+                      ),
+                    ),
+                  for (final c in comments)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(child: Text(c.author.initial)),
+                      title: Text(c.author.username),
+                      subtitle: Text(c.content),
+                      trailing: c.userId != userId
+                          ? null
+                          : IconButton(
+                              tooltip: 'Hapus',
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: _busy
+                                  ? null
+                                  : () => _run(() => ref
+                                      .read(comicRepositoryProvider)
+                                      .deleteComment(c.id)),
+                            ),
+                    ),
+                ],
+              ),
+        ],
+      ),
+    );
+  }
+}

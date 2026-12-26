@@ -1,17 +1,24 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/app_version.dart';
 import '../../core/theme.dart';
 import '../../sources/models.dart';
+import '../../sources/providers.dart';
 import '../../sources/ui/source_image.dart';
+import '../auth/providers.dart';
 import 'chapter_list.dart';
+import 'comic_repository.dart';
+import 'comments_section.dart';
 import 'providers.dart';
 
 const _coverHeaders = {'User-Agent': 'RisuuMik/$kAppVersion'};
+const _chapterHeight = 76.0;
 const _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
   'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
@@ -45,6 +52,107 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
   var _query = '';
   var _newestFirst = true;
   var _expanded = false;
+  var _saving = false;
+  final _scroll = ScrollController();
+  final _toolbarKey = GlobalKey();
+
+  ComicRef get _comic => (sourceId: widget.sourceId, slug: widget.slug);
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggleFavorite(ComicDetail detail) async {
+    final userId = ref.read(userIdProvider).value;
+    if (userId == null) {
+      context.push('/masuk');
+      return;
+    }
+    if (_saving) return;
+    _saving = true;
+    final favorite = !(ref.read(favoriteProvider(_comic)).value ?? false);
+    try {
+      await ref
+          .read(comicRepositoryProvider)
+          .setFavorite(userId, detail, favorite: favorite);
+      if (!mounted) return;
+      ref.invalidate(favoriteProvider(_comic));
+      _toast(
+        context,
+        favorite ? 'Ditambahkan ke favorit' : 'Dihapus dari favorit',
+      );
+    } on Object {
+      if (mounted) _toast(context, 'Gagal menyimpan favorit');
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _share(ComicDetail detail) async {
+    final link = detail.sourceId == 'mangadex'
+        ? '\nhttps://mangadex.org/title/${detail.slug}'
+        : '';
+    await Clipboard.setData(ClipboardData(text: '${detail.title}$link'));
+    if (mounted) _toast(context, 'Disalin, tinggal tempel untuk dibagikan');
+  }
+
+  void _otherSources(ComicDetail detail) {
+    final search = ref.read(sourceManagerProvider).findAlternatives(
+          detail.title,
+          excludeSourceId: detail.sourceId,
+        );
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheet) => FutureBuilder<List<ComicSummary>>(
+        future: search,
+        builder: (_, result) {
+          final items = result.data;
+          if (items == null) {
+            return const SizedBox(
+              height: 160,
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          if (items.isEmpty) {
+            return const SizedBox(
+              height: 160,
+              child: Center(child: Text('Tidak ada sumber lain.')),
+            );
+          }
+          return ListView(
+            shrinkWrap: true,
+            children: [
+              for (final item in items)
+                ListTile(
+                  title: Text(item.title),
+                  subtitle: Text(item.sourceId),
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    context.pushReplacement(comicPath(item));
+                  },
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Tombol pin ada di toolbar, jadi toolbar pasti sudah dibangun.
+  void _jumpTo(int index) {
+    final box = _toolbarKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+    // Satu baris di atasnya supaya tidak tertutup tab yang menempel.
+    final target = top + box.size.height + (index - 1) * _chapterHeight;
+    _scroll.animateTo(
+      target.clamp(0.0, _scroll.position.maxScrollExtent),
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeInOut,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -86,32 +194,44 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
     );
     // Terbaru dulu, jadi bab pertama ada di akhir daftar.
     final first = data.chapters.lastOrNull;
+    final last = ref.watch(lastReadProvider(_comic)).value;
+    final progress = readingProgress(
+      data.chapters,
+      lastSlug: last?.chapterSlug,
+      lastNumber: last?.chapterNumber,
+    );
+    final favorite = ref.watch(favoriteProvider(_comic)).value ?? false;
+    final lastIndex = progress == null
+        ? -1
+        : chapters.indexWhere((c) => c.slug == progress.lastRead.slug);
     return Scaffold(
       appBar: AppBar(
         actions: [
           IconButton(
             tooltip: 'Favorit',
-            icon: const Icon(Icons.bookmark_add_outlined),
-            onPressed: () => _toast(context, 'Favorit segera hadir'),
+            icon: Icon(favorite ? Icons.bookmark : Icons.bookmark_add_outlined),
+            onPressed: () => _toggleFavorite(detail),
           ),
           IconButton(
             tooltip: 'Bagikan',
             icon: const Icon(Icons.share_outlined),
-            onPressed: () => _toast(context, 'Bagikan segera hadir'),
+            onPressed: () => _share(detail),
           ),
         ],
       ),
-      bottomNavigationBar: first == null ? null : _cta(first),
+      bottomNavigationBar:
+          first == null ? null : _cta(progress?.lastRead, first),
       body: CustomScrollView(
+        controller: _scroll,
         slivers: [
           SliverToBoxAdapter(child: _header(data)),
           SliverPadding(
             padding: const EdgeInsets.all(16),
             sliver: SliverList.list(
               children: [
-                _actions(),
+                _actions(detail, favorite),
                 const SizedBox(height: 12),
-                _progress(),
+                _progress(progress),
                 const SizedBox(height: 12),
                 _info(detail),
               ],
@@ -138,17 +258,21 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
             ),
           ),
           if (_tab == 1)
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: Text('Komentar segera hadir')),
+            SliverToBoxAdapter(
+              child: CommentsSection(
+                comicKey: comicKey(widget.sourceId, widget.slug),
               ),
             )
           else ...[
-            SliverToBoxAdapter(child: _toolbar()),
-            SliverList.builder(
+            SliverToBoxAdapter(
+              key: const ValueKey('toolbar'),
+              child: KeyedSubtree(key: _toolbarKey, child: _toolbar(lastIndex)),
+            ),
+            SliverFixedExtentList.builder(
+              itemExtent: _chapterHeight,
               itemCount: chapters.length,
-              itemBuilder: (context, i) => _chapter(chapters[i]),
+              itemBuilder: (context, i) =>
+                  _chapter(chapters[i], isLast: i == lastIndex),
             ),
           ],
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
@@ -252,11 +376,11 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
         child: Text(text, style: const TextStyle(fontSize: 13)),
       );
 
-  Widget _actions() {
-    Widget action(IconData icon, String label) => Expanded(
+  Widget _actions(ComicDetail detail, bool favorite) {
+    Widget action(IconData icon, String label, VoidCallback onTap) => Expanded(
           child: Card(
             child: InkWell(
-              onTap: () => _toast(context, '$label segera hadir'),
+              onTap: onTap,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Column(
@@ -272,15 +396,23 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
         );
     return Row(
       children: [
-        action(Icons.bookmark_add_outlined, 'Favorit'),
-        action(Icons.download_outlined, 'Unduh'),
-        action(Icons.swap_horiz, 'Sumber'),
-        action(Icons.share_outlined, 'Bagikan'),
+        action(
+          favorite ? Icons.bookmark : Icons.bookmark_add_outlined,
+          'Favorit',
+          () => _toggleFavorite(detail),
+        ),
+        action(
+          Icons.download_outlined,
+          'Unduh',
+          () => _toast(context, 'Unduh segera hadir'),
+        ),
+        action(Icons.swap_horiz, 'Sumber', () => _otherSources(detail)),
+        action(Icons.share_outlined, 'Bagikan', () => _share(detail)),
       ],
     );
   }
 
-  Widget _progress() => Card(
+  Widget _progress(ReadingProgress? progress) => Card(
         child: ListTile(
           leading: ClipOval(
             child: Image.asset(
@@ -290,8 +422,23 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
             ),
           ),
           title: const Text('Progres Membaca'),
-          subtitle: const Text('Belum mulai membaca'),
-          trailing: const Text('0%'),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                progress == null
+                    ? 'Belum mulai membaca'
+                    : 'Terakhir: ${chapterLabel(progress.lastRead)} • '
+                        'Sisa ${progress.remaining} bab',
+              ),
+              const SizedBox(height: 6),
+              LinearProgressIndicator(
+                value: (progress?.percent ?? 0) / 100,
+                color: AppColors.accent,
+              ),
+            ],
+          ),
+          trailing: Text('${progress?.percent ?? 0}%'),
         ),
       );
 
@@ -372,7 +519,7 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
     );
   }
 
-  Widget _toolbar() => Padding(
+  Widget _toolbar(int lastIndex) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
@@ -391,34 +538,57 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
               icon: const Icon(Icons.swap_vert),
               onPressed: () => setState(() => _newestFirst = !_newestFirst),
             ),
+            IconButton(
+              tooltip: 'Ke terakhir dibaca',
+              icon: const Icon(Icons.push_pin_outlined),
+              onPressed: lastIndex < 0 ? null : () => _jumpTo(lastIndex),
+            ),
           ],
         ),
       );
 
-  Widget _chapter(ComicChapter chapter) {
+  Widget _chapter(ComicChapter chapter, {required bool isLast}) {
     final date = chapter.date?.toLocal();
     final label = chapterLabel(chapter);
+    final dateText = date == null
+        ? null
+        : '${date.day} ${_months[date.month - 1]} ${date.year}';
     return ListTile(
       key: ValueKey(chapter.slug),
-      leading: const Icon(Icons.circle, size: 10, color: AppColors.accent),
+      selected: isLast,
+      selectedTileColor: const Color(0x2238BDF8),
+      shape: isLast
+          ? const Border.fromBorderSide(BorderSide(color: AppColors.accent))
+          : null,
+      leading: Icon(
+        isLast ? Icons.play_arrow : Icons.circle,
+        size: isLast ? 24 : 10,
+        color: AppColors.accent,
+      ),
       title: Text(
         chapter.title == label ? label : '$label: ${chapter.title}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
-      subtitle: date == null
-          ? null
-          : Text('${date.day} ${_months[date.month - 1]} ${date.year}'),
+      subtitle: isLast
+          ? const Text('TERAKHIR DIBACA')
+          : (dateText == null ? null : Text(dateText)),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => _toast(context, 'Reader segera hadir'),
     );
   }
 
-  Widget _cta(ComicChapter first) => SafeArea(
+  Widget _cta(ComicChapter? last, ComicChapter first) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: FilledButton.icon(
             onPressed: () => _toast(context, 'Reader segera hadir'),
             icon: const Icon(Icons.play_arrow),
-            label: Text('Mulai Membaca • ${chapterLabel(first)}'),
+            label: Text(
+              last == null
+                  ? 'Mulai Membaca • ${chapterLabel(first)}'
+                  : 'Lanjut Membaca • ${chapterLabel(last)}',
+            ),
           ),
         ),
       );
