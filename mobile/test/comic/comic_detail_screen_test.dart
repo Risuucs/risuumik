@@ -13,13 +13,25 @@ import '../fakes.dart';
 
 class _FakeComicRepository implements ComicRepository {
   var favorite = false;
+  var category = 'reading';
+
+  @override
+  Future<void> setCategory(String u, String s, String slug, String value) async =>
+      category = value;
 
   @override
   Future<List<HistoryEntry>> history(String userId) async => const [];
 
   @override
   Future<List<FavoriteComic>> favorites(String userId) async => [
-        if (favorite) (sourceId: 'x', slug: 's', title: 'Judul Uji', cover: null),
+        if (favorite)
+          (
+            sourceId: 'x',
+            slug: 's',
+            title: 'Judul Uji',
+            cover: null,
+            category: category,
+          ),
       ];
 
   @override
@@ -70,6 +82,30 @@ class _FakeComicRepository implements ComicRepository {
 }
 
 void main() {
+  testWidgets('Status Baca: ubah status favorit', (tester) async {
+    final repository = _FakeComicRepository()..favorite = true;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        authRepositoryProvider
+            .overrideWithValue(FakeAuthRepository(userId: 'u1')),
+        comicRepositoryProvider.overrideWithValue(repository),
+      ],
+      child: const MaterialApp(home: LibraryScreen()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Status Baca'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dibaca'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Ubah status'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Selesai'));
+    await tester.pumpAndSettle();
+    expect(repository.category, 'completed');
+    expect(find.text('Selesai'), findsOneWidget);
+    expect(find.text('Dibaca'), findsNothing);
+  });
+
   testWidgets('tab Favorit di Koleksi menampilkan favorit', (tester) async {
     await tester.pumpWidget(ProviderScope(
       overrides: [

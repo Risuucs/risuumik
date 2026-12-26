@@ -10,6 +10,7 @@ typedef FavoriteComic = ({
   String slug,
   String title,
   Uri? cover,
+  String category,
 });
 
 typedef HistoryEntry = ({
@@ -30,6 +31,14 @@ abstract class ComicRepository {
   Future<List<HistoryEntry>> history(String userId);
   /// Terbaru diubah dulu.
   Future<List<FavoriteComic>> favorites(String userId);
+
+  /// [category]: `reading`, `completed`, atau `plan`.
+  Future<void> setCategory(
+    String userId,
+    String sourceId,
+    String slug,
+    String category,
+  );
   Future<bool> isFavorite(String userId, String sourceId, String slug);
   Future<void> setFavorite(
     String userId,
@@ -101,7 +110,7 @@ class SupabaseComicRepository implements ComicRepository {
   Future<List<FavoriteComic>> favorites(String userId) async {
     final rows = await _client
         .from('user_favorites')
-        .select('source_id, comic_slug, comic_title, cover_url')
+        .select('source_id, comic_slug, comic_title, cover_url, category')
         .eq('user_id', userId)
         .order('updated_at', ascending: false);
     return [
@@ -111,8 +120,24 @@ class SupabaseComicRepository implements ComicRepository {
           slug: row['comic_slug'] as String,
           title: row['comic_title'] as String,
           cover: Uri.tryParse(row['cover_url'] as String? ?? ''),
+          category: row['category'] as String,
         ),
     ];
+  }
+
+  @override
+  Future<void> setCategory(
+    String userId,
+    String sourceId,
+    String slug,
+    String category,
+  ) async {
+    await _client
+        .from('user_favorites')
+        .update({'category': category})
+        .eq('user_id', userId)
+        .eq('source_id', sourceId)
+        .eq('comic_slug', slug);
   }
 
   @override
