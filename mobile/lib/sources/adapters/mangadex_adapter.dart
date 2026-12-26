@@ -231,7 +231,10 @@ class MangaDexAdapter implements ComicSourceAdapter {
   }
 
   @override
-  Future<List<ComicPage>> getChapterPages(String chapterSlug) async {
+  Future<List<ComicPage>> getChapterPages(
+    String chapterSlug, {
+    bool saver = false,
+  }) async {
     _requireSlug(chapterSlug);
     final chapterJson =
         await _getJson(Uri.https(_apiHost, '/chapter/$chapterSlug'));
@@ -252,7 +255,7 @@ class MangaDexAdapter implements ComicSourceAdapter {
     final serverBase = _asString(atHome['baseUrl']);
     final chapter = _asMap(atHome['chapter']);
     final hash = _asString(chapter?['hash']);
-    final files = _asList(chapter?['data']);
+    final files = _asList(chapter?[saver ? 'dataSaver' : 'data']);
 
     if (serverBase == null || hash == null || hash.isEmpty) {
       throw const ParseError('Data halaman MangaDex tidak lengkap.');
@@ -267,7 +270,12 @@ class MangaDexAdapter implements ComicSourceAdapter {
       final file = _asString(files[i]);
       if (file == null || file.isEmpty) continue;
       final pageUrl = baseUri.replace(
-        pathSegments: [...baseUri.pathSegments.where((s) => s.isNotEmpty), 'data', hash, file],
+        pathSegments: [
+          ...baseUri.pathSegments.where((s) => s.isNotEmpty),
+          saver ? 'data-saver' : 'data',
+          hash,
+          file,
+        ],
       );
       pages.add(ComicPage(index: pages.length, url: pageUrl));
     }

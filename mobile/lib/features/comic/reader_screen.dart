@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../sources/adapters/mangadex_adapter.dart';
 import '../../sources/models.dart';
 import '../../sources/providers.dart';
 import '../../sources/source_error.dart';
@@ -16,6 +17,7 @@ import 'chapter_list.dart';
 import 'comic_repository.dart';
 import 'comments_section.dart';
 import 'providers.dart';
+import 'reader_settings.dart';
 
 enum ReaderMode { webtoon, leftToRight, rightToLeft }
 
@@ -25,7 +27,7 @@ const _modeLabels = {
   ReaderMode.rightToLeft: 'Halaman kanan ke kiri (Manga)',
 };
 
-typedef PagesRef = ({String sourceId, String chapterSlug});
+typedef PagesRef = ({String sourceId, String chapterSlug, bool saver});
 
 final pagesProvider =
     FutureProvider.autoDispose.family<List<ComicPage>, PagesRef>(
@@ -36,6 +38,12 @@ final pagesProvider =
         .firstOrNull;
     if (adapter == null) {
       throw const ParseError('Sumber komik ini tidak tersedia.');
+    }
+    if (adapter is MangaDexAdapter) {
+      return adapter.getChapterPages(
+        chapter.chapterSlug,
+        saver: chapter.saver,
+      );
     }
     return adapter.getChapterPages(chapter.chapterSlug);
   },
@@ -81,6 +89,10 @@ class ReaderScreen extends ConsumerStatefulWidget {
 }
 
 class _ReaderState extends ConsumerState<ReaderScreen> {
+  /// Reader baru dibuka sebelum yang lama dibuang saat pindah chapter.
+  static var _openReaders = 0;
+  int? _battery;
+  Timer? _batteryTimer;
   final _items = ItemScrollController();
   final _positions = ItemPositionsListener.create();
   late final ProviderContainer _container;
@@ -109,6 +121,17 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
     super.initState();
     _positions.itemPositions.addListener(_onScroll);
     _loadPin();
+    _openReaders++;
+    _readBattery();
+    _batteryTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _readBattery(),
+    );
+  }
+
+  Future<void> _readBattery() async {
+    final level = await batteryLevel();
+    if (mounted && level != _battery) setState(() => _battery = level);
   }
 
   Future<void> _loadPin() async {
@@ -216,6 +239,8 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
     _positions.itemPositions.removeListener(_onScroll);
     _saveTimer?.cancel();
     _autoTimer?.cancel();
+    _batteryTimer?.cancel();
+    if (--_openReaders == 0) setKeepScreenOn(false);
     if (_locked) SystemChrome.setPreferredOrientations(const []);
     // Ditunda: provider tidak boleh diubah saat pohon widget dibongkar.
     final save = _pendingSave;
@@ -307,8 +332,13 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(comicProvider(_comic)).value;
-    final PagesRef key =
-        (sourceId: widget.sourceId, chapterSlug: widget.chapterSlug);
+    final settings = ref.watch(readerSettingsProvider);
+    setKeepScreenOn(settings.keepScreenOn);
+    final PagesRef key = (
+      sourceId: widget.sourceId,
+      chapterSlug: widget.chapterSlug,
+      saver: settings.dataSaver,
+    );
     // Manga Jepang dibaca kanan ke kiri, lainnya vertikal.
     if (data != null) {
       _mode ??= data.detail.type == 'Manga'
@@ -359,6 +389,14 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
               },
             ),
           ),
+          if (settings.dim > 0)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: settings.dim),
+                ),
+              ),
+            ),
           if (_hud || pages.value == null) _topBar(data),
           if (_hud && data != null) _bottomBar(data),
           if (_hud && data != null) _sideBar(data),
@@ -423,28 +461,82 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
               ),
               if (_total > 0)
                 Text(
-                  'Halaman ${_page + 1} / $_total',
+                  [
+                    'Halaman ${_page + 1} / $_total',
+                    if (_battery != null) 'Baterai $_battery%',
+                    if (widget.sourceId == 'mangadex')
+                      ref.watch(readerSettingsProvider).dataSaver
+                          ? 'Hemat Data'
+                          : 'ULTRA HD',
+                  ].join(' • '),
                   style: const TextStyle(fontSize: 12),
                 ),
             ],
           ),
           actions: [
-            PopupMenuButton<ReaderMode>(
-              tooltip: 'Mode baca',
+            IconButton(
+              tooltip: 'Pengaturan baca',
               icon: const Icon(Icons.tune),
-              onSelected: _setMode,
-              itemBuilder: (_) => [
-                for (final entry in _modeLabels.entries)
-                  CheckedPopupMenuItem(
-                    value: entry.key,
-                    checked: entry.key == _mode,
-                    child: Text(entry.value),
-                  ),
-              ],
+              onPressed: _showSettings,
             ),
           ],
         ),
       );
+
+  void _showSettings() {
+    _stopAuto();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => Consumer(
+        builder: (_, ref, _) {
+          final settings = ref.watch(readerSettingsProvider);
+          final notifier = ref.read(readerSettingsProvider.notifier);
+          return SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final entry in _modeLabels.entries)
+                    ListTile(
+                      title: Text(entry.value),
+                      trailing:
+                          entry.key == _mode ? const Icon(Icons.check) : null,
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        _setMode(entry.key);
+                      },
+                    ),
+                  if (widget.sourceId == 'mangadex')
+                    SwitchListTile(
+                      title: const Text('Hemat Data'),
+                      value: settings.dataSaver,
+                      onChanged: (v) =>
+                          notifier.save(settings.copyWith(dataSaver: v)),
+                    ),
+                  SwitchListTile(
+                    title: const Text('Layar tetap menyala'),
+                    value: settings.keepScreenOn,
+                    onChanged: (v) =>
+                        notifier.save(settings.copyWith(keepScreenOn: v)),
+                  ),
+                  ListTile(
+                    title: const Text('Redupkan layar'),
+                    subtitle: Slider(
+                      value: settings.dim,
+                      max: 0.7,
+                      onChanged: (v) =>
+                          notifier.save(settings.copyWith(dim: v)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   Widget _sideBar(ComicData data) {
     final chapter = data.chapters
