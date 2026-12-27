@@ -1,37 +1,60 @@
 import Link from "next/link";
-import { ComicGrid } from "@/components/ComicGrid";
+import { Suspense } from "react";
+import { ComicGrid, GridSkeleton } from "@/components/ComicGrid";
+import { Pagination } from "@/components/Pagination";
+import { ErrorState } from "@/components/States";
+import { pageOf, type Params } from "@/lib/search";
 import { listComics } from "@/lib/sources/registry";
 import type { ComicFilter } from "@/lib/sources/types";
 
-const chips: [string, string, ComicFilter][] = [
-  ["terbaru", "Terbaru", { sort: "latest" }],
-  ["populer", "Populer", { sort: "popular" }],
-  ["manhwa", "🇰🇷 Manhwa", { type: "manhwa" }],
-  ["manhua", "🇨🇳 Manhua", { type: "manhua" }],
-  ["manga", "🇯🇵 Manga", { type: "manga" }],
+const chips: [string, string, ComicFilter, string][] = [
+  ["terbaru", "Terbaru", { sort: "latest" }, "/komik"],
+  ["populer", "Populer", { sort: "popular" }, "/komik?sort=popular"],
+  ["manhwa", "🇰🇷 Manhwa", { type: "manhwa" }, "/komik?type=manhwa"],
+  ["manhua", "🇨🇳 Manhua", { type: "manhua" }, "/komik?type=manhua"],
+  ["manga", "🇯🇵 Manga", { type: "manga" }, "/komik?type=manga"],
 ];
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
-  const { tab } = await searchParams;
-  const [active, , filter] = chips.find(([id]) => id === tab) ?? chips[0];
-  const { items } = await listComics(filter);
+const homeHref = (tab: string, page = 1) => {
+  const p = new URLSearchParams();
+  if (tab !== "terbaru") p.set("tab", tab);
+  if (page > 1) p.set("page", String(page));
+  return p.size ? `/?${p}` : "/";
+};
+
+async function Results({ tab, filter, page }: { tab: string; filter: ComicFilter; page: number }) {
+  const { items, hasNext, failed } = await listComics({ ...filter, page });
+  if (!items.length && failed.length) return <ErrorState message={`Gagal memuat dari ${failed.join(", ")}.`} />;
+  return (
+    <>
+      {items.length ? <ComicGrid items={items} /> : <p className="panel text-center text-mute">Belum ada komik di halaman ini.</p>}
+      <Pagination page={page} hasNext={hasNext} href={(n) => homeHref(tab, n)} />
+    </>
+  );
+}
+
+export default async function Home({ searchParams }: { searchParams: Promise<Params> }) {
+  const params = await searchParams;
+  const [active, , filter, all] = chips.find(([id]) => id === params.tab) ?? chips[0];
+  const page = pageOf(params.page);
 
   return (
     <>
       <h1 className="sr-only">RisuuMik: baca komik di browser</h1>
-      <nav aria-label="Kategori" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4">
+      <nav aria-label="Kategori" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
         {chips.map(([id, label]) => (
-          <Link key={id} href={id === "terbaru" ? "/" : `/?tab=${id}`} aria-current={id === active ? "true" : undefined}
+          <Link key={id} href={homeHref(id)} aria-current={id === active ? "true" : undefined}
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold ${id === active ? "bg-blue text-white" : "bg-lift text-mute"}`}>
             {label}
           </Link>
         ))}
       </nav>
-      {items.length ? (
-        <ComicGrid items={items} />
-      ) : (
-        <p className="panel text-mute">Daftar belum bisa dimuat. Muat ulang halaman sebentar lagi.</p>
-      )}
+      <div className="mb-3 flex justify-end">
+        <Link href={all} className="text-sm font-bold text-cyan">Lihat Semua →</Link>
+      </div>
+      <Suspense key={`${active}:${page}`} fallback={<GridSkeleton />}>
+        <Results tab={active} filter={filter} page={page} />
+      </Suspense>
       <p className="mt-8 text-center text-xs text-dim">
         Katalog dan gambar dari <a href="https://mangadex.org" className="text-cyan underline">MangaDex</a>. Terjemahan milik kelompok penerjemah masing-masing.
       </p>

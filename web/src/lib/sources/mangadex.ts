@@ -5,6 +5,8 @@ import {
   SourceError,
   type ChapterItem,
   type ChapterPages,
+  type ComicLanguage,
+  type ComicStats,
   type ComicDetail,
   type ComicFilter,
   type ComicSourceProvider,
@@ -17,9 +19,10 @@ import {
 
 const API = "https://api.mangadex.org";
 export const USER_AGENT = "RisuuMik-Web/0.1 (+https://github.com/Risuucs/risuumik)";
-const LANGS = ["id", "en"];
+const LANGS: ComicLanguage[] = ["id", "en"];
 const RATINGS = ["safe", "suggestive"];
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 20;
+const MAX_QUEUE_MS = 8000;
 const MAX_WINDOW = 10000;
 const FEED_SIZE = 500;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -58,6 +61,8 @@ let nextSlot = 0;
 async function throttle() {
   const now = Date.now();
   const wait = Math.max(0, nextSlot - now);
+  // Antrean terlalu panjang: lebih baik gagal daripada halaman menggantung.
+  if (wait > MAX_QUEUE_MS) throw new SourceError("Server sedang sibuk. Coba lagi sebentar.", 429);
   nextSlot = now + wait + 220;
   if (wait) await new Promise((r) => setTimeout(r, wait));
 }
@@ -95,6 +100,14 @@ function pick(text: Text | undefined, alts: Text[] = []): string {
 const typeOf = (lang?: string): ComicType | null =>
   (Object.keys(ORIGINAL) as ComicType[]).find((t) => ORIGINAL[t].includes(lang ?? "")) ?? null;
 
+/** Sinopsis MangaDex memakai Markdown; ambil teksnya saja (bagian tautan setelah "---" dibuang). */
+const plain = (text: string) =>
+  text
+    .split(/\n\s*(?:---|___|\*\*\*)/)[0]
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/(\*\*|__|\*)/g, "")
+    .trim();
+
 function summary(m: Manga): ComicSummary {
   const file = m.relationships.find((r) => r.type === "cover_art")?.attributes?.fileName;
   return {
@@ -104,6 +117,19 @@ function summary(m: Manga): ComicSummary {
     cover: file ? proxied(`https://uploads.mangadex.org/covers/${m.id}/${file}.256.jpg`) : null,
     type: typeOf(m.attributes.originalLanguage),
     status: (m.attributes.status as ComicStatus | undefined) ?? null,
+    description: plain(pick(m.attributes.description)),
+  };
+}
+
+function chapter(c: Chapter): ChapterItem {
+  const number = c.attributes.chapter === null ? null : Number(c.attributes.chapter);
+  return {
+    id: c.id,
+    number: number !== null && Number.isFinite(number) ? number : null,
+    title: c.attributes.title?.trim() || (c.attributes.chapter ? `Chapter ${c.attributes.chapter}` : "Oneshot"),
+    language: c.attributes.translatedLanguage,
+    publishedAt: c.attributes.publishAt ?? null,
+    group: c.relationships.find((r) => r.type === "scanlation_group")?.attributes?.name ?? null,
   };
 }
 
@@ -124,14 +150,21 @@ export class MangaDexProvider implements ComicSourceProvider {
 
     const query = filter.query?.trim().slice(0, 100);
     const sort = filter.sort ?? (query ? "relevance" : "latest");
-    const order = { latest: "latestUploadedChapter", popular: "followedCount", relevance: "relevance" }[sort];
+    const order = {
+      latest: "latestUploadedChapter",
+      popular: "followedCount",
+      rating: "rating",
+      title: "title",
+      relevance: "relevance",
+    }[sort];
+    const languages = filter.language ? [filter.language] : LANGS;
     const params: [string, string][] = [
       ["limit", String(PAGE_SIZE)],
       ["offset", String(offset)],
       ["includes[]", "cover_art"],
       ["hasAvailableChapters", "true"],
-      [`order[${order}]`, "desc"],
-      ...LANGS.map((l): [string, string] => ["availableTranslatedLanguage[]", l]),
+      [`order[${order}]`, sort === "title" ? "asc" : "desc"],
+      ...languages.map((l): [string, string] => ["availableTranslatedLanguage[]", l]),
       ...RATINGS.map((r): [string, string] => ["contentRating[]", r]),
     ];
     if (query) params.push(["title", query]);
@@ -142,6 +175,45 @@ export class MangaDexProvider implements ComicSourceProvider {
     const json = await get<{ data: Manga[]; total: number }>("/manga", params);
     const next = offset + PAGE_SIZE;
     return { items: json.data.map(summary), page, hasNext: next < json.total && next + PAGE_SIZE <= MAX_WINDOW };
+  }
+
+  async getStats(comicIds: string[]): Promise<Record<string, ComicStats>> {
+    const ids = comicIds.filter((id) => UUID.test(id));
+    if (!ids.length) return {};
+    const json = await get<{ statistics: Record<string, { rating?: { bayesian?: number }; follows?: number }> }>(
+      "/statistics/manga",
+      ids.map((id): [string, string] => ["manga[]", id]),
+      900,
+    );
+    return Object.fromEntries(
+      Object.entries(json.statistics).map(([id, s]) => [id, { rating: s.rating?.bayesian || null, follows: s.follows ?? null }]),
+    );
+  }
+
+  async getLatestChapters(comicId: string, count: number, language?: ComicLanguage): Promise<ChapterItem[]> {
+    requireId(comicId);
+    const languages = language ? [language] : LANGS;
+    const json = await get<{ data: Chapter[] }>(
+      `/manga/${comicId}/feed`,
+      [
+        // Lebih dari `count`: nomor yang sama bisa terbit dalam dua bahasa atau oleh beberapa grup.
+        ["limit", "10"],
+        ["order[readableAt]", "desc"],
+        ["includeExternalUrl", "0"],
+        ["includeEmptyPages", "0"],
+        ...languages.map((l): [string, string] => ["translatedLanguage[]", l]),
+        ...RATINGS.map((r): [string, string] => ["contentRating[]", r]),
+      ],
+      900,
+    );
+    const seen = new Set<string>();
+    return json.data
+      .map(chapter)
+      .filter((c) => {
+        const key = c.number === null ? c.id : String(c.number);
+        return !seen.has(key) && !!seen.add(key);
+      })
+      .slice(0, count);
   }
 
   async getGenres(): Promise<Genre[]> {
@@ -163,7 +235,6 @@ export class MangaDexProvider implements ComicSourceProvider {
       data.relationships.filter((r) => r.type === type).flatMap((r) => r.attributes?.name ?? []);
     return {
       ...summary(data),
-      description: pick(data.attributes.description),
       genres: (data.attributes.tags ?? []).map(genre),
       authors: people("author"),
       artists: people("artist"),
@@ -194,17 +265,7 @@ export class MangaDexProvider implements ComicSourceProvider {
         ["order[chapter]", "desc"],
         ...RATINGS.map((r): [string, string] => ["contentRating[]", r]),
       ]);
-      for (const c of json.data) {
-        const number = c.attributes.chapter === null ? null : Number(c.attributes.chapter);
-        out.push({
-          id: c.id,
-          number: number !== null && Number.isFinite(number) ? number : null,
-          title: c.attributes.title?.trim() || (c.attributes.chapter ? `Chapter ${c.attributes.chapter}` : "Oneshot"),
-          language: c.attributes.translatedLanguage,
-          publishedAt: c.attributes.publishAt ?? null,
-          group: c.relationships.find((r) => r.type === "scanlation_group")?.attributes?.name ?? null,
-        });
-      }
+      out.push(...json.data.map(chapter));
       if (offset + FEED_SIZE >= json.total) break;
     }
     return out;

@@ -2,7 +2,8 @@
 
 export type ComicType = "manga" | "manhwa" | "manhua";
 export type ComicStatus = "ongoing" | "completed" | "hiatus" | "cancelled";
-export type ComicSort = "latest" | "popular" | "relevance";
+export type ComicSort = "latest" | "popular" | "rating" | "title" | "relevance";
+export type ComicLanguage = "id" | "en";
 
 export interface ComicFilter {
   query?: string;
@@ -10,6 +11,8 @@ export interface ComicFilter {
   /** ID genre dari `getGenres()` sumber yang sama. */
   genres?: string[];
   status?: ComicStatus;
+  /** Kosong = id dan en. */
+  language?: ComicLanguage;
   sort?: ComicSort;
   /** Mulai dari 1. */
   page?: number;
@@ -23,6 +26,12 @@ export interface ComicSummary {
   cover: string | null;
   type: ComicType | null;
   status: ComicStatus | null;
+  description: string;
+}
+
+export interface ComicStats {
+  rating: number | null;
+  follows: number | null;
 }
 
 export interface Genre {
@@ -31,7 +40,6 @@ export interface Genre {
 }
 
 export interface ComicDetail extends ComicSummary {
-  description: string;
   genres: Genre[];
   authors: string[];
   artists: string[];
@@ -69,6 +77,10 @@ export interface ComicSourceProvider {
   list(filter?: ComicFilter): Promise<Paged<ComicSummary>>;
   getGenres(): Promise<Genre[]>;
   getDetail(comicId: string): Promise<ComicDetail>;
+  /** Statistik banyak komik sekaligus; yang tidak ada dilewati. */
+  getStats(comicIds: string[]): Promise<Record<string, ComicStats>>;
+  /** Chapter yang paling baru terbit, satu per nomor chapter. */
+  getLatestChapters(comicId: string, count: number, language?: ComicLanguage): Promise<ChapterItem[]>;
   /** Terbaru dulu. */
   getChapters(comicId: string): Promise<ChapterItem[]>;
   getPages(chapterId: string): Promise<ChapterPages>;
@@ -83,3 +95,8 @@ export class SourceError extends Error {
 
 /** Sama dengan kunci di aplikasi Android: `sourceId:comicId`. */
 export const comicKey = (sourceId: string, comicId: string) => `${sourceId}:${comicId}`;
+
+export function parseComicKey(key: string): { sourceId: string; comicId: string } | null {
+  const at = key.indexOf(":");
+  return at > 0 && at < key.length - 1 ? { sourceId: key.slice(0, at), comicId: key.slice(at + 1) } : null;
+}
