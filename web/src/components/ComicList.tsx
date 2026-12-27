@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Bookmark, Star } from "lucide-react";
-import { ChapterLine } from "./LatestChapters";
+import { ChapterLine, latestBatch } from "./LatestChapters";
+import { FadeImage } from "./FadeImage";
 import { comicKey, type ComicLanguage, type ComicStats, type ComicSummary } from "@/lib/sources/types";
 
 const types = { manga: "Manga", manhwa: "Manhwa", manhua: "Manhua" };
@@ -13,21 +14,17 @@ export function ComicList({ items, stats, language }: {
   stats: Record<string, ComicStats>;
   language?: ComicLanguage;
 }) {
+  const batch = latestBatch(items, language);
   return (
-    <ul className="grid gap-3 md:grid-cols-2">
-      {items.map((c) => {
+    <ul className="stagger grid gap-3 md:grid-cols-2">
+      {items.map((c, i) => {
         const key = comicKey(c.sourceId, c.id);
         const s = stats[key];
         const meta = [c.type && types[c.type], c.status && statuses[c.status]].filter(Boolean).join(" · ");
         return (
-          <li key={key} className="min-w-0">
-            <Link href={`/komik/${key}`} className="flex h-full gap-3 rounded-2xl border border-line bg-card p-3 hover:border-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan">
-              <div className="h-28 w-20 shrink-0 overflow-hidden rounded-xl bg-lift">
-                {c.cover && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.cover} alt="" loading="lazy" className="size-full object-cover" />
-                )}
-              </div>
+          <li key={key} className="enter min-w-0">
+            <Link href={`/komik/${key}`} className="lift flex h-full gap-3 rounded-2xl border border-line bg-card p-3 hover:border-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan">
+              <FadeImage src={c.cover} priority={i < 2} className="h-28 w-20 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{c.title}</p>
                 {meta && <p className="text-xs text-mute">{meta}</p>}
@@ -43,7 +40,7 @@ export function ComicList({ items, stats, language }: {
                 )}
                 {c.description && <p className="mt-1 line-clamp-2 text-xs text-mute">{c.description}</p>}
                 <Suspense fallback={<div className="skeleton mt-1 h-4 w-32" aria-hidden />}>
-                  <ChapterLine sourceId={c.sourceId} comicId={c.id} language={language} />
+                  <ChapterLine sourceId={c.sourceId} comicId={c.id} language={language} batch={batch} />
                 </Suspense>
               </div>
             </Link>

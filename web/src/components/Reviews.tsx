@@ -8,7 +8,7 @@ const PAGE = 6;
 
 function Card({ review: r }: { review: Review }) {
   return (
-    <li className="panel flex min-w-0 flex-col gap-3 break-words">
+    <li className="pop panel flex min-w-0 flex-col gap-3 break-words">
       <div className="flex items-center gap-3">
         <UserAvatar name={r.name} url={r.avatar_url} />
         <div className="min-w-0 flex-1">

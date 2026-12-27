@@ -18,9 +18,18 @@ export default async function Page({ params }: { params: Promise<{ chapterId: st
 
   let chapter: ChapterInfo;
   let pages: ChapterPages | null = null;
+  // Halaman diminta bersamaan dengan info chapter; galatnya baru dipakai bila chapter memang dibaca di sini.
+  const pagesRequest = provider.getPages(chapterId).then(
+    (value) => ({ value }),
+    (error: unknown) => ({ error }),
+  );
   try {
     chapter = await provider.getChapter(chapterId);
-    if (!chapter.externalUrl) pages = await provider.getPages(chapterId);
+    if (!chapter.externalUrl) {
+      const result = await pagesRequest;
+      if ("error" in result) throw result.error;
+      pages = result.value;
+    }
   } catch (e) {
     if (e instanceof SourceError && (e.status === 404 || e.status === 400)) notFound();
     return (

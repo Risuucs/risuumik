@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Guest } from "@/components/auth/Guest";
 import { ErrorState } from "@/components/States";
+import { SegmentTabs } from "@/components/SegmentTabs";
 import { Cover } from "@/components/library/Cover";
 import { categories, chapterName, displayCover, latestPerComic, type Category, type ComicRef, type HistoryRow } from "@/lib/library";
 import { getProvider } from "@/lib/sources/registry";
@@ -41,7 +42,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
           <nav aria-label="Status" className="mb-3 flex gap-2 overflow-x-auto">
             {(Object.keys(categories) as Category[]).map((c) => (
               <Link key={c} href={`/pustaka?tab=status&status=${c}`} replace aria-current={status === c ? "page" : undefined}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${status === c ? "bg-blue" : "bg-lift text-mute"}`}>
+                className={`press shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${status === c ? "bg-blue" : "bg-lift text-mute"}`}>
                 {categories[c]} ({rows.filter((r) => r.category === c).length})
               </Link>
             ))}
@@ -55,14 +56,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
   return (
     <>
       <h1 className="mb-3 font-head text-2xl font-extrabold">Pustaka</h1>
-      <nav aria-label="Pustaka" className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-card p-1">
-        {tabs.map(([id, label]) => (
-          <Link key={id} href={`/pustaka?tab=${id}`} replace aria-current={tab === id ? "page" : undefined}
-            className={`rounded-lg py-2 text-center text-sm font-bold ${tab === id ? "bg-blue" : "text-mute"}`}>
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <SegmentTabs label="Pustaka" active={tab} tabs={tabs.map(([id, label]) => ({ id, label, href: `/pustaka?tab=${id}` }))} />
       {body}
     </>
   );
@@ -84,7 +78,7 @@ const coverOf = (r: ComicRef) => displayCover(r.cover_url) ?? getProvider(r.sour
 function Grid({ rows, empty }: { rows: Favorite[]; empty: string }) {
   if (!rows.length) return <Empty text={empty} />;
   return (
-    <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+    <ul className="stagger grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
       {rows.map((r) => {
         const card = (
           <>
@@ -93,9 +87,9 @@ function Grid({ rows, empty }: { rows: Favorite[]; empty: string }) {
           </>
         );
         return (
-          <li key={`${r.source_id}:${r.comic_slug}`} className="min-w-0">
+          <li key={`${r.source_id}:${r.comic_slug}`} className="enter min-w-0">
             {onWeb(r.source_id) ? (
-              <Link href={`/komik/${r.source_id}:${r.comic_slug}`} className="block">{card}</Link>
+              <Link href={`/komik/${r.source_id}:${r.comic_slug}`} className="lift block rounded-lg">{card}</Link>
             ) : (
               <div>{card}<Elsewhere /></div>
             )}
@@ -128,7 +122,7 @@ function History({ rows }: { rows: HistoryRow[] }) {
         return (
           <li key={`${r.source_id}:${r.comic_slug}`} className="min-w-0">
             {onWeb(r.source_id) ? (
-              <Link href={`/baca/${r.source_id}:${r.chapter_slug}`} prefetch={false} className={`${box} hover:border-cyan`}>{card}</Link>
+              <Link href={`/baca/${r.source_id}:${r.chapter_slug}`} prefetch={false} className={`lift ${box} hover:border-cyan`}>{card}</Link>
             ) : (
               <div className={box}>{card}</div>
             )}

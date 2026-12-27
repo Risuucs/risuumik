@@ -23,16 +23,21 @@ export function InfoTabs({ children, comments, review }: { children: React.React
   const [tab, setTab] = useState<(typeof tabs)[number] | null>(null);
   return (
     <div>
-      <div className="grid grid-cols-3 gap-2">
-        {tabs.map((t) => (
-          <button key={t} type="button" aria-expanded={tab === t} onClick={() => setTab(tab === t ? null : t)}
-            className={`rounded-lg border px-2 py-2.5 text-xs font-bold ${tab === t ? "border-blue bg-blue" : "border-line bg-card"}`}>
-            {t}
-          </button>
-        ))}
+      <div className="rounded-lg border border-line bg-card p-1">
+        <div className="relative grid grid-cols-3">
+          {/* Penanda meluncur ke tab yang dipilih. */}
+          <span aria-hidden className={`slider absolute inset-y-0 left-0 w-1/3 rounded-md bg-blue ${tab ? "" : "opacity-0"}`}
+            style={{ transform: `translateX(${Math.max(0, tabs.indexOf(tab!)) * 100}%)` }} />
+          {tabs.map((t) => (
+            <button key={t} type="button" aria-expanded={tab === t} onClick={() => setTab(tab === t ? null : t)}
+              className="relative rounded-md px-2 py-2 text-xs font-bold">
+              {t}
+            </button>
+          ))}
+        </div>
       </div>
       {tab && (
-        <div className="panel mt-2 text-sm">
+        <div key={tab} className="pop panel mt-2 text-sm">
           {tab === "Detail Komik" ? children : tab === "Komentar" ? comments : review}
         </div>
       )}

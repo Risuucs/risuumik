@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Baloo_2, Nunito_Sans } from "next/font/google";
+import { NavProgress } from "@/components/shell/NavProgress";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -26,7 +27,7 @@ export const viewport: Viewport = { themeColor: "#0B0F17", colorScheme: "dark" }
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" className={`${head.variable} ${body.variable}`}>
-      <body className="bg-bg font-body text-ink">{children}</body>
+      <body className="bg-bg font-body text-ink"><NavProgress />{children}</body>
     </html>
   );
 }

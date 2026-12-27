@@ -27,15 +27,15 @@ export function PageImage({ src, number, eager, fit }: { src: string; number: nu
   return (
     <div className={`relative w-full ${state === "done" ? "" : "min-h-[60vh]"}`}>
       {state === "loading" && (
-        <p role="status" className="absolute inset-0 grid place-items-center text-sm text-mute">
+        <p role="status" className="shimmer !absolute inset-0 grid place-items-center text-sm text-mute">
           <span className="animate-pulse">Memuat halaman {number}...</span>
         </p>
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img ref={img} key={attempt} src={attempt ? `${src}&retry=${attempt}` : src} alt={`Halaman ${number}`}
-        loading={eager ? "eager" : "lazy"} decoding="async" draggable={false}
+        loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : "auto"} decoding="async" draggable={false}
         onLoad={() => setState("done")} onError={() => setState("error")}
-        className={`mx-auto block ${fit}`} />
+        className={`mx-auto block motion-safe:transition-opacity ${state === "done" ? "opacity-100" : "opacity-0"} ${fit}`} />
     </div>
   );
 }

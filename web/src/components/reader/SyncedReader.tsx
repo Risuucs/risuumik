@@ -82,7 +82,7 @@ export function SyncedReader({ cover, chapterNumber, chapterTitle, ...reader }: 
   return (
     <>
       <Reader {...reader} initialPage={ready ? resume.page : undefined} onProgressChange={ready ? record : undefined} onFinish={finish} />
-      {gained && <p role="status" className="fixed left-1/2 top-20 z-30 -translate-x-1/2 rounded-full bg-blue px-4 py-2 text-sm font-bold">+10 EXP</p>}
+      {gained && <p role="status" className="pop fixed inset-x-0 top-20 z-30 mx-auto w-fit rounded-full bg-blue px-4 py-2 text-sm font-bold">+10 EXP</p>}
     </>
   );
 }

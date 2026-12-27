@@ -23,7 +23,7 @@ export function TopNav() {
         const active = isActive(path, href);
         return (
           <Link key={href} href={href} aria-current={active ? "page" : undefined}
-            className={`rounded-full px-3 py-2 text-sm font-bold ${active ? "bg-lift text-cyan" : "text-mute hover:text-ink"}`}>
+            className={`press rounded-full px-3 py-2 text-sm font-bold ${active ? "bg-lift text-cyan" : "text-mute hover:text-ink"}`}>
             {label}
           </Link>
         );
@@ -43,10 +43,10 @@ export function BottomNav() {
           return (
             <li key={href} className="min-w-0 flex-1">
               <Link href={href} aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 py-2 text-[11px] ${active ? "text-cyan" : "text-mute"}`}>
+                className={`press flex flex-col items-center gap-0.5 py-2 text-[11px] ${active ? "text-cyan" : "text-mute"}`}>
                 <Icon size={20} />
                 {label}
-                <span className={`h-1 w-6 rounded-full ${active ? "bg-blue" : ""}`} />
+                <span className={`slider h-1 w-6 rounded-full bg-blue ${active ? "" : "scale-x-0 opacity-0"}`} />
               </Link>
             </li>
           );

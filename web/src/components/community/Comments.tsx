@@ -26,7 +26,7 @@ export function Comments({ comicKey }: { comicKey: string }) {
   async function send(content: string) {
     const res = await supabase()!.from("chapter_comments").insert({ user_id: user!.id, comic_key: comicKey, content });
     if (res.error) return "Komentar gagal dikirim.";
-    reload();
+    await reload();
     return "";
   }
   async function remove(id: string) {

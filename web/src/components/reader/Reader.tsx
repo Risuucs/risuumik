@@ -161,8 +161,7 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
 
   return (
     <div className="min-h-dvh bg-black">
-      {bars && (
-        <header className="fixed inset-x-0 top-0 z-20 border-b border-line bg-bg/95 pt-[env(safe-area-inset-top)]">
+      <header inert={!bars} className={`fixed inset-x-0 top-0 z-20 border-b border-line bg-bg/95 pt-[env(safe-area-inset-top)] motion-safe:transition-transform motion-safe:duration-200 ${bars ? "" : "-translate-y-full"}`}>
           <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-2">
             <Link href={`/komik/${sourceId}:${comicId}`} aria-label="Kembali ke detail komik" className={icon}><ArrowLeft size={22} /></Link>
             <div className="min-w-0">
@@ -170,8 +169,7 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
               <h1 className="truncate text-xs text-cyan">{label}</h1>
             </div>
           </div>
-        </header>
-      )}
+      </header>
 
       <div onClick={tap} className={`mx-auto ${width} ${paged ? "grid min-h-dvh place-items-center" : ""}`}>
         {paged ? (
@@ -184,7 +182,7 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
           <div ref={strip} className="flex flex-col">
             {images.map((src, i) => (
               <div key={src}>
-                <PageImage src={src} number={i + 1} eager={i < 2} fit="w-full" />
+                <PageImage src={src} number={i + 1} eager={i < 3} fit="w-full" />
               </div>
             ))}
           </div>
@@ -203,11 +201,10 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
         </div>
       )}
 
-      {bars && (
-        <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)]">
+      <footer inert={!bars} className={`fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] motion-safe:transition-transform motion-safe:duration-200 ${bars ? "" : "translate-y-full"}`}>
           <div className="mx-auto max-w-3xl space-y-1 px-2 py-2">
             {settings && (
-              <div className="space-y-2 rounded-xl border border-line bg-card p-3">
+              <div className="pop space-y-2 rounded-xl border border-line bg-card p-3">
                 <div role="group" aria-label="Mode baca" className="flex gap-2">
                   <button type="button" aria-pressed={!paged} className={choice(!paged)} onClick={() => setPref({ mode: "scroll" })}>Gulir vertikal</button>
                   <button type="button" aria-pressed={paged} className={choice(paged)} onClick={() => setPref({ mode: "paged" })}>Per halaman</button>
@@ -233,8 +230,7 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
               <button type="button" className={icon} aria-label="Pengaturan baca" aria-expanded={settings} onClick={() => setSettings(!settings)}><Settings size={20} /></button>
             </div>
           </div>
-        </footer>
-      )}
+      </footer>
     </div>
   );
 }

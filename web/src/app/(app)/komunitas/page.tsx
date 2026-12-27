@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import { SegmentTabs } from "@/components/SegmentTabs";
+import { RatingsSkeleton } from "@/components/Skeletons";
 import { Chat } from "@/components/community/Chat";
 import { MyReview } from "@/components/community/MyReview";
 import { LiveStats } from "@/components/Live";
@@ -15,15 +17,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   return (
     <>
       <h1 className="mb-3 font-head text-2xl font-extrabold">Komunitas</h1>
-      <nav aria-label="Komunitas" className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-card p-1">
-        {tabs.map(([id, label]) => (
-          <Link key={id} href={`/komunitas?tab=${id}`} replace aria-current={tab === id ? "page" : undefined}
-            className={`rounded-lg py-2 text-center text-sm font-bold ${tab === id ? "bg-blue" : "text-mute"}`}>
-            {label}
-          </Link>
-        ))}
-      </nav>
-      {tab === "obrolan" ? <Chat /> : <Ratings />}
+      <SegmentTabs label="Komunitas" active={tab} tabs={tabs.map(([id, label]) => ({ id, label, href: `/komunitas?tab=${id}` }))} />
+      {tab === "obrolan" ? <Chat /> : <Suspense fallback={<RatingsSkeleton />}><Ratings /></Suspense>}
     </>
   );
 }

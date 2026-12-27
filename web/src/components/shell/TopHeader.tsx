@@ -21,7 +21,7 @@ export function TopHeader() {
         <TopNav />
         <nav aria-label="Pintasan" className="ml-auto flex">
           {actions.map(([href, label, Icon]) => (
-            <Link key={href} href={href} aria-label={label} className="grid size-11 place-items-center rounded-full text-mute hover:text-cyan">
+            <Link key={href} href={href} aria-label={label} className="press grid size-11 place-items-center rounded-full text-mute hover:text-cyan">
               <Icon size={22} />
             </Link>
           ))}

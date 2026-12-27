@@ -5,6 +5,7 @@ export default function Loading() {
       <div className="skeleton mx-auto h-7 w-2/3" />
       <div className="skeleton h-16" />
       <div className="skeleton h-12" />
+      {Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton h-16 rounded-xl" />)}
     </div>
   );
 }

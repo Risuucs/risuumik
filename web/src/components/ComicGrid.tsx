@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FadeImage } from "./FadeImage";
 import { Suspense } from "react";
 import { ChapterPills, PillsSkeleton } from "./LatestChapters";
 import { getProvider } from "@/lib/sources/registry";
@@ -14,16 +15,12 @@ const grid = "grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5";
 
 export function ComicGrid({ items }: { items: ComicSummary[] }) {
   return (
-    <ul className={grid}>
-      {items.map((c) => (
-        <li key={comicKey(c.sourceId, c.id)} className="min-w-0">
-          <Link href={`/komik/${comicKey(c.sourceId, c.id)}`} className="group block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan">
+    <ul className={`stagger ${grid}`}>
+      {items.map((c, i) => (
+        <li key={comicKey(c.sourceId, c.id)} className="enter min-w-0">
+          <Link href={`/komik/${comicKey(c.sourceId, c.id)}`} className="lift group block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan">
             <div className="relative aspect-[3/4] overflow-hidden rounded-xl border border-line bg-card group-hover:border-cyan">
-              {c.cover && (
-                // Sudah lewat /api/img; tidak perlu pengolahan gambar tambahan.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.cover} alt="" loading="lazy" className="size-full object-cover" />
-              )}
+              <FadeImage src={c.cover} priority={i < 2} className="size-full" />
               <span className="absolute left-2 top-2 rounded bg-bg/85 px-1.5 py-0.5 text-[10px] font-bold text-cyan">
                 {getProvider(c.sourceId)?.name ?? c.sourceId}
               </span>

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { relativeTime } from "@/lib/time";
@@ -16,7 +17,7 @@ export function MessageList({ items, me, onDelete }: { items: Message[]; me?: st
   return (
     <ul className="space-y-2">
       {items.map((m) => (
-        <li key={m.id} className="flex gap-2.5 rounded-xl bg-lift p-3">
+        <li key={m.id} className="pop flex gap-2.5 rounded-xl bg-lift p-3">
           <UserAvatar name={m.profiles?.username ?? "Pembaca"} url={m.profiles?.avatar_url} size={34} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-xs">
@@ -35,6 +36,9 @@ export function MessageList({ items, me, onDelete }: { items: Message[]; me?: st
 }
 
 export function Composer({ max, placeholder, onSend }: { max: number; placeholder: string; onSend: (text: string) => Promise<string> }) {
+  // Teks yang sedang dikirim langsung tampil.
+  const [pending, setPending] = useState("");
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -44,13 +48,21 @@ export function Composer({ max, placeholder, onSend }: { max: number; placeholde
     if (!text) return;
     button.disabled = true;
     status.textContent = "";
-    const error = await onSend(text);
-    if (error) status.textContent = error;
-    else form.reset();
+    setPending(text);
+    form.reset();
+    const error = await onSend(text).catch(() => "Gagal dikirim. Periksa koneksi.");
+    if (error) {
+      status.textContent = error;
+      // Kembalikan teks agar bisa dikirim ulang, kecuali sudah mengetik yang baru.
+      const input = form.elements.namedItem("text") as HTMLInputElement;
+      input.value ||= text;
+    }
+    setPending("");
     button.disabled = false;
   }
   return (
     <form onSubmit={submit} className="mt-3">
+      {pending && <p className="pop mb-2 whitespace-pre-wrap break-words rounded-xl bg-lift p-3 text-sm opacity-60">{pending} <span className="text-xs text-dim">Mengirim...</span></p>}
       <div className="flex gap-2">
         <input name="text" required maxLength={max} placeholder={placeholder} aria-label={placeholder} autoComplete="off"
           className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-3 text-sm" />

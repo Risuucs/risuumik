@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bookmark } from "lucide-react";
 import { loginHref } from "@/lib/auth";
 import { categories, sourceCover, type Category } from "@/lib/library";
@@ -23,6 +23,7 @@ export function Shelf({ sourceId, comicId, title, cover }: Props) {
   const [entry, setEntry] = useState<Entry>(empty);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
+  const saving = useRef(false);
 
   const table = () => supabase()!.from("user_favorites");
   const match = { user_id: user?.id, source_id: sourceId, comic_slug: comicId };
@@ -74,17 +75,19 @@ export function Shelf({ sourceId, comicId, title, cover }: Props) {
   }, [user, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function update(next: Entry) {
+    // Tombol tetap terang selama menyimpan; ketukan berikutnya diabaikan sampai selesai.
+    if (saving.current) return;
     const before = entry;
     setEntry(next);
     setMessage("");
     if (!user) return save(key, next);
-    setBusy(true);
+    saving.current = true;
     const { error } = next.bookmark ? await upsert(next.status || undefined) : await table().delete().match(match);
+    saving.current = false;
     if (error) {
       setEntry(before);
       setMessage("Gagal menyimpan. Coba lagi.");
     }
-    setBusy(false);
   }
 
   const box = "w-full rounded-lg border bg-card px-3 py-3 text-sm font-bold disabled:opacity-50";
@@ -94,7 +97,7 @@ export function Shelf({ sourceId, comicId, title, cover }: Props) {
         <button type="button" disabled={busy} aria-pressed={entry.bookmark}
           onClick={() => update(entry.bookmark ? empty : { bookmark: true, status: "reading" })}
           className={`${box} flex items-center justify-center gap-2 ${entry.bookmark ? "border-cyan text-cyan" : "border-line"}`}>
-          <Bookmark size={16} className={entry.bookmark ? "fill-cyan" : ""} />
+          <Bookmark key={String(entry.bookmark)} size={16} className={entry.bookmark ? "pop fill-cyan" : ""} />
           {entry.bookmark ? "Tersimpan" : "Bookmark"}
         </button>
         {/* Status disimpan di baris bookmark, jadi memilih status ikut mem-bookmark. */}

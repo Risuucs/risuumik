@@ -27,6 +27,8 @@ export interface ComicSummary {
   type: ComicType | null;
   status: ComicStatus | null;
   description: string;
+  /** Chapter yang terakhir diunggah (bahasa apa pun), bila sumber memberitahunya. */
+  latestChapterId?: string;
 }
 
 export interface ComicStats {
@@ -88,6 +90,8 @@ export interface ComicSourceProvider {
   readonly website?: string;
   list(filter?: ComicFilter): Promise<Paged<ComicSummary>>;
   getGenres(): Promise<Genre[]>;
+  /** Opsional: banyak chapter dalam satu permintaan, dikunci per ID komik. */
+  getChaptersByIds?(chapterIds: string[], language?: ComicLanguage): Promise<Record<string, ChapterItem>>;
   getDetail(comicId: string): Promise<ComicDetail>;
   /** Statistik banyak komik sekaligus; yang tidak ada dilewati. */
   getStats(comicIds: string[]): Promise<Record<string, ComicStats>>;

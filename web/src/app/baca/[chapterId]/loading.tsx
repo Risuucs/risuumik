@@ -1,7 +1,10 @@
+import { Box } from "@/components/Skeletons";
+
 export default function Loading() {
   return (
-    <div role="status" className="grid min-h-dvh place-items-center bg-black text-sm text-mute">
-      <span className="animate-pulse">Memuat chapter...</span>
+    <div role="status" aria-label="Memuat chapter" className="mx-auto min-h-dvh max-w-3xl space-y-2 bg-black p-2">
+      <Box className="h-12" />
+      <Box className="h-[75dvh]" />
     </div>
   );
 }

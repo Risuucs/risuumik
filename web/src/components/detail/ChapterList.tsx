@@ -34,15 +34,15 @@ export function ChapterList({ sourceId, rows }: { sourceId: string; rows: Chapte
             placeholder="Cari chapter..." aria-label="Cari chapter" className="w-full bg-transparent py-2.5 text-sm outline-none placeholder:text-dim" />
         </label>
         <button type="button" onClick={() => { setOldest(!oldest); setShown(STEP); }}
-          className="flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-sm font-bold">
+          className="press flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-sm font-bold">
           <ArrowDownUp size={16} />{oldest ? "Terlama" : "Terbaru"}
         </button>
       </div>
       {!list.length && <p className="panel mt-2 text-center text-sm text-mute">Chapter tidak ditemukan.</p>}
-      <ul className="mt-2 space-y-2">
+      <ul className="stagger mt-2 space-y-2">
         {list.slice(0, shown).map((r) => (
-          <li key={r.id}>
-            <Link href={`/baca/${sourceId}:${r.id}`} prefetch={false} className="flex items-center gap-3 rounded-xl border border-line bg-card p-3 hover:border-cyan">
+          <li key={r.id} className="enter">
+            <Link href={`/baca/${sourceId}:${r.id}`} prefetch={false} className="lift flex items-center gap-3 rounded-xl border border-line bg-card p-3 hover:border-cyan">
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 text-sm font-bold">
                   <span className="truncate">{r.label}{r.title && <span className="font-normal text-mute"> · {r.title}</span>}</span>

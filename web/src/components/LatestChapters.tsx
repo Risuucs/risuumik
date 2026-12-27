@@ -1,5 +1,5 @@
-import { getProvider } from "@/lib/sources/registry";
-import type { ChapterItem, ComicLanguage } from "@/lib/sources/types";
+import { getProvider, providers } from "@/lib/sources/registry";
+import { comicKey, type ChapterItem, type ComicLanguage, type ComicSummary } from "@/lib/sources/types";
 import { relativeTime } from "@/lib/time";
 
 /** Gagal memuat chapter tidak boleh merusak kartu: hasilnya null. */
@@ -37,8 +37,30 @@ export const PillsSkeleton = () => (
   </div>
 );
 
-export async function ChapterLine({ sourceId, comicId, language }: { sourceId: string; comicId: string; language?: ComicLanguage }) {
-  const chapters = await latest(sourceId, comicId, 1, language);
+/** Chapter terbaru banyak komik, satu permintaan per sumber. Kunci: `comicKey`. Gagal = kosong. */
+export async function latestBatch(items: ComicSummary[], language?: ComicLanguage) {
+  const all: Record<string, ChapterItem> = {};
+  await Promise.all(
+    providers.map(async (p) => {
+      const ids = items.filter((c) => c.sourceId === p.id).flatMap((c) => c.latestChapterId ?? []);
+      if (!ids.length || !p.getChaptersByIds) return;
+      try {
+        for (const [id, c] of Object.entries(await p.getChaptersByIds(ids, language))) all[comicKey(p.id, id)] = c;
+      } catch {}
+    }),
+  );
+  return all;
+}
+
+export async function ChapterLine({ sourceId, comicId, language, batch }: {
+  sourceId: string;
+  comicId: string;
+  language?: ComicLanguage;
+  batch: ReturnType<typeof latestBatch>;
+}) {
+  // Hanya komik yang tidak ada di hasil gabungan yang diminta satu per satu.
+  const found = (await batch)[comicKey(sourceId, comicId)];
+  const chapters = found ? [found] : await latest(sourceId, comicId, 1, language);
   const c = chapters?.[0];
   if (!c) return <p className="mt-1 text-xs text-mute">{chapters ? "Belum ada chapter" : "Chapter belum termuat"}</p>;
   return (

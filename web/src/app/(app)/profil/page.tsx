@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Download, Smartphone } from "lucide-react";
 import { Guest } from "@/components/auth/Guest";
 import { SignOut } from "@/components/auth/SignOut";
@@ -21,7 +22,7 @@ export default async function Page() {
       <div className="mx-auto max-w-xl">
         {title}
         <Guest title="Kamu belum masuk" text="Masuk agar bookmark dan riwayat tersinkron antar perangkat." next="/profil" />
-        <Footer />
+        <Suspense><Footer /></Suspense>
       </div>
     );
   }
@@ -64,7 +65,7 @@ export default async function Page() {
       <EditProfile userId={user.id} username={p.username} petName={p.pet_name} />
       <ReaderSettings sources={providers.map((s) => s.name)} />
       <SignOut />
-      <Footer />
+      <Suspense><Footer /></Suspense>
     </div>
   );
 }

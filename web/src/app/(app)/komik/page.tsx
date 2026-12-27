@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ComicList, ListSkeleton } from "@/components/ComicList";
 import { ExploreControls } from "@/components/ExploreControls";
+import { ControlsSkeleton } from "@/components/Skeletons";
 import { Pagination } from "@/components/Pagination";
 import { ErrorState } from "@/components/States";
 import { parseSearch, searchHref, toFilter, type Params, type Search } from "@/lib/search";
@@ -48,13 +49,19 @@ async function genres(source: ComicSourceProvider): Promise<Genre[]> {
   }
 }
 
+async function Controls({ search }: { search: Search }) {
+  const owner = genreSource(search.sources);
+  return <ExploreControls search={search} genres={await genres(owner)} genreLabel={providers.length > 1 ? owner.name : ""} sources={providers.map(({ id, name }) => ({ id, name }))} />;
+}
+
 export default async function Page({ searchParams }: { searchParams: Promise<Params> }) {
   const search = parseSearch(await searchParams);
-  const owner = genreSource(search.sources);
   return (
     <>
       <h1 className="mb-3 font-head text-3xl font-extrabold">Daftar Komik</h1>
-      <ExploreControls search={search} genres={await genres(owner)} genreLabel={providers.length > 1 ? owner.name : ""} sources={providers.map(({ id, name }) => ({ id, name }))} />
+      <Suspense fallback={<ControlsSkeleton />}>
+        <Controls search={search} />
+      </Suspense>
       <Suspense key={searchHref(search)} fallback={<ListSkeleton />}>
         <Results search={search} />
       </Suspense>

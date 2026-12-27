@@ -41,7 +41,7 @@ export function Chat() {
   async function send(content: string) {
     const res = await supabase()!.from("global_messages").insert({ user_id: user!.id, content });
     if (res.error) return limits.find(([code]) => res.error.message.includes(code))?.[1] ?? "Pesan gagal dikirim.";
-    reload();
+    await reload();
     return "";
   }
   async function remove(id: string) {

@@ -1,5 +1,6 @@
 // Hanya server: MangaDex tidak mengizinkan CORS dari situs lain.
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { proxied } from "./images";
 import {
   SourceError,
@@ -17,13 +18,13 @@ import {
   type Genre,
   type Paged,
 } from "./types";
+import { createQueue, QueueTimeout, type Priority } from "./queue";
 
 const API = "https://api.mangadex.org";
 export const USER_AGENT = "RisuuMik-Web/0.1 (+https://github.com/Risuucs/risuumik)";
 const LANGS: ComicLanguage[] = ["id", "en"];
 const RATINGS = ["safe", "suggestive"];
 const PAGE_SIZE = 20;
-const MAX_QUEUE_MS = 8000;
 const MAX_WINDOW = 10000;
 const FEED_SIZE = 500;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -46,6 +47,7 @@ interface Manga {
     originalLanguage?: string;
     tags?: Tag[];
     year?: number | null;
+    latestUploadedChapter?: string | null;
     contentRating?: string;
     availableTranslatedLanguages?: (string | null)[];
   };
@@ -62,34 +64,42 @@ interface Chapter {
 }
 
 // Jeda antarpermintaan per instance server (batas MangaDex sekitar 5 per detik per IP).
-let nextSlot = 0;
-async function throttle() {
-  const now = Date.now();
-  const wait = Math.max(0, nextSlot - now);
-  // Antrean terlalu panjang: lebih baik gagal daripada halaman menggantung.
-  if (wait > MAX_QUEUE_MS) throw new SourceError("Server sedang sibuk. Coba lagi sebentar.", 429);
-  nextSlot = now + wait + 220;
-  if (wait) await new Promise((r) => setTimeout(r, wait));
-}
+const turn = createQueue({ gap: 220 });
+const BUSY = "Server sedang sibuk. Coba lagi sebentar.";
 
-async function get<T>(path: string, params: [string, string][] = [], revalidate = 300): Promise<T> {
-  const url = new URL(path, API);
-  for (const [k, v] of params) url.searchParams.append(k, v);
-  await throttle();
+/** Permintaan ke jaringan: selalu lewat antrean. */
+async function request(href: string, priority: Priority): Promise<unknown> {
+  try {
+    await turn(priority);
+  } catch (e) {
+    throw e instanceof QueueTimeout ? new SourceError(BUSY, 429) : e;
+  }
   let res: Response;
   try {
-    res = await fetch(url, {
-      headers: { "User-Agent": USER_AGENT },
-      signal: AbortSignal.timeout(10_000),
-      next: { revalidate },
-    });
+    res = await fetch(href, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(10_000) });
   } catch {
     throw new SourceError("MangaDex tidak bisa dihubungi.");
   }
   if (res.status === 404) throw new SourceError("Data tidak ditemukan di MangaDex.", 404);
-  if (res.status === 429) throw new SourceError("MangaDex sedang membatasi permintaan. Coba lagi sebentar.", 429);
+  if (res.status === 429) {
+    turn.pause(Math.min(Number(res.headers.get("retry-after")) || 2, 10) * 1000);
+    throw new SourceError("MangaDex sedang membatasi permintaan. Coba lagi sebentar.", 429);
+  }
   if (!res.ok) throw new SourceError(`MangaDex menolak permintaan (kode ${res.status}).`);
-  return (await res.json()) as T;
+  return res.json();
+}
+
+/**
+ * Data yang sudah ada di cache Next langsung dikembalikan tanpa menyentuh antrean;
+ * `request` hanya dipanggil bila cache kosong atau kedaluwarsa. Galat tidak di-cache.
+ */
+async function get<T>(path: string, params: [string, string][] = [], revalidate = 300, priority: Priority = "high"): Promise<T> {
+  const url = new URL(path, API);
+  for (const [k, v] of params) url.searchParams.append(k, v);
+  const href = url.toString();
+  if (!revalidate) return (await request(href, priority)) as T;
+  // Prioritas sengaja tidak masuk kunci cache.
+  return (await unstable_cache(() => request(href, priority), ["mangadex", href], { revalidate })()) as T;
 }
 
 function pick(text: Text | undefined, alts: Text[] = []): string {
@@ -122,6 +132,7 @@ function summary(m: Manga): ComicSummary {
     cover: file ? proxied(`https://uploads.mangadex.org/covers/${m.id}/${file}.256.jpg`) : null,
     type: typeOf(m.attributes.originalLanguage),
     status: (m.attributes.status as ComicStatus | undefined) ?? null,
+    latestChapterId: m.attributes.latestUploadedChapter ?? undefined,
     description: plain(pick(m.attributes.description)),
   };
 }
@@ -217,6 +228,7 @@ export class MangaDexProvider implements ComicSourceProvider {
         ...RATINGS.map((r): [string, string] => ["contentRating[]", r]),
       ],
       900,
+      "low",
     );
     const seen = new Set<string>();
     return json.data
@@ -226,6 +238,35 @@ export class MangaDexProvider implements ComicSourceProvider {
         return !seen.has(key) && !!seen.add(key);
       })
       .slice(0, count);
+  }
+
+  /**
+   * Satu permintaan untuk banyak chapter sekaligus (`ComicSummary.latestChapterId`). Hasil dikunci per ID komik.
+   * Komik yang chapter terbarunya bukan bahasa yang diminta tidak ada di hasil.
+   */
+  async getChaptersByIds(chapterIds: string[], language?: ComicLanguage): Promise<Record<string, ChapterItem>> {
+    const ids = chapterIds.filter((id) => UUID.test(id)).slice(0, 100);
+    if (!ids.length) return {};
+    const languages = language ? [language] : LANGS;
+    const json = await get<{ data: Chapter[] }>(
+      "/chapter",
+      [
+        ["limit", String(ids.length)],
+        ["includeExternalUrl", "0"],
+        ["includeEmptyPages", "0"],
+        ...ids.map((id): [string, string] => ["ids[]", id]),
+        ...languages.map((l): [string, string] => ["translatedLanguage[]", l]),
+        ...RATINGS.map((r): [string, string] => ["contentRating[]", r]),
+      ],
+      900,
+      "low",
+    );
+    return Object.fromEntries(
+      json.data.flatMap((c) => {
+        const manga = c.relationships.find((r) => r.type === "manga")?.id;
+        return manga ? [[manga, chapter(c)] as const] : [];
+      }),
+    );
   }
 
   async getGenres(): Promise<Genre[]> {

@@ -8,6 +8,7 @@ import { ContinueButton } from "@/components/detail/ContinueButton";
 import { Shelf } from "@/components/detail/Shelf";
 import { TopBar } from "@/components/detail/TopBar";
 import { ErrorState } from "@/components/States";
+import { FadeImage } from "@/components/FadeImage";
 import { chapterLabel } from "@/lib/chapters";
 import { getProvider } from "@/lib/sources/registry";
 import {
@@ -18,6 +19,7 @@ import {
   type ComicDetail,
   type ComicLanguage,
   type ComicSourceProvider,
+  type ComicStats,
 } from "@/lib/sources/types";
 import { relativeTime } from "@/lib/time";
 
@@ -48,6 +50,11 @@ export default async function Page({ params, searchParams }: Props) {
   const lang = (await searchParams).lang;
   const language: ComicLanguage | undefined = lang === "id" || lang === "en" ? lang : undefined;
 
+  // Semua dimulai bersamaan; detail ditunggu untuk hero, sisanya mengalir lewat Suspense.
+  const statsPromise: Promise<ComicStats | undefined> = provider.getStats([comicId]).then((s) => s[comicId], () => undefined);
+  // null = gagal dimuat.
+  const chapters: Promise<ChapterItem[] | null> = provider.getChapters(comicId, language).catch(() => null);
+
   let comic: ComicDetail;
   try {
     comic = await detail(provider, comicId);
@@ -56,9 +63,6 @@ export default async function Page({ params, searchParams }: Props) {
     return <ErrorState message={e instanceof SourceError ? e.message : "Komik gagal dimuat."} />;
   }
 
-  const stats = (await provider.getStats([comicId]).catch(() => null))?.[comicId];
-  // Sengaja tidak ditunggu: hero tampil dulu. null = gagal dimuat.
-  const chapters: Promise<ChapterItem[] | null> = provider.getChapters(comicId, language).catch(() => null);
   const key = comicKey(provider.id, comicId);
   const meta = [comic.type && types[comic.type], comic.status && statuses[comic.status]].filter(Boolean).join(" / ");
   const languages = comic.languages.filter((l): l is ComicLanguage => l === "id" || l === "en");
@@ -69,18 +73,19 @@ export default async function Page({ params, searchParams }: Props) {
 
       <header className="text-center">
         <div className="mx-auto aspect-[3/4] w-40 overflow-hidden rounded-xl border border-line bg-card shadow-xl shadow-black/50">
-          {comic.cover && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={comic.cover} alt={`Sampul ${comic.title}`} className="size-full object-cover" />
-          )}
+          <FadeImage src={comic.cover} alt={`Sampul ${comic.title}`} priority className="size-full" />
         </div>
         <h1 className="mt-3 break-words font-head text-2xl font-extrabold">{comic.title}</h1>
         {meta && <p className="text-sm font-bold text-cyan">{meta}</p>}
       </header>
 
       <dl className="grid grid-cols-4 gap-2 text-center">
-        <Stat label="Rating">{stats?.rating != null ? stats.rating.toFixed(1) : "—"}</Stat>
-        <Stat label="Pengikut">{stats?.follows != null ? compact.format(stats.follows) : "—"}</Stat>
+        <Stat label="Rating">
+          <Suspense fallback="…"><Rating stats={statsPromise} /></Suspense>
+        </Stat>
+        <Stat label="Pengikut">
+          <Suspense fallback="…"><Follows stats={statsPromise} /></Suspense>
+        </Stat>
         <Stat label="Bahasa">{languages.length ? languages.map((l) => l.toUpperCase()).join(" · ") : "—"}</Stat>
         <Stat label="Chapter">
           <Suspense fallback="…">
@@ -101,11 +106,9 @@ export default async function Page({ params, searchParams }: Props) {
         comments={<Comments comicKey={key} />}
         review={
           <div className="space-y-2">
-            {stats?.rating != null ? (
-              <p>Rating {provider.name}: <b className="text-cyan">{stats.rating.toFixed(1)}</b> / 10</p>
-            ) : (
-              <p>Rating {provider.name} tidak tersedia.</p>
-            )}
+            <Suspense fallback={<div className="skeleton h-5 w-40" />}>
+              <SourceRating stats={statsPromise} name={provider.name} />
+            </Suspense>
             <p className="text-mute">Ulasan per komik belum ada. Ulasan untuk RisuuMik ada di Komunitas.</p>
             <Link href="/komunitas" className="font-bold text-cyan">Buka Statistik &amp; Ulasan</Link>
           </div>
@@ -166,6 +169,26 @@ function Info({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
+type Stats = { stats: Promise<ComicStats | undefined> };
+
+async function Rating({ stats }: Stats) {
+  return <>{(await stats)?.rating?.toFixed(1) ?? "—"}</>;
+}
+
+async function Follows({ stats }: Stats) {
+  const follows = (await stats)?.follows;
+  return <>{follows != null ? compact.format(follows) : "—"}</>;
+}
+
+async function SourceRating({ stats, name }: Stats & { name: string }) {
+  const rating = (await stats)?.rating;
+  return rating != null ? (
+    <p>Rating {name}: <b className="text-cyan">{rating.toFixed(1)}</b> / 10</p>
+  ) : (
+    <p>Rating {name} tidak tersedia.</p>
+  );
+}
+
 type Chapters = { chapters: Promise<ChapterItem[] | null> };
 
 async function Count({ chapters }: Chapters) {
@@ -185,7 +208,7 @@ async function Languages({ chapters, comicKey, available, selected }: Chapters &
     <nav aria-label="Bahasa chapter" className="flex gap-1">
       {(["id", "en"] as const).filter((l) => available.includes(l)).map((l) => (
         <Link key={l} href={`/komik/${comicKey}?lang=${l}`} replace scroll={false} aria-current={active === l ? "true" : undefined}
-          className={`rounded-full px-3 py-1.5 text-xs font-bold ${active === l ? "bg-blue" : "bg-lift text-mute"}`}>
+          className={`press rounded-full px-3 py-1.5 text-xs font-bold ${active === l ? "bg-blue" : "bg-lift text-mute"}`}>
           {l.toUpperCase()}
         </Link>
       ))}

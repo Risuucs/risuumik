@@ -46,7 +46,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Par
       <nav aria-label="Kategori" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
         {chips.map(([id, label]) => (
           <Link key={id} href={homeHref(id)} aria-current={id === active ? "true" : undefined}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold ${id === active ? "bg-blue text-white" : "bg-lift text-mute"}`}>
+            className={`press shrink-0 rounded-full px-4 py-2 text-sm font-bold ${id === active ? "bg-blue text-white" : "bg-lift text-mute"}`}>
             {label}
           </Link>
         ))}
