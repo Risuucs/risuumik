@@ -13,7 +13,9 @@ const messages: Record<string, string> = {
   over_request_rate_limit: "Terlalu sering mencoba. Tunggu sebentar.",
 };
 
-export function AuthForm({ next, register, failed }: { next: string; register: boolean; failed: boolean }) {
+type Props = { next: string; register: boolean; failed: boolean; reset: boolean };
+
+export function AuthForm({ next, register, failed, reset }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(
@@ -53,6 +55,11 @@ export function AuthForm({ next, register, failed }: { next: string; register: b
   return (
     <section className="panel mx-auto mt-4 max-w-sm">
       <h1 className="mb-4 font-head text-2xl font-extrabold">{register ? "Daftar" : "Masuk"}</h1>
+      {reset && (
+        <p role="status" className="pop mb-3 rounded-lg border border-cyan/40 bg-lift p-3 text-sm">
+          Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.
+        </p>
+      )}
       <form onSubmit={submit} className="space-y-3">
         {register && (
           <label className="block text-sm text-mute">
@@ -69,6 +76,13 @@ export function AuthForm({ next, register, failed }: { next: string; register: b
           <input name="password" type="password" required minLength={register ? 6 : undefined}
             autoComplete={register ? "new-password" : "current-password"} className={field} />
         </label>
+        {!register && (
+          <p className="!mt-0 text-right">
+            <Link href={`/lupa-sandi?next=${encodeURIComponent(next)}`} className="inline-block py-2 text-sm font-bold text-cyan">
+              Lupa kata sandi?
+            </Link>
+          </p>
+        )}
         <button className="btn w-full" disabled={busy}>{busy ? "Memproses..." : register ? "Daftar" : "Masuk"}</button>
       </form>
       <p role="status" className="mt-3 text-sm text-mute">{message}</p>
