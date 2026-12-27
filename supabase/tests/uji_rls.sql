@@ -1,4 +1,4 @@
--- Jalankan seluruh file di SQL Editor setelah 0001-0007.
+-- Jalankan seluruh file di SQL Editor setelah semua migrasi (sampai 0013).
 -- Lulus = selesai tanpa error. Semua data uji dibatalkan oleh ROLLBACK.
 begin;
 do $$
@@ -13,16 +13,37 @@ begin
   assert (select count(*) from public.profiles where id in (a, b)) = 2, 'trigger profil gagal';
 
   -- sebagai user A
+  -- Paksa trigger level dikompilasi ulang. Tanpa ini, plpgsql memakai cache dari
+  -- pendaftaran di atas (dijalankan pemilik) sehingga galat izin tidak muncul,
+  -- padahal setiap permintaan asli memulai transaksi baru.
+  alter function private.set_level() set search_path = '';
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   set local role authenticated;
 
   update public.profiles set username = 'A' where id = a;
   get diagnostics n = row_count; assert n = 1, 'A tidak bisa ubah nama sendiri';
-  update public.profiles set username = 'X' where id = b;
-  get diagnostics n = row_count; assert n = 0, 'A bisa ubah profil B';
+  update public.profiles set pet_name = 'Momo' where id = a;
+  get diagnostics n = row_count; assert n = 1, 'A tidak bisa ubah nama pet sendiri';
+  update public.profiles set avatar_url = 'https://contoh.test/a.jpg' where id = a;
+  get diagnostics n = row_count; assert n = 1, 'A tidak bisa ubah avatar sendiri';
+  assert exists (select 1 from public.profiles where id = a and username = 'A'
+                 and pet_name = 'Momo' and avatar_url = 'https://contoh.test/a.jpg'),
+    'perubahan profil A tidak tersimpan';
+
+  -- profil orang lain: tidak satu baris pun berubah
+  foreach q in array array[
+    format('update public.profiles set username = ''X'' where id = %L', b),
+    format('update public.profiles set pet_name = ''X'' where id = %L', b),
+    format('update public.profiles set avatar_url = ''https://contoh.test/x.jpg'' where id = %L', b)
+  ] loop
+    execute q;
+    get diagnostics n = row_count; assert n = 0, 'A bisa ubah profil B: ' || q;
+  end loop;
 
   foreach q in array array[
     format('update public.profiles set exp = 9999 where id = %L', a),
+    format('update public.profiles set level = 1000 where id = %L', a),
+    format('update public.profiles set is_developer = true where id = %L', a),
     format('insert into public.user_favorites (user_id, source_id, comic_slug, comic_title) values (%L, ''s'', ''k'', ''J'')', b),
     format('insert into public.global_messages (user_id, content) values (%L, ''palsu'')', b),
     format('insert into storage.objects (bucket_id, name) values (''avatars'', %L)', b || '/x.png'),
