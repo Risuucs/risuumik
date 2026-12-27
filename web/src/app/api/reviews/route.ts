@@ -19,6 +19,6 @@ export async function POST(req: Request) {
   const { error } = await admin().from("app_reviews")
     .insert({ reviewer_name: name, rating, comment: comment || null });
   if (error) return fail("Ulasan gagal disimpan. Coba lagi.", 500);
-  revalidatePath("/");
+  revalidatePath("/tentang");
   return Response.json({ ok: true }, { status: 201 });
 }

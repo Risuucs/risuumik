@@ -6,8 +6,8 @@ const head = Baloo_2({ subsets: ["latin"], variable: "--head" });
 const body = Nunito_Sans({ subsets: ["latin"], variable: "--body" });
 
 export const metadata: Metadata = {
-  title: "RisuuMik: baca manga, manhwa, dan komik di Android",
-  description: "Aplikasi baca komik dengan banyak sumber, mode offline, dan pet yang naik level.",
+  title: "RisuuMik: baca manga, manhwa, dan komik",
+  description: "Baca komik langsung dari browser, tanpa iklan.",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

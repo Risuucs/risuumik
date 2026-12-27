@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Download } from "lucide-react";
 import { LiveStats, ReviewForm } from "@/components/Live";
 import { Reviews } from "@/components/Reviews";
@@ -6,6 +7,7 @@ import { Features, Preview } from "@/components/Tabs";
 import { db, type Review, type Stats } from "@/lib/public";
 
 export const revalidate = 60;
+export const metadata = { title: "Aplikasi Android RisuuMik" };
 
 async function load() {
   if (!db) return { release: null, stats: null, reviews: [] as Review[] };
@@ -19,7 +21,7 @@ async function load() {
 
 const logo = "/images/risuumik-logo.jpg";
 
-export default async function Home() {
+export default async function About() {
   const { release, stats, reviews } = await load();
   const nav = [["stats", "Statistik"], ["preview", "Preview"], ["extensions", "Sumber"], ["features", "Fitur"]];
 
@@ -31,6 +33,7 @@ export default async function Home() {
           <b className="font-head text-xl">RisuuMik</b>
           {release && <span className="rounded bg-blue px-2 text-sm">{release.version}</span>}
           <div className="ml-auto hidden gap-5 text-mute md:flex">
+            <Link href="/">Baca komik</Link>
             {nav.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
           </div>
           <a href="#download" className="btn ml-auto !py-2 md:ml-0">Download APK</a>
@@ -79,11 +82,11 @@ export default async function Home() {
         <section id="extensions" className="wrap">
           <h2 className="h2">Sumber bawaan</h2>
           <div className="flex flex-wrap gap-2">
-            {["WestManga", "Kiryuu", "Shinigami", "MangaDex", "Komikindo", "LINE Webtoon", "Mode novel: segera hadir"].map((s) => (
+            {["MangaDex"].map((s) => (
               <span key={s} className="rounded-full border border-cyan/30 px-4 py-2">{s}</span>
             ))}
           </div>
-          <p className="mt-4 text-mute">Direncanakan hadir bersama aplikasi. Katalog ekstensi menyusul.</p>
+          <p className="mt-4 text-mute">Sumber lain yang resmi atau milik sendiri bisa ditambahkan lewat impor konfigurasi.</p>
         </section>
 
         <section id="features" className="wrap"><h2 className="h2">Fitur</h2><Features /></section>

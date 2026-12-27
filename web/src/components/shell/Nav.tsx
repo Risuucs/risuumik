@@ -1,0 +1,57 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { BookOpen, Bookmark, LayoutGrid, MessageSquare, User } from "lucide-react";
+
+const tabs = [
+  ["/", "Home", LayoutGrid],
+  ["/komik", "Komik", BookOpen],
+  ["/pustaka", "Pustaka", Bookmark],
+  ["/komunitas", "Komunitas", MessageSquare],
+  ["/profil", "Profil", User],
+] as const;
+
+const isActive = (path: string, href: string) =>
+  href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
+
+/** Menu di header, hanya layar lebar. */
+export function TopNav() {
+  const path = usePathname();
+  return (
+    <nav aria-label="Utama" className="ml-6 hidden gap-1 md:flex">
+      {tabs.map(([href, label]) => {
+        const active = isActive(path, href);
+        return (
+          <Link key={href} href={href} aria-current={active ? "page" : undefined}
+            className={`rounded-full px-3 py-2 text-sm font-bold ${active ? "bg-lift text-cyan" : "text-mute hover:text-ink"}`}>
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Pill melayang di bawah, hanya layar HP. */
+export function BottomNav() {
+  const path = usePathname();
+  return (
+    <nav aria-label="Utama" className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 rounded-full border border-line bg-card/90 px-2 backdrop-blur-md md:hidden">
+      <ul className="flex">
+        {tabs.map(([href, label, Icon]) => {
+          const active = isActive(path, href);
+          return (
+            <li key={href} className="min-w-0 flex-1">
+              <Link href={href} aria-current={active ? "page" : undefined}
+                className={`flex flex-col items-center gap-0.5 py-2 text-[11px] ${active ? "text-cyan" : "text-mute"}`}>
+                <Icon size={20} />
+                {label}
+                <span className={`h-1 w-6 rounded-full ${active ? "bg-blue" : ""}`} />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
