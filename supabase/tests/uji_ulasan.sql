@@ -1,4 +1,4 @@
--- Jalankan setelah 0010. Lulus = selesai tanpa error. Data uji dibatalkan.
+-- Jalankan setelah 0014. Lulus = selesai tanpa error. Data uji dibatalkan.
 begin;
 do $$
 declare
@@ -35,6 +35,17 @@ begin
 
   reset role;
   assert (select count(*) from public.app_reviews where user_id = a) = 1, 'duplikat';
+
+  -- ulasan akun membawa level dan gelar; ulasan tamu null
+  update public.profiles set exp = 900, is_developer = true where id = a;
+  insert into public.app_reviews (reviewer_name, rating, source) values ('Tamu uji', 3, 'web');
+  assert exists (select 1 from public.list_reviews() l
+                 where l.username = 'Pembaca' and l.level = 10 and l.is_developer), 'level/gelar akun';
+  assert exists (select 1 from public.list_reviews() l
+                 where l.name = 'Tamu uji' and not l.verified
+                   and l.level is null and l.is_developer is null), 'tamu dapat gelar';
+  assert not exists (select 1 from public.list_reviews() l
+                     where to_jsonb(l) ?| array['user_id', 'email']), 'user_id/email terbuka';
 
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   set local role anon;

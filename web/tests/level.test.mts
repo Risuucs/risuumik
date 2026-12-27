@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accountAge, joinedDate, levelFor, levelProgress, titleFor } from "../src/lib/level.ts";
+import { accountAge, badgeFor, joinedDate, levelFor, levelProgress, titleFor } from "../src/lib/level.ts";
 
 test("level dan gelar di batas tepi", () => {
   const cases: [number, number, string][] = [
@@ -39,4 +39,33 @@ test("umur akun memakai kalender WIB", () => {
   assert.equal(age("2025-09-27T10:00:00+07:00", "2026-12-27T10:00:00+07:00"), "1 thn 3 bln");
   assert.equal(age("2025-12-27T10:00:00+07:00", "2026-12-27T10:00:00+07:00"), "1 thn");
   assert.equal(joinedDate("2026-12-26T20:00:00Z"), "27 Des 2026");
+});
+
+const hex = /#[0-9A-F]{6}/g;
+const luminance = (color: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(color.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+test("sebelas badge lengkap, unik, dan kontras dengan teks putih", () => {
+  const badges = [1, 10, 50, 150, 250, 400, 550, 700, 850, 1000].map((level) => badgeFor(level));
+  badges.push(badgeFor(1, true));
+  assert.deepEqual(badges.map((b) => b.title),
+    ["Rakyat", "Knight", "Baron", "Viscount", "Count", "Marquess", "Duke", "Prince", "King", "Emperor", "Developer"]);
+  assert.equal(new Set(badges.map((b) => b.icon)).size, 11);
+  for (const b of badges) {
+    assert.match(b.border, /^#[0-9A-F]{6}$/);
+    const colors = b.background.match(hex);
+    assert.ok(colors, b.title);
+    for (const c of colors) assert.ok(1.05 / (luminance(c) + 0.05) >= 4.5, `${b.title} ${c}`);
+    assert.equal(b.glow, b.title === "King" || b.title === "Emperor", b.title);
+  }
+});
+
+test("badge aman saat data kosong", () => {
+  for (const level of [null, undefined, NaN, 0, -3]) assert.equal(badgeFor(level, null).title, "Rakyat", `${level}`);
+  assert.equal(badgeFor(null, true).title, "Developer");
 });

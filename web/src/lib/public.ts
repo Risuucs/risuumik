@@ -9,4 +9,6 @@ export type Stats = { total_downloads: number; average_rating: number | null; re
 export type Review = {
   id: string; name: string; username: string | null; avatar_url: string | null;
   rating: number; comment: string | null; verified: boolean; created_at: string;
+  /** `null` untuk ulasan tamu; belum ada sebelum migrasi 0014 dijalankan. */
+  level?: number | null; is_developer?: boolean | null;
 };

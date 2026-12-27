@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { BadgeCheck, ChevronDown, Smartphone, Star } from "lucide-react";
+import { TitleBadge } from "@/components/TitleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { db, type Review } from "@/lib/public";
 
@@ -12,7 +13,10 @@ function Card({ review: r }: { review: Review }) {
       <div className="flex items-center gap-3">
         <UserAvatar name={r.name} url={r.avatar_url} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-bold">{r.name}</p>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="min-w-0 max-w-full truncate font-bold">{r.name}</p>
+            {r.verified && r.level != null && <TitleBadge size="sm" level={r.level} developer={r.is_developer} />}
+          </div>
           {r.verified && r.username && <p className="truncate text-sm text-mute">@{r.username}</p>}
         </div>
         {r.verified && <span className="rounded-full border border-cyan/40 px-2 py-0.5 text-xs text-cyan">Pengguna</span>}

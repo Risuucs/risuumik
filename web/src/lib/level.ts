@@ -28,6 +28,34 @@ export function titleFor(level: number, isDeveloper = false): string {
   return TITLES.find(([min]) => level >= min)?.[1] ?? "Rakyat";
 }
 
+export type Title = (typeof TITLES)[number][1] | "Developer";
+export type BadgeIcon =
+  | "code" | "person" | "shield" | "flag" | "fleur" | "gem" | "swords" | "castle" | "sparkles" | "crown" | "imperial";
+export type Badge = { title: Title; icon: BadgeIcon; background: string; border: string; glow: boolean };
+
+const badge = (icon: BadgeIcon, background: string, border: string, glow = false) => ({ icon, background, border, glow });
+
+/** Ikon dan warna tiap gelar. Ditulis utuh (bukan class Tailwind) agar tidak hilang saat build. */
+const BADGES: Record<Title, Omit<Badge, "title">> = {
+  Developer: badge("code", "#2563EB", "#38BDF8"),
+  Rakyat: badge("person", "#334155", "#64748B"),
+  Knight: badge("shield", "#475569", "#CBD5E1"),
+  Baron: badge("flag", "#78350F", "#D97706"),
+  Viscount: badge("fleur", "#065F46", "#34D399"),
+  Count: badge("gem", "#115E59", "#2DD4BF"),
+  Marquess: badge("swords", "#581C87", "#C084FC"),
+  Duke: badge("castle", "#881337", "#FB7185"),
+  Prince: badge("sparkles", "#9A3412", "#FB923C"),
+  King: badge("crown", "#A16207", "#FACC15", true),
+  Emperor: badge("imperial", "linear-gradient(135deg, #450A0A, #7F1D1D)", "#FDE047", true),
+};
+
+/** Data kosong atau level tidak sah jatuh ke `Rakyat`. */
+export function badgeFor(level: number | null | undefined, isDeveloper?: boolean | null): Badge {
+  const title = titleFor(level ?? 1, !!isDeveloper) as Title;
+  return { title, ...BADGES[title] };
+}
+
 const WIB = 7 * 3_600_000;
 const DAY = 86_400_000;
 
