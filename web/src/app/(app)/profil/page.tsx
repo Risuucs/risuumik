@@ -45,7 +45,7 @@ export default async function Page() {
   }
   const p = profile.data as { username: string; tag_code: string; avatar_url: string | null; exp: number; is_developer: boolean; created_at: string; pet_name: string };
   const s = stats.data as { chapters: number; comics: number; minutes: number } | null;
-  const numbers = [["Chapter", s?.chapters ?? "—"], ["Komik", s?.comics ?? "—"], ["Menit", s?.minutes ?? "—"]];
+  const numbers = [["Chapter dibaca", s?.chapters ?? "—"], ["Komik dibaca", s?.comics ?? "—"], ["Menit membaca", s?.minutes ?? "—"]];
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
@@ -74,8 +74,8 @@ export default async function Page() {
       </section>
       <dl className="grid grid-cols-3 gap-2 text-center">
         {numbers.map(([label, value]) => (
-          <div key={label} className="flex min-w-0 flex-col-reverse rounded-xl border border-line bg-card p-2.5">
-            <dt className="text-[11px] text-mute">{label}</dt>
+          <div key={label} className="flex min-w-0 flex-col-reverse justify-end rounded-xl border border-line bg-card px-1 py-2.5">
+            <dt className="text-[11px] leading-tight text-mute">{label}</dt>
             <dd className="truncate font-bold text-cyan">{value}</dd>
           </div>
         ))}
