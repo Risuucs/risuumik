@@ -31,11 +31,12 @@ Tiap file migrasi dijalankan sekali.
 GRANT untuk `service_role` ditulis eksplisit karena opsi auto-expose dimatikan.
 
 ## Aturan EXP
-10 EXP per chapter untuk user dan pet, sekali per chapter per sumber, jeda 60 detik, maksimal 50 chapter per hari WIB.
-Level = EXP / 500 (dibulatkan ke bawah) + 1. `streak_days` naik bila hari sebelumnya juga membaca, selain itu kembali ke 1.
-Disetujui 24 Des 2026; ubah konstanta di `0004_exp.sql`.
+Sejak `0012_exp_gelar.sql`: 100 EXP per level, maksimal level 1000 (`level` dihitung trigger).
+- Selesai bab: 20 EXP (pet ikut), sekali per bab per sumber, jeda 60 detik, maksimal 50 per hari WIB.
+- Komentar: 5 EXP, jeda 30 detik, maksimal 10 berhadiah per hari WIB. Obrolan global tidak memberi EXP.
+- Ulasan web lewat `submit_web_review`: 1.000 EXP sekali per akun.
 
-Aplikasi memanggil: `supabase.rpc('award_chapter_exp', params: {'p_source_id':..., 'p_comic_slug':..., 'p_chapter_slug':...})`.
+Gelar `Developer` dari `profiles.is_developer` (hanya diubah lewat SQL Editor). Pet tetap naik tiap 500 EXP; `streak_days` tetap dihitung.
 
 ## Batasan yang diterima
 - Server tidak bisa membuktikan chapter benar-benar dibaca. User nakal bisa mengirim slug palsu, maksimal 500 EXP per hari.

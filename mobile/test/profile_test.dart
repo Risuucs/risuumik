@@ -40,7 +40,7 @@ void main() {
             of: find.byType(ProfileHeader), matching: find.text('Lvl. 1')),
         findsOneWidget);
     expect(find.text('1 hari'), findsOneWidget);
-    expect(find.text('EXP 0 / 500'), findsOneWidget);
+    expect(find.text('EXP 0 / 100'), findsOneWidget);
     expect(find.text('Kelola Profil'), findsOneWidget);
 
     expect(find.text('Bergabung'), findsOneWidget);
@@ -64,7 +64,7 @@ void main() {
     expect(find.textContaining('Suka'), findsNothing);
   });
 
-  testWidgets('EXP di dalam level: 1463 tampil 463 / 500', (tester) async {
+  testWidgets('EXP di dalam level: 1463 tampil 63 / 100', (tester) async {
     final p = Profile.fromMap({
       'username': 'risuu',
       'tag_code': '#4177353',
@@ -79,7 +79,7 @@ void main() {
     });
     await _bukaProfil(tester, FakeAuthRepository(userId: 'u1'),
         FakeProfileRepository({'u1': p}));
-    expect(find.text('EXP 463 / 500'), findsOneWidget);
+    expect(find.text('EXP 63 / 100'), findsOneWidget);
   });
 
   testWidgets('foto gagal dimuat jatuh ke huruf awal tanpa exception',

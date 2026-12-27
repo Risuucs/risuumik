@@ -1,5 +1,8 @@
-/// EXP per level; sama dengan `c_per_level` di `0004_exp.sql`.
-const kExpPerLevel = 500;
+/// EXP per level akun; sama dengan `private.level_for_exp` di `0012_exp_gelar.sql`.
+const kExpPerLevel = 100;
+
+/// EXP per level pet; sama dengan `c_pet_per_level` di `0012_exp_gelar.sql`.
+const kPetExpPerLevel = 500;
 
 class Profile {
   const Profile({
@@ -41,11 +44,11 @@ class Profile {
   final int petExp;
   final DateTime createdAt;
 
-  /// EXP akun di dalam level berjalan (0 sampai 499).
+  /// EXP akun di dalam level berjalan (0 sampai 99).
   int get expInLevel => exp % kExpPerLevel;
 
   /// EXP pet di dalam level berjalan (0 sampai 499).
-  int get petExpInLevel => petExp % kExpPerLevel;
+  int get petExpInLevel => petExp % kPetExpPerLevel;
 
   /// Huruf awal username (kapital) untuk avatar.
   String get initial {

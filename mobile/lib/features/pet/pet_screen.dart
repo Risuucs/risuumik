@@ -98,13 +98,13 @@ class _PetView extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(color: AppColors.accent)),
           const SizedBox(height: 24),
-          Text('EXP ${profile.petExpInLevel} / $kExpPerLevel',
+          Text('EXP ${profile.petExpInLevel} / $kPetExpPerLevel',
               style: const TextStyle(color: AppColors.textMuted)),
           const SizedBox(height: 6),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              value: profile.petExpInLevel / kExpPerLevel,
+              value: profile.petExpInLevel / kPetExpPerLevel,
               minHeight: 8,
               backgroundColor: AppColors.cardRaised,
               color: AppColors.primary,

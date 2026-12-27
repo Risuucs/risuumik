@@ -65,7 +65,7 @@ export default async function About() {
 
         <section className="wrap">
           <h2 className="h2">Temui Risuu, teman bacamu</h2>
-          <p className="max-w-prose text-mute">Selesaikan chapter untuk mendapat 10 EXP, sampai 50 chapter per hari. Tiap 500 EXP, kamu dan pet naik level.</p>
+          <p className="max-w-prose text-mute">Selesaikan chapter untuk mendapat 20 EXP, sampai 50 chapter per hari. Kamu naik level tiap 100 EXP, pet tiap 500 EXP.</p>
         </section>
 
         <section id="stats" className="wrap">

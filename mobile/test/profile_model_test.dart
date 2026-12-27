@@ -28,10 +28,15 @@ void main() {
   });
 
   test('expInLevel dan petExpInLevel', () {
-    for (final (exp, sisa) in [(0, 0), (499, 499), (500, 0), (1463, 463)]) {
+    for (final (exp, sisa, sisaPet) in [
+      (0, 0, 0),
+      (99, 99, 99),
+      (500, 0, 0),
+      (1463, 63, 463),
+    ]) {
       final p = Profile.fromMap(_map(exp: exp, petExp: exp));
       expect(p.expInLevel, sisa, reason: 'exp $exp');
-      expect(p.petExpInLevel, sisa, reason: 'petExp $exp');
+      expect(p.petExpInLevel, sisaPet, reason: 'petExp $exp');
     }
   });
 

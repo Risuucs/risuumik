@@ -304,7 +304,7 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
           );
       if (!awarded) return;
       container.invalidate(profileProvider(userId));
-      messenger.showSnackBar(const SnackBar(content: Text('+10 EXP')));
+      messenger.showSnackBar(const SnackBar(content: Text('+20 EXP')));
     } on Object {
       // EXP tidak boleh mengganggu membaca.
       _awarded = false;

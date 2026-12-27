@@ -41,7 +41,7 @@ begin
   insert into public.user_favorites (user_id, source_id, comic_slug, comic_title) values (a, 's', 'k', 'J');
 
   r := public.award_chapter_exp('s', 'k', 'c1');
-  assert (r ->> 'awarded')::boolean and (r ->> 'exp')::int = 10, 'EXP pertama gagal';
+  assert (r ->> 'awarded')::boolean and (r ->> 'exp')::int = 20, 'EXP pertama gagal';
   assert public.award_chapter_exp('s', 'k', 'c1') ->> 'reason' = 'duplicate', 'dedup gagal';
   assert public.award_chapter_exp('s', 'k', 'c2') ->> 'reason' = 'cooldown', 'jeda gagal';
 

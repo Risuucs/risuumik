@@ -1,0 +1,57 @@
+/** Satu sumber aturan level, gelar, dan umur akun. Sama dengan `0012_exp_gelar.sql`. */
+
+export const EXP_PER_LEVEL = 100;
+export const MAX_LEVEL = 1000;
+export const EXP_CHAPTER = 20;
+export const EXP_COMMENT = 5;
+export const EXP_WEB_REVIEW = 1000;
+
+export const levelFor = (exp: number) => Math.min(MAX_LEVEL, Math.floor(Math.max(exp, 0) / EXP_PER_LEVEL) + 1);
+
+export function levelProgress(exp: number) {
+  const total = Math.max(exp, 0);
+  const level = levelFor(total);
+  const max = level === MAX_LEVEL;
+  const current = max ? EXP_PER_LEVEL : total % EXP_PER_LEVEL;
+  return { level, total, max, current, remaining: EXP_PER_LEVEL - current, ratio: current / EXP_PER_LEVEL };
+}
+
+/** Level terendah tiap gelar, dari yang tertinggi. */
+const TITLES = [
+  [1000, "Emperor"], [850, "King"], [700, "Prince"], [550, "Duke"], [400, "Marquess"],
+  [250, "Count"], [150, "Viscount"], [50, "Baron"], [10, "Knight"], [1, "Rakyat"],
+] as const;
+
+/** `Developer` berasal dari flag database dan mengalahkan gelar level. */
+export function titleFor(level: number, isDeveloper = false): string {
+  if (isDeveloper) return "Developer";
+  return TITLES.find(([min]) => level >= min)?.[1] ?? "Rakyat";
+}
+
+const WIB = 7 * 3_600_000;
+const DAY = 86_400_000;
+
+/** Tanggal kalender WIB sebagai [tahun, bulan 0-11, tanggal]. */
+function wibDate(at: Date) {
+  const d = new Date(at.getTime() + WIB);
+  return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()] as const;
+}
+
+export function joinedDate(createdAt: string | Date): string {
+  return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" })
+    .format(new Date(createdAt));
+}
+
+export function accountAge(createdAt: string | Date, now: Date = new Date()): string {
+  const [y1, m1, d1] = wibDate(new Date(createdAt));
+  const [y2, m2, d2] = wibDate(now);
+  const days = Math.round((Date.UTC(y2, m2, d2) - Date.UTC(y1, m1, d1)) / DAY);
+  if (days <= 0) return "Baru bergabung";
+  // Bulan penuh; 31 Jan ke 28 Feb dihitung satu bulan.
+  const lastDay = new Date(Date.UTC(y2, m2 + 1, 0)).getUTCDate();
+  const months = (y2 - y1) * 12 + (m2 - m1) - (d2 < Math.min(d1, lastDay) ? 1 : 0);
+  if (months < 1) return `${days} hari`;
+  if (months < 12) return `${months} bulan`;
+  const years = Math.floor(months / 12);
+  return months % 12 ? `${years} thn ${months % 12} bln` : `${years} thn`;
+}

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import { ReviewForm } from "@/components/Live";
 import { loginHref } from "@/lib/auth";
+import { EXP_WEB_REVIEW } from "@/lib/level";
 import { supabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/useUser";
 
@@ -49,9 +50,9 @@ function MemberForm() {
     const sb = supabase();
     if (!sb) return;
     setBusy(true);
-    const { error } = remove
+    const { data, error } = remove
       ? await sb.rpc("delete_app_review")
-      : await sb.rpc("submit_app_review", { p_rating: rating, p_comment: comment });
+      : await sb.rpc("submit_web_review", { p_rating: rating, p_comment: comment });
     if (error) {
       setMessage(error.message.includes("terlalu_sering") ? "Terlalu sering mengubah ulasan. Coba lagi nanti." : "Ulasan gagal disimpan.");
     } else {
@@ -60,7 +61,8 @@ function MemberForm() {
         setRating(0);
         setComment("");
       }
-      setMessage(remove ? "Ulasan dihapus." : "Ulasan tersimpan.");
+      const bonus = (data as { awarded?: boolean } | null)?.awarded ? ` +${EXP_WEB_REVIEW.toLocaleString("id-ID")} EXP` : "";
+      setMessage(remove ? "Ulasan dihapus." : `Ulasan tersimpan.${bonus}`);
       router.refresh();
     }
     setBusy(false);
@@ -69,6 +71,7 @@ function MemberForm() {
   return (
     <form onSubmit={(e) => { e.preventDefault(); run(false); }} className="panel space-y-3">
       <p className="font-bold">{mine ? "Ulasanmu" : "Beri ulasan"}</p>
+      {!mine && <p className="text-xs text-mute">Ulasan pertama dari web memberi +{EXP_WEB_REVIEW.toLocaleString("id-ID")} EXP, sekali per akun.</p>}
       <div className="flex gap-1">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" onClick={() => setRating(n)} aria-label={`${n} bintang`} aria-pressed={rating === n}>

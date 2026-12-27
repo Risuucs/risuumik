@@ -8,6 +8,7 @@ html{scroll-behavior:smooth;scroll-padding-top:5rem;color-scheme:dark}
  .h2{@apply mb-6 font-head text-3xl font-extrabold}
  .tone{background-image:radial-gradient(rgba(56,189,248,.14) 1.5px,transparent 1.5px);background-size:16px 16px}
 }
+.exp-fill{transform-origin:left}
 @layer components{
  .skeleton,.shimmer{position:relative;overflow:hidden;isolation:isolate}
  .skeleton{@apply rounded-lg bg-lift}
@@ -21,6 +22,7 @@ html{scroll-behavior:smooth;scroll-padding-top:5rem;color-scheme:dark}
  .nav-bar{animation:nav-grow 6s cubic-bezier(.1,.7,.2,1) both}
  .nav-bar-done{animation:none;transition:transform .15s,opacity .2s .1s}
  .cover-img{transition:opacity .25s,transform .35s cubic-bezier(.2,.8,.2,1)}
+ .exp-fill{transform-origin:left;animation:exp-fill .7s cubic-bezier(.2,.8,.2,1);transition:transform .5s}
 
  /* Kartu: ngambang saat hover (desktop), memendek lalu membal saat ditekan. */
  .lift{transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .2s,border-color .2s;-webkit-tap-highlight-color:transparent}
@@ -56,6 +58,7 @@ html{scroll-behavior:smooth;scroll-padding-top:5rem;color-scheme:dark}
  dialog[open]{transform:none}
  @starting-style{dialog[open],dialog[open]::backdrop{opacity:0}dialog[open]{transform:translateY(16px)}}
 }
+@keyframes exp-fill{from{transform:scaleX(0)}}
 @keyframes shimmer{to{transform:translateX(100%)}}
 @keyframes nav-grow{from{transform:scaleX(0)}to{transform:scaleX(.9)}}
 @keyframes fade-up{from{opacity:0;transform:translateY(8px)}}

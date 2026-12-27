@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Download, Smartphone } from "lucide-react";
+import { CalendarDays, Download, Smartphone } from "lucide-react";
 import { Guest } from "@/components/auth/Guest";
 import { SignOut } from "@/components/auth/SignOut";
+import { TitleBadge } from "@/components/TitleBadge";
+import { LevelBar } from "@/components/profile/LevelBar";
 import { EditProfile } from "@/components/profile/EditProfile";
 import { ReaderSettings } from "@/components/profile/ReaderSettings";
 import { ErrorState } from "@/components/States";
 import { UserAvatar } from "@/components/UserAvatar";
+import { accountAge, joinedDate, levelFor } from "@/lib/level";
 import { db } from "@/lib/public";
 import { providers } from "@/lib/sources/registry";
 import { session } from "@/lib/supabase/server";
@@ -28,7 +31,7 @@ export default async function Page() {
   }
 
   const [profile, stats] = await Promise.all([
-    sb.from("profiles").select("username, tag_code, avatar_url, exp, level, streak_days, pet_name").eq("id", user.id).single(),
+    sb.from("profiles").select("username, tag_code, avatar_url, exp, is_developer, created_at, pet_name").eq("id", user.id).single(),
     sb.rpc("my_reading_stats").maybeSingle(),
   ]);
   if (profile.error) {
@@ -40,18 +43,33 @@ export default async function Page() {
       </div>
     );
   }
-  const p = profile.data as { username: string; tag_code: string; avatar_url: string | null; exp: number; level: number; streak_days: number; pet_name: string };
+  const p = profile.data as { username: string; tag_code: string; avatar_url: string | null; exp: number; is_developer: boolean; created_at: string; pet_name: string };
   const s = stats.data as { chapters: number; comics: number; minutes: number } | null;
-  const numbers = [["Level", p.level], ["EXP", p.exp], ["Streak", `${p.streak_days} hr`], ["Chapter", s?.chapters ?? "—"], ["Komik", s?.comics ?? "—"], ["Menit", s?.minutes ?? "—"]];
+  const numbers = [["Chapter", s?.chapters ?? "—"], ["Komik", s?.comics ?? "—"], ["Menit", s?.minutes ?? "—"]];
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
       {title}
-      <section className="panel flex items-center gap-4">
-        <UserAvatar name={p.username} url={p.avatar_url} size={64} />
-        <div className="min-w-0">
-          <p className="truncate font-head text-xl font-extrabold">{p.username}</p>
-          <p className="truncate text-sm text-mute">@{p.username} {p.tag_code}</p>
+      <section className="panel">
+        <div className="flex items-center gap-4">
+          <UserAvatar name={p.username} url={p.avatar_url} size={64} />
+          <div className="min-w-0">
+            <p className="truncate font-head text-xl font-extrabold">{p.username}</p>
+            <p className="mb-1 truncate text-sm text-mute">@{p.username} {p.tag_code}</p>
+            <TitleBadge level={levelFor(p.exp)} developer={p.is_developer} />
+          </div>
+        </div>
+        <LevelBar exp={p.exp} />
+      </section>
+      <section className="flex items-center gap-3 rounded-xl border border-line bg-card p-3">
+        <CalendarDays className="shrink-0 text-cyan" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] text-mute">Bergabung</p>
+          <p className="truncate font-bold">{joinedDate(p.created_at)}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-[11px] text-mute">Umur akun</p>
+          <p className="font-bold text-cyan">{accountAge(p.created_at)}</p>
         </div>
       </section>
       <dl className="grid grid-cols-3 gap-2 text-center">

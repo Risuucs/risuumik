@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
+import { TitleBadge } from "@/components/TitleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { relativeTime } from "@/lib/time";
 
@@ -8,10 +9,10 @@ export interface Message {
   user_id: string;
   content: string;
   created_at: string;
-  profiles: { username: string; avatar_url: string | null } | null;
+  profiles: { username: string; avatar_url: string | null; is_developer: boolean } | null;
 }
 
-export const MESSAGE_COLUMNS = "id, user_id, content, created_at, profiles(username, avatar_url)";
+export const MESSAGE_COLUMNS = "id, user_id, content, created_at, profiles(username, avatar_url, is_developer)";
 
 export function MessageList({ items, me, onDelete }: { items: Message[]; me?: string; onDelete: (id: string) => void }) {
   return (
@@ -22,6 +23,7 @@ export function MessageList({ items, me, onDelete }: { items: Message[]; me?: st
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-xs">
               <b className="truncate text-cyan">{m.profiles?.username ?? "Pembaca"}</b>
+              {m.profiles?.is_developer && <TitleBadge level={1} developer />}
               <span className="shrink-0 text-dim">{relativeTime(m.created_at)}</span>
               {m.user_id === me && (
                 <button type="button" aria-label="Hapus pesan" onClick={() => onDelete(m.id)} className="ml-auto shrink-0 text-mute"><Trash2 size={14} /></button>

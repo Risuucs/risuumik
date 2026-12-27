@@ -36,7 +36,7 @@ void main() {
     await _buka(tester, auth, chat);
     expect(find.text('risuu'), findsOneWidget);
     expect(find.text('Lvl. 1'), findsOneWidget);
-    expect(find.text('0 / 500'), findsOneWidget);
+    expect(find.text('0 / 100'), findsOneWidget);
     expect(find.text('Global'), findsOneWidget);
     expect(find.textContaining('isi m2'), findsOneWidget);
     expect(find.textContaining('isi m1'), findsNothing);

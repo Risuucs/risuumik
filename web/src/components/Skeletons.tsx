@@ -51,9 +51,10 @@ export const CommunitySkeleton = () => (
 export const ProfileSkeleton = () => (
   <Screen label="Memuat profil" className="mx-auto max-w-xl space-y-4">
     <Box className="h-8 w-28" />
-    <Box className="h-28 rounded-xl" />
+    <Box className="h-52 rounded-xl" />
+    <Box className="h-16 rounded-xl" />
     <div className="grid grid-cols-3 gap-2">
-      {Array.from({ length: 6 }, (_, i) => <Box key={i} className="h-16 rounded-xl" />)}
+      {Array.from({ length: 3 }, (_, i) => <Box key={i} className="h-16 rounded-xl" />)}
     </div>
     <Box className="h-40 rounded-xl" />
   </Screen>
