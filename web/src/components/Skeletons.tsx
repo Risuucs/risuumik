@@ -31,16 +31,6 @@ export const ExploreSkeleton = () => (
   </Screen>
 );
 
-export const LibrarySkeleton = () => (
-  <Screen label="Memuat pustaka">
-    <Box className="mb-3 h-8 w-32" />
-    <Box className="mb-4 h-11" />
-    <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-      {Array.from({ length: 6 }, (_, i) => <Box key={i} className="aspect-[3/4]" />)}
-    </div>
-  </Screen>
-);
-
 export const RatingsSkeleton = () => (
   <Screen label="Memuat ulasan" className="space-y-4">
     <div className="grid gap-3 sm:grid-cols-3">
