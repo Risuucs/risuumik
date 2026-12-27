@@ -40,6 +40,9 @@ export interface Genre {
 }
 
 export interface ComicDetail extends ComicSummary {
+  year: number | null;
+  /** Kode bahasa terjemahan yang tersedia di sumber. */
+  languages: string[];
   genres: Genre[];
   authors: string[];
   artists: string[];
@@ -55,6 +58,13 @@ export interface ChapterItem {
   publishedAt: string | null;
   /** Kelompok penerjemah, wajib ditampilkan sebagai kredit. */
   group: string | null;
+  /** Terisi bila chapter hanya bisa dibaca di situs resmi lain. */
+  externalUrl: string | null;
+}
+
+export interface ChapterInfo extends ChapterItem {
+  comicId: string;
+  comicTitle: string;
 }
 
 export interface ChapterPages {
@@ -81,8 +91,9 @@ export interface ComicSourceProvider {
   getStats(comicIds: string[]): Promise<Record<string, ComicStats>>;
   /** Chapter yang paling baru terbit, satu per nomor chapter. */
   getLatestChapters(comicId: string, count: number, language?: ComicLanguage): Promise<ChapterItem[]>;
-  /** Terbaru dulu. */
-  getChapters(comicId: string): Promise<ChapterItem[]>;
+  /** Terbaru dulu. Tanpa `language`: Indonesia, bila kosong Inggris. */
+  getChapters(comicId: string, language?: ComicLanguage): Promise<ChapterItem[]>;
+  getChapter(chapterId: string): Promise<ChapterInfo>;
   getPages(chapterId: string): Promise<ChapterPages>;
 }
 

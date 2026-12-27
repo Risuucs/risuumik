@@ -3,6 +3,7 @@ import "server-only";
 import { proxied } from "./images";
 import {
   SourceError,
+  type ChapterInfo,
   type ChapterItem,
   type ChapterPages,
   type ComicLanguage,
@@ -32,7 +33,8 @@ const ORIGINAL: Record<ComicType, string[]> = { manga: ["ja"], manhwa: ["ko"], m
 type Text = Record<string, string>;
 interface Rel {
   type: string;
-  attributes?: { fileName?: string; name?: string };
+  id?: string;
+  attributes?: { fileName?: string; name?: string; title?: Text; altTitles?: Text[]; contentRating?: string };
 }
 interface Manga {
   id: string;
@@ -43,6 +45,9 @@ interface Manga {
     status?: string;
     originalLanguage?: string;
     tags?: Tag[];
+    year?: number | null;
+    contentRating?: string;
+    availableTranslatedLanguages?: (string | null)[];
   };
   relationships: Rel[];
 }
@@ -52,7 +57,7 @@ interface Tag {
 }
 interface Chapter {
   id: string;
-  attributes: { chapter: string | null; title: string | null; translatedLanguage: string; publishAt?: string };
+  attributes: { chapter: string | null; title: string | null; translatedLanguage: string; publishAt?: string; externalUrl?: string | null; pages?: number };
   relationships: Rel[];
 }
 
@@ -130,7 +135,13 @@ function chapter(c: Chapter): ChapterItem {
     language: c.attributes.translatedLanguage,
     publishedAt: c.attributes.publishAt ?? null,
     group: c.relationships.find((r) => r.type === "scanlation_group")?.attributes?.name ?? null,
+    externalUrl: /^https?:\/\//i.test(c.attributes.externalUrl ?? "") ? c.attributes.externalUrl! : null,
   };
+}
+
+/** Daftar hanya memuat rating aman; akses langsung lewat ID harus sama ketatnya. */
+function requireSafe(rating: string | undefined) {
+  if (rating && !RATINGS.includes(rating)) throw new SourceError("Konten ini tidak tersedia.", 404);
 }
 
 const genre = (t: Tag): Genre => ({ id: t.id, name: pick(t.attributes.name) });
@@ -231,10 +242,13 @@ export class MangaDexProvider implements ComicSourceProvider {
       ["includes[]", "author"],
       ["includes[]", "artist"],
     ]);
+    requireSafe(data.attributes.contentRating);
     const people = (type: string) =>
       data.relationships.filter((r) => r.type === type).flatMap((r) => r.attributes?.name ?? []);
     return {
       ...summary(data),
+      year: data.attributes.year ?? null,
+      languages: (data.attributes.availableTranslatedLanguages ?? []).flatMap((l) => l ?? []),
       genres: (data.attributes.tags ?? []).map(genre),
       authors: people("author"),
       artists: people("artist"),
@@ -242,14 +256,29 @@ export class MangaDexProvider implements ComicSourceProvider {
     };
   }
 
-  /** Bahasa Indonesia; bila kosong, bahasa Inggris. */
-  async getChapters(comicId: string): Promise<ChapterItem[]> {
+  async getChapters(comicId: string, language?: ComicLanguage): Promise<ChapterItem[]> {
     requireId(comicId);
-    for (const lang of LANGS) {
+    for (const lang of language ? [language] : LANGS) {
       const chapters = await this.feed(comicId, lang);
       if (chapters.length) return chapters;
     }
     return [];
+  }
+
+  async getChapter(chapterId: string): Promise<ChapterInfo> {
+    requireId(chapterId);
+    const { data } = await get<{ data: Chapter }>(`/chapter/${chapterId}`, [
+      ["includes[]", "manga"],
+      ["includes[]", "scanlation_group"],
+    ]);
+    const manga = data.relationships.find((r) => r.type === "manga");
+    if (!manga?.id) throw new SourceError("Data tidak ditemukan di MangaDex.", 404);
+    requireSafe(manga.attributes?.contentRating);
+    return {
+      ...chapter(data),
+      comicId: manga.id,
+      comicTitle: pick(manga.attributes?.title, manga.attributes?.altTitles) || "Tanpa judul",
+    };
   }
 
   private async feed(comicId: string, lang: string): Promise<ChapterItem[]> {
@@ -260,12 +289,11 @@ export class MangaDexProvider implements ComicSourceProvider {
         ["offset", String(offset)],
         ["translatedLanguage[]", lang],
         ["includes[]", "scanlation_group"],
-        ["includeExternalUrl", "0"],
-        ["includeEmptyPages", "0"],
         ["order[chapter]", "desc"],
         ...RATINGS.map((r): [string, string] => ["contentRating[]", r]),
       ]);
-      out.push(...json.data.map(chapter));
+      // Chapter tanpa halaman hanya berguna bila ada tautan resminya.
+      out.push(...json.data.filter((c) => c.attributes.externalUrl || c.attributes.pages !== 0).map(chapter));
       if (offset + FEED_SIZE >= json.total) break;
     }
     return out;
