@@ -9,9 +9,13 @@ typedef PresenceJoin = void Function() Function();
 
 /// Hadir selama ada reader terbuka dan app di depan.
 class ReadingPresence {
-  ReadingPresence(this._join);
+  ReadingPresence(this._join, {this.onMinute});
 
   final PresenceJoin? _join;
+
+  /// Dipanggil tiap menit selama ada yang membaca.
+  final void Function()? onMinute;
+  Timer? _timer;
   void Function()? _leave;
   var _readers = 0;
   var _foreground = true;
@@ -33,6 +37,13 @@ class ReadingPresence {
 
   void _sync() {
     final wanted = _readers > 0 && _foreground;
+    final minute = onMinute;
+    if (wanted && minute != null) {
+      _timer ??= Timer.periodic(const Duration(minutes: 1), (_) => minute());
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
     if (wanted && _leave == null) {
       _leave = _join?.call();
     } else if (!wanted && _leave != null) {

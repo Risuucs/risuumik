@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -19,6 +21,7 @@ import 'features/chat/chat_controller.dart';
 import 'features/chat/chat_read_store.dart';
 import 'features/chat/supabase_chat_repository.dart';
 import 'features/profile/avatar_picker.dart';
+import 'features/profile/reading_stats.dart';
 import 'features/profile/supabase_avatar_repository.dart';
 import 'features/profile/supabase_profile_repository.dart';
 import 'features/report/bug_report_repository.dart';
@@ -39,6 +42,7 @@ Future<void> main() async {
     publishableKey: config.publishableKey,
   );
   final client = Supabase.instance.client;
+  final stats = SupabaseReadingStatsRepository(client);
   runApp(ProviderScope(
     // Tanpa retry otomatis agar tombol "Coba lagi" tampil saat gagal.
     retry: (retryCount, error) => null,
@@ -56,8 +60,12 @@ Future<void> main() async {
       comicRepositoryProvider.overrideWithValue(SupabaseComicRepository(client)),
       reviewRepositoryProvider
           .overrideWithValue(SupabaseReviewRepository(client)),
+      readingStatsRepositoryProvider.overrideWithValue(stats),
       readingPresenceProvider.overrideWithValue(
-        ReadingPresence(supabasePresenceJoin(client)),
+        ReadingPresence(
+          supabasePresenceJoin(client),
+          onMinute: () => unawaited(stats.addMinute()),
+        ),
       ),
       downloadStoreProvider.overrideWithValue(
         FileDownloadStore(getApplicationDocumentsDirectory),
