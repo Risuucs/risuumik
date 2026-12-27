@@ -30,10 +30,6 @@ export function sourceCover(cover: string | null): string | null {
 /** Sampul dari database yang boleh ditampilkan di web (lewat proxy), atau null. */
 export const displayCover = (stored: string | null) => (stored && allowedImage(stored) ? proxied(stored) : null);
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** Sumber lain (hasil impor di aplikasi) tidak bisa dibuka di web. */
-export const onWeb = (sourceId: string, slug: string) => sourceId === "mangadex" && UUID.test(slug);
-
 /** `rows` berurutan terbaru dulu; sisakan satu per komik. */
 export function latestPerComic<T extends ComicRef>(rows: T[]): T[] {
   const seen = new Set<string>();

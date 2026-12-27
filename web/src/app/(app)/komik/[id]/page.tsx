@@ -101,7 +101,11 @@ export default async function Page({ params, searchParams }: Props) {
         comments={<Comments comicKey={key} />}
         review={
           <div className="space-y-2">
-            <p>Rating {provider.name}: <b className="text-cyan">{stats?.rating != null ? stats.rating.toFixed(1) : "—"}</b> / 10</p>
+            {stats?.rating != null ? (
+              <p>Rating {provider.name}: <b className="text-cyan">{stats.rating.toFixed(1)}</b> / 10</p>
+            ) : (
+              <p>Rating {provider.name} tidak tersedia.</p>
+            )}
             <p className="text-mute">Ulasan per komik belum ada. Ulasan untuk RisuuMik ada di Komunitas.</p>
             <Link href="/komunitas" className="font-bold text-cyan">Buka Statistik &amp; Ulasan</Link>
           </div>
@@ -112,7 +116,11 @@ export default async function Page({ params, searchParams }: Props) {
           <Info label="Artist">{comic.artists.join(", ")}</Info>
           <Info label="Tahun rilis">{comic.year}</Info>
           <Info label="Sumber">
-            <a href={comic.url} target="_blank" rel="noopener noreferrer" className="text-cyan underline">{provider.name}</a>
+            {comic.url ? (
+              <a href={comic.url} target="_blank" rel="noopener noreferrer" className="text-cyan underline">{provider.name}</a>
+            ) : (
+              provider.name
+            )}
           </Info>
         </dl>
         <ul className="mt-3 flex flex-wrap gap-1.5">

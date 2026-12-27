@@ -10,9 +10,11 @@ const DEBOUNCE_MS = 500;
 type Draft = Pick<Search, "genres" | "status" | "type" | "language" | "sources">;
 const empty: Draft = { genres: [], status: "", type: "", language: "", sources: [] };
 
-export function ExploreControls({ search, genres, sources }: {
+export function ExploreControls({ search, genres, genreLabel, sources }: {
   search: Search;
   genres: Genre[];
+  /** Nama sumber pemilik daftar genre; kosong bila hanya ada satu sumber. */
+  genreLabel: string;
   sources: { id: string; name: string }[];
 }) {
   const router = useRouter();
@@ -103,21 +105,12 @@ export function ExploreControls({ search, genres, sources }: {
           {group("Tipe", draft.type, [["manga", "Manga"], ["manhwa", "Manhwa"], ["manhua", "Manhua"]], (type) => setDraft({ ...draft, type }))}
           {group("Status", draft.status as "ongoing" | "completed" | "", [["ongoing", "Ongoing"], ["completed", "Tamat"]], (status) => setDraft({ ...draft, status }))}
           {group("Bahasa", draft.language, [["id", "Indonesia"], ["en", "Inggris"]], (language) => setDraft({ ...draft, language }))}
-          <fieldset>
-            <legend className="mb-2 font-bold">Sumber aktif</legend>
-            <div className="flex flex-wrap gap-2">
-              {sources.map((s) => {
-                const on = !draft.sources.length || draft.sources.includes(s.id);
-                return (
-                  <button key={s.id} type="button" aria-pressed={on} className={chip(on)} disabled={sources.length === 1}
-                    onClick={() => setDraft({ ...draft, sources: toggle(draft.sources, s.id) })}>{s.name}</button>
-                );
-              })}
-            </div>
-          </fieldset>
+          {/* Daftar genre berbeda tiap sumber, jadi pilihan genre direset saat sumber berganti. */}
+          {group("Sumber aktif", draft.sources[0] ?? "", sources.map((s): [string, string] => [s.id, s.name]),
+            (id) => setDraft({ ...draft, sources: id ? [id] : [], genres: [] }))}
           {genres.length > 0 && (
             <fieldset>
-              <legend className="mb-2 font-bold">Genre</legend>
+              <legend className="mb-2 font-bold">Genre{genreLabel && ` (${genreLabel})`}</legend>
               <div className="flex flex-wrap gap-2">
                 {genres.map((g) => (
                   <button key={g.id} type="button" aria-pressed={draft.genres.includes(g.id)} className={chip(draft.genres.includes(g.id))}

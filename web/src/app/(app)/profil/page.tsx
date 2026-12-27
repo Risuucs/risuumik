@@ -5,7 +5,9 @@ import { SignOut } from "@/components/auth/SignOut";
 import { EditProfile } from "@/components/profile/EditProfile";
 import { ReaderSettings } from "@/components/profile/ReaderSettings";
 import { ErrorState } from "@/components/States";
+import { UserAvatar } from "@/components/UserAvatar";
 import { db } from "@/lib/public";
+import { providers } from "@/lib/sources/registry";
 import { session } from "@/lib/supabase/server";
 
 export const metadata = { title: "Profil - RisuuMik" };
@@ -45,14 +47,7 @@ export default async function Page() {
     <div className="mx-auto max-w-xl space-y-4">
       {title}
       <section className="panel flex items-center gap-4">
-        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-blue text-2xl font-bold">
-          {p.avatar_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.avatar_url} alt="" className="size-full object-cover" />
-          ) : (
-            (Array.from(p.username)[0] ?? "?").toUpperCase()
-          )}
-        </div>
+        <UserAvatar name={p.username} url={p.avatar_url} size={64} />
         <div className="min-w-0">
           <p className="truncate font-head text-xl font-extrabold">{p.username}</p>
           <p className="truncate text-sm text-mute">@{p.username} {p.tag_code}</p>
@@ -67,7 +62,7 @@ export default async function Page() {
         ))}
       </dl>
       <EditProfile userId={user.id} username={p.username} petName={p.pet_name} />
-      <ReaderSettings />
+      <ReaderSettings sources={providers.map((s) => s.name)} />
       <SignOut />
       <Footer />
     </div>

@@ -153,6 +153,7 @@ function requireId(id: string) {
 export class MangaDexProvider implements ComicSourceProvider {
   readonly id = "mangadex";
   readonly name = "MangaDex";
+  readonly website = "https://mangadex.org";
 
   async list(filter: ComicFilter = {}): Promise<Paged<ComicSummary>> {
     const page = Math.max(1, Math.floor(filter.page ?? 1) || 1);
@@ -297,6 +298,11 @@ export class MangaDexProvider implements ComicSourceProvider {
       if (offset + FEED_SIZE >= json.total) break;
     }
     return out;
+  }
+
+  // Nama file sampul tidak bisa ditebak dari ID; Pustaka memakai URL yang tersimpan.
+  coverFor() {
+    return null;
   }
 
   async getPages(chapterId: string): Promise<ChapterPages> {

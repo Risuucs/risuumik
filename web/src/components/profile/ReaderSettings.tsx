@@ -5,7 +5,7 @@ import { load, save } from "@/lib/storage";
 interface Prefs { mode: "scroll" | "paged"; saver: boolean; wide?: boolean }
 const defaults: Prefs = { mode: "scroll", saver: false };
 
-export function ReaderSettings() {
+export function ReaderSettings({ sources }: { sources: string[] }) {
   const [prefs, setPrefs] = useState<Prefs>(defaults);
   useEffect(() => setPrefs({ ...defaults, ...load<Partial<Prefs>>("reader", {}) }), []);
   const set = (change: Partial<Prefs>) => {
@@ -27,7 +27,7 @@ export function ReaderSettings() {
         Hemat data
         <input type="checkbox" checked={prefs.saver} onChange={(e) => set({ saver: e.target.checked })} className="size-5 accent-blue" />
       </label>
-      <p className="text-mute">Sumber aktif: MangaDex.</p>
+      <p className="text-mute">Sumber aktif: {sources.join(", ")}.</p>
     </section>
   );
 }

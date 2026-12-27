@@ -46,8 +46,8 @@ export interface ComicDetail extends ComicSummary {
   genres: Genre[];
   authors: string[];
   artists: string[];
-  /** Halaman asli di situs sumber (untuk atribusi). */
-  url: string;
+  /** Halaman asli di situs sumber (untuk atribusi); null bila tidak dipublikasikan. */
+  url: string | null;
 }
 
 export interface ChapterItem {
@@ -84,6 +84,8 @@ export interface Paged<T> {
 export interface ComicSourceProvider {
   readonly id: string;
   readonly name: string;
+  /** Situs publik untuk atribusi, bila ada. */
+  readonly website?: string;
   list(filter?: ComicFilter): Promise<Paged<ComicSummary>>;
   getGenres(): Promise<Genre[]>;
   getDetail(comicId: string): Promise<ComicDetail>;
@@ -95,6 +97,8 @@ export interface ComicSourceProvider {
   getChapters(comicId: string, language?: ComicLanguage): Promise<ChapterItem[]>;
   getChapter(chapterId: string): Promise<ChapterInfo>;
   getPages(chapterId: string): Promise<ChapterPages>;
+  /** Sampul tanpa memanggil sumber (untuk Pustaka), atau null. */
+  coverFor(comicId: string): string | null;
 }
 
 export class SourceError extends Error {

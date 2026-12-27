@@ -4,7 +4,8 @@ import { ComicGrid, GridSkeleton } from "@/components/ComicGrid";
 import { Pagination } from "@/components/Pagination";
 import { ErrorState } from "@/components/States";
 import { pageOf, type Params } from "@/lib/search";
-import { listComics } from "@/lib/sources/registry";
+import { SourceNotice } from "@/components/SourceNotice";
+import { listComics, providers } from "@/lib/sources/registry";
 import type { ComicFilter } from "@/lib/sources/types";
 
 const chips: [string, string, ComicFilter, string][] = [
@@ -23,10 +24,11 @@ const homeHref = (tab: string, page = 1) => {
 };
 
 async function Results({ tab, filter, page }: { tab: string; filter: ComicFilter; page: number }) {
-  const { items, hasNext, failed } = await listComics({ ...filter, page });
-  if (!items.length && failed.length) return <ErrorState message={`Gagal memuat dari ${failed.join(", ")}.`} />;
+  const { items, hasNext, failed, allFailed } = await listComics({ ...filter, page });
+  if (allFailed) return <ErrorState message={`Gagal memuat dari ${failed.join(", ")}.`} />;
   return (
     <>
+      <SourceNotice failed={failed} />
       {items.length ? <ComicGrid items={items} /> : <p className="panel text-center text-mute">Belum ada komik di halaman ini.</p>}
       <Pagination page={page} hasNext={hasNext} href={(n) => homeHref(tab, n)} />
     </>
@@ -56,7 +58,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<Par
         <Results tab={active} filter={filter} page={page} />
       </Suspense>
       <p className="mt-8 text-center text-xs text-dim">
-        Katalog dan gambar dari <a href="https://mangadex.org" className="text-cyan underline">MangaDex</a>. Terjemahan milik kelompok penerjemah masing-masing.
+        Katalog dan gambar dari{" "}
+        {providers.map((p, i) => (
+          <span key={p.id}>
+            {i > 0 && ", "}
+            {p.website ? <a href={p.website} className="text-cyan underline">{p.name}</a> : p.name}
+          </span>
+        ))}
+        . Terjemahan milik kelompok penerjemah masing-masing.
       </p>
     </>
   );

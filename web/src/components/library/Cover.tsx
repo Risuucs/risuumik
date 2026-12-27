@@ -1,7 +1,4 @@
-import { displayCover } from "@/lib/library";
-
-export function Cover({ url, className }: { url: string | null; className: string }) {
-  const src = displayCover(url);
+export function Cover({ src, className }: { src: string | null; className: string }) {
   return (
     <div className={`overflow-hidden rounded-lg border border-line bg-lift ${className}`}>
       {src && (

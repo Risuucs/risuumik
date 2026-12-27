@@ -4,8 +4,9 @@ import { ExploreControls } from "@/components/ExploreControls";
 import { Pagination } from "@/components/Pagination";
 import { ErrorState } from "@/components/States";
 import { parseSearch, searchHref, toFilter, type Params, type Search } from "@/lib/search";
-import { listComics, providers } from "@/lib/sources/registry";
-import { comicKey, type ComicStats, type ComicSummary, type Genre } from "@/lib/sources/types";
+import { SourceNotice } from "@/components/SourceNotice";
+import { genreSource, listComics, providers } from "@/lib/sources/registry";
+import { comicKey, type ComicSourceProvider, type ComicStats, type ComicSummary, type Genre } from "@/lib/sources/types";
 
 export const metadata = { title: "Daftar Komik - RisuuMik" };
 
@@ -24,10 +25,11 @@ async function statsFor(items: ComicSummary[]) {
 }
 
 async function Results({ search }: { search: Search }) {
-  const { items, hasNext, failed } = await listComics(toFilter(search), search.sources);
-  if (!items.length && failed.length) return <ErrorState message={`Gagal memuat dari ${failed.join(", ")}.`} />;
+  const { items, hasNext, failed, allFailed } = await listComics(toFilter(search), search.sources);
+  if (allFailed) return <ErrorState message={`Gagal memuat dari ${failed.join(", ")}.`} />;
   return (
     <>
+      <SourceNotice failed={failed} />
       {items.length ? (
         <ComicList items={items} stats={await statsFor(items)} language={search.language || undefined} />
       ) : (
@@ -38,10 +40,9 @@ async function Results({ search }: { search: Search }) {
   );
 }
 
-// ID genre berbeda tiap sumber; untuk sekarang hanya dari sumber pertama.
-async function genres(): Promise<Genre[]> {
+async function genres(source: ComicSourceProvider): Promise<Genre[]> {
   try {
-    return await providers[0].getGenres();
+    return await source.getGenres();
   } catch {
     return [];
   }
@@ -49,10 +50,11 @@ async function genres(): Promise<Genre[]> {
 
 export default async function Page({ searchParams }: { searchParams: Promise<Params> }) {
   const search = parseSearch(await searchParams);
+  const owner = genreSource(search.sources);
   return (
     <>
       <h1 className="mb-3 font-head text-3xl font-extrabold">Daftar Komik</h1>
-      <ExploreControls search={search} genres={await genres()} sources={providers.map(({ id, name }) => ({ id, name }))} />
+      <ExploreControls search={search} genres={await genres(owner)} genreLabel={providers.length > 1 ? owner.name : ""} sources={providers.map(({ id, name }) => ({ id, name }))} />
       <Suspense key={searchHref(search)} fallback={<ListSkeleton />}>
         <Results search={search} />
       </Suspense>

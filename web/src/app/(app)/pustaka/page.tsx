@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Guest } from "@/components/auth/Guest";
 import { ErrorState } from "@/components/States";
 import { Cover } from "@/components/library/Cover";
-import { categories, chapterName, latestPerComic, onWeb, type Category, type ComicRef, type HistoryRow } from "@/lib/library";
+import { categories, chapterName, displayCover, latestPerComic, type Category, type ComicRef, type HistoryRow } from "@/lib/library";
+import { getProvider } from "@/lib/sources/registry";
 import { session } from "@/lib/supabase/server";
 import { relativeTime } from "@/lib/time";
 
@@ -76,7 +77,9 @@ function Empty({ text }: { text: string }) {
   );
 }
 
-const Elsewhere = () => <span className="text-[11px] text-dim">Buka di aplikasi</span>;
+const Elsewhere = () => <span className="text-[11px] text-dim">Sumber tidak aktif di web</span>;
+const onWeb = (sourceId: string) => !!getProvider(sourceId);
+const coverOf = (r: ComicRef) => displayCover(r.cover_url) ?? getProvider(r.source_id)?.coverFor(r.comic_slug) ?? null;
 
 function Grid({ rows, empty }: { rows: Favorite[]; empty: string }) {
   if (!rows.length) return <Empty text={empty} />;
@@ -85,13 +88,13 @@ function Grid({ rows, empty }: { rows: Favorite[]; empty: string }) {
       {rows.map((r) => {
         const card = (
           <>
-            <Cover url={r.cover_url} className="aspect-[3/4] w-full" />
+            <Cover src={coverOf(r)} className="aspect-[3/4] w-full" />
             <p className="mt-1 line-clamp-2 text-xs font-bold">{r.comic_title}</p>
           </>
         );
         return (
           <li key={`${r.source_id}:${r.comic_slug}`} className="min-w-0">
-            {onWeb(r.source_id, r.comic_slug) ? (
+            {onWeb(r.source_id) ? (
               <Link href={`/komik/${r.source_id}:${r.comic_slug}`} className="block">{card}</Link>
             ) : (
               <div>{card}<Elsewhere /></div>
@@ -110,21 +113,21 @@ function History({ rows }: { rows: HistoryRow[] }) {
       {rows.map((r) => {
         const card = (
           <>
-            <Cover url={r.cover_url} className="h-20 w-14 shrink-0" />
+            <Cover src={coverOf(r)} className="h-20 w-14 shrink-0" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold">{r.comic_title}</p>
               <p className="truncate text-xs text-cyan">
                 {chapterName(r)}{r.total_pages > 0 && ` • Hal ${Math.min(r.last_page + 1, r.total_pages)}/${r.total_pages}`}
               </p>
               <p className="text-xs text-mute">{relativeTime(r.read_at)}</p>
-              {!onWeb(r.source_id, r.comic_slug) && <Elsewhere />}
+              {!onWeb(r.source_id) && <Elsewhere />}
             </div>
           </>
         );
         const box = "flex gap-3 rounded-xl border border-line bg-card p-3";
         return (
           <li key={`${r.source_id}:${r.comic_slug}`} className="min-w-0">
-            {onWeb(r.source_id, r.comic_slug) ? (
+            {onWeb(r.source_id) ? (
               <Link href={`/baca/${r.source_id}:${r.chapter_slug}`} prefetch={false} className={`${box} hover:border-cyan`}>{card}</Link>
             ) : (
               <div className={box}>{card}</div>

@@ -1,5 +1,6 @@
 import { after } from "next/server";
-import { allowedImage } from "@/lib/sources/images";
+import { allowedImage, komgaUpstream } from "@/lib/sources/images";
+import { komgaConfig } from "@/lib/sources/komga-config";
 import { USER_AGENT } from "@/lib/sources/mangadex";
 
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -25,7 +26,21 @@ async function report(url: URL, success: boolean, bytes: number, duration: numbe
 export async function GET(req: Request) {
   // Situs lain tidak boleh menumpang proxy ini.
   if (req.headers.get("sec-fetch-site") === "cross-site") return fail(403);
-  const url = allowedImage(new URL(req.url).searchParams.get("url") ?? "");
+  const params = new URL(req.url).searchParams;
+  const headers: Record<string, string> = { "User-Agent": USER_AGENT };
+  // Nama file MangaDex berubah bila isinya berubah; isi server sendiri bisa berganti.
+  let maxAge = "public, max-age=31536000, s-maxage=31536000, immutable";
+  let url: URL | null;
+  const path = params.get("komga");
+  if (path === null) url = allowedImage(params.get("url") ?? "");
+  else {
+    const komga = komgaConfig(process.env);
+    if (!komga) return fail(404);
+    const upstream = komgaUpstream(path);
+    url = upstream ? new URL(komga.base + upstream) : null;
+    headers["X-API-Key"] = komga.apiKey;
+    maxAge = "public, max-age=3600, s-maxage=3600";
+  }
   if (!url) return fail(400);
 
   const started = Date.now();
@@ -35,7 +50,7 @@ export async function GET(req: Request) {
   try {
     // redirect "error": tujuan redirect tidak lolos allowlist, jadi ditolak.
     const res = await fetch(url, {
-      headers: { "User-Agent": USER_AGENT },
+      headers,
       redirect: "error",
       cache: "no-store",
       signal: AbortSignal.timeout(20_000),
@@ -64,8 +79,7 @@ export async function GET(req: Request) {
     headers: {
       "Content-Type": type,
       "Content-Length": String(body.byteLength),
-      // Nama file MangaDex berubah bila isinya berubah.
-      "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable",
+      "Cache-Control": maxAge,
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "default-src 'none'",
     },

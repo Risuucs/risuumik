@@ -1,30 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
 import { BadgeCheck, ChevronDown, Smartphone, Star } from "lucide-react";
+import { UserAvatar } from "@/components/UserAvatar";
 import { db, type Review } from "@/lib/public";
 
 const PAGE = 6;
-
-function Avatar({ review }: { review: Review }) {
-  const [failed, setFailed] = useState(false);
-  if (review.avatar_url && !failed)
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={review.avatar_url} alt="" width={40} height={40} onError={() => setFailed(true)}
-        className="h-10 w-10 shrink-0 rounded-full object-cover" />
-    );
-  return (
-    <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-blue font-bold">
-      {(Array.from(review.name.trim())[0] ?? "?").toUpperCase()}
-    </span>
-  );
-}
 
 function Card({ review: r }: { review: Review }) {
   return (
     <li className="panel flex min-w-0 flex-col gap-3 break-words">
       <div className="flex items-center gap-3">
-        <Avatar review={r} />
+        <UserAvatar name={r.name} url={r.avatar_url} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold">{r.name}</p>
           {r.verified && r.username && <p className="truncate text-sm text-mute">@{r.username}</p>}
