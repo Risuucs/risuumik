@@ -55,10 +55,10 @@ export default async function Page() {
           <UserAvatar name={p.username} url={p.avatar_url} size={64} />
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="min-w-0 max-w-full truncate font-head text-xl font-extrabold">{p.username}</p>
+              <p className="line-clamp-2 min-w-0 max-w-full break-words font-head text-xl font-extrabold">{p.username}</p>
               <TitleBadge size="md" level={levelFor(p.exp)} developer={p.is_developer} />
             </div>
-            <p className="truncate text-sm text-mute">@{p.username} {p.tag_code}</p>
+            <p className="break-words text-sm text-mute">@{p.username} {p.tag_code}</p>
           </div>
         </div>
         <LevelBar exp={p.exp} />

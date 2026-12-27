@@ -10,16 +10,15 @@ const PAGE = 6;
 function Card({ review: r }: { review: Review }) {
   return (
     <li className="pop panel flex min-w-0 flex-col gap-3 break-words">
-      <div className="flex items-center gap-3">
+      <div className="flex items-start gap-3">
         <UserAvatar name={r.name} url={r.avatar_url} />
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="min-w-0 max-w-full truncate font-bold">{r.name}</p>
-            {r.verified && r.level != null && <TitleBadge size="sm" level={r.level} developer={r.is_developer} />}
-          </div>
-          {r.verified && r.username && <p className="truncate text-sm text-mute">@{r.username}</p>}
+          <p className="line-clamp-2 break-words font-bold leading-snug">{r.name}</p>
+          {r.verified && r.username && <p className="break-words text-sm text-mute">@{r.username}</p>}
+          {r.verified && r.level != null && (
+            <div className="mt-1 flex"><TitleBadge size="sm" level={r.level} developer={r.is_developer} /></div>
+          )}
         </div>
-        {r.verified && <span className="rounded-full border border-cyan/40 px-2 py-0.5 text-xs text-cyan">Pengguna</span>}
       </div>
       <p aria-label={`${r.rating} dari 5 bintang`} className="flex items-center gap-1">
         {[1, 2, 3, 4, 5].map((n) => (
@@ -29,7 +28,7 @@ function Card({ review: r }: { review: Review }) {
       </p>
       {r.comment && <p className="italic text-mute">&ldquo;{r.comment}&rdquo;</p>}
       {r.verified && (
-        <div className="mt-auto flex justify-between border-t border-cyan/20 pt-3 text-xs text-mute">
+        <div className="mt-auto flex flex-wrap justify-between gap-x-3 gap-y-1 border-t border-cyan/20 pt-3 text-xs text-mute">
           <span className="flex items-center gap-1"><Smartphone size={14} />Akun RisuuMik</span>
           <span className="flex items-center gap-1"><BadgeCheck size={14} />Terverifikasi</span>
         </div>

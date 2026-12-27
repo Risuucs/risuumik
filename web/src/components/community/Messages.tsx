@@ -21,12 +21,14 @@ export function MessageList({ items, me, onDelete }: { items: Message[]; me?: st
         <li key={m.id} className="pop flex gap-2.5 rounded-xl bg-lift p-3">
           <UserAvatar name={m.profiles?.username ?? "Pembaca"} url={m.profiles?.avatar_url} size={34} />
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              <b className="min-w-0 max-w-full truncate text-cyan">{m.profiles?.username ?? "Pembaca"}</b>
-              {m.profiles && <TitleBadge size="sm" level={m.profiles.level} developer={m.profiles.is_developer} />}
-              <span className="shrink-0 text-dim">{relativeTime(m.created_at)}</span>
+            <div className="flex items-start gap-2 text-xs">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                <b className="line-clamp-2 min-w-0 max-w-full break-words text-cyan">{m.profiles?.username ?? "Pembaca"}</b>
+                {m.profiles && <TitleBadge size="sm" level={m.profiles.level} developer={m.profiles.is_developer} />}
+                <span className="shrink-0 text-dim">{relativeTime(m.created_at)}</span>
+              </div>
               {m.user_id === me && (
-                <button type="button" aria-label="Hapus pesan" onClick={() => onDelete(m.id)} className="ml-auto shrink-0 text-mute"><Trash2 size={14} /></button>
+                <button type="button" aria-label="Hapus pesan" onClick={() => onDelete(m.id)} className="shrink-0 text-mute"><Trash2 size={14} /></button>
               )}
             </div>
             <p className="mt-1 whitespace-pre-wrap break-words text-sm">{m.content}</p>
