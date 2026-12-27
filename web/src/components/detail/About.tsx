@@ -19,7 +19,7 @@ export function Synopsis({ text }: { text: string }) {
 
 const tabs = ["Detail Komik", "Komentar", "Review"] as const;
 
-export function InfoTabs({ children }: { children: React.ReactNode }) {
+export function InfoTabs({ children, comments, review }: { children: React.ReactNode; comments: React.ReactNode; review: React.ReactNode }) {
   const [tab, setTab] = useState<(typeof tabs)[number] | null>(null);
   return (
     <div>
@@ -33,7 +33,7 @@ export function InfoTabs({ children }: { children: React.ReactNode }) {
       </div>
       {tab && (
         <div className="panel mt-2 text-sm">
-          {tab === "Detail Komik" ? children : <p className="text-mute">{tab} hadir di tahap berikutnya.</p>}
+          {tab === "Detail Komik" ? children : tab === "Komentar" ? comments : review}
         </div>
       )}
     </div>

@@ -13,6 +13,7 @@ export interface ReadingProgress {
 /** Panggil `onChange` setelah posisi diam `delay` ms, dan sekali lagi saat halaman ditinggalkan. */
 export function useProgress(progress: ReadingProgress, onChange?: (p: ReadingProgress) => void, delay = 1000) {
   const latest = useRef({ progress, onChange });
+  const active = !!onChange;
   const pending = useRef(false);
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export function useProgress(progress: ReadingProgress, onChange?: (p: ReadingPro
     pending.current = true;
     const timer = setTimeout(flush.current, delay);
     return () => clearTimeout(timer);
-  }, [progress.chapterId, progress.page, delay]);
+  }, [progress.chapterId, progress.page, delay, active]);
 
   useEffect(() => {
     const leave = flush.current;

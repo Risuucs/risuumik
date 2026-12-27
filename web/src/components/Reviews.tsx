@@ -40,7 +40,7 @@ function Card({ review: r }: { review: Review }) {
       {r.comment && <p className="italic text-mute">&ldquo;{r.comment}&rdquo;</p>}
       {r.verified && (
         <div className="mt-auto flex justify-between border-t border-cyan/20 pt-3 text-xs text-mute">
-          <span className="flex items-center gap-1"><Smartphone size={14} />Aplikasi RisuuMik</span>
+          <span className="flex items-center gap-1"><Smartphone size={14} />Akun RisuuMik</span>
           <span className="flex items-center gap-1"><BadgeCheck size={14} />Terverifikasi</span>
         </div>
       )}

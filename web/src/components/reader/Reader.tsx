@@ -21,18 +21,24 @@ interface Props {
   prevId: string | null;
   nextId: string | null;
   onProgressChange?: (progress: ReadingProgress) => void;
+  /** Halaman terakhir tercapai dengan membaca (bukan lewat slider). */
+  onFinish?: () => void;
+  /** Posisi tersimpan; boleh datang belakangan. */
+  initialPage?: number;
 }
 
 interface Prefs { mode: "scroll" | "paged"; saver: boolean; wide: boolean }
 const defaults: Prefs = { mode: "scroll", saver: false, wide: false };
 
-export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages, saverPages, chapters, prevId, nextId, onProgressChange }: Props) {
+export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages, saverPages, chapters, prevId, nextId, onProgressChange, onFinish, initialPage }: Props) {
   const router = useRouter();
   const [prefs, setPrefs] = useState<Prefs>(defaults);
   const [bars, setBars] = useState(true);
   const [settings, setSettings] = useState(false);
   const [page, setPage] = useState(1);
   const strip = useRef<HTMLDivElement>(null);
+  const sliding = useRef(false);
+  const resumed = useRef(false);
   const images = prefs.saver && saverPages.length === pages.length ? saverPages : pages;
   const total = images.length;
   const paged = prefs.mode === "paged";
@@ -55,12 +61,29 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
     [paged, total],
   );
 
+  // Loncat sekali ke posisi tersimpan, kecuali pembaca sudah bergerak sendiri.
+  useEffect(() => {
+    if (!initialPage || resumed.current) return;
+    resumed.current = true;
+    if (page === 1 && initialPage > 1) {
+      sliding.current = true;
+      goTo(initialPage);
+    }
+  }, [initialPage, page, goTo]);
+
+  useEffect(() => {
+    if (total > 1 && page === total && !sliding.current) onFinish?.();
+  }, [page, total, onFinish]);
+
   /** Maju atau mundur satu halaman; di ujung pindah chapter. */
   const step = useCallback(
     (by: 1 | -1) => {
       if (page + by < 1) open(prevId);
       else if (page + by > total) open(nextId);
-      else goTo(page + by);
+      else {
+        sliding.current = false;
+        goTo(page + by);
+      }
     },
     [page, total, prevId, nextId, open, goTo],
   );
@@ -94,8 +117,15 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
     const onScroll = () => {
       frame ||= requestAnimationFrame(measure);
     };
+    const byHand = () => {
+      sliding.current = false;
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("wheel", byHand, { passive: true });
+    window.addEventListener("touchmove", byHand, { passive: true });
     return () => {
+      window.removeEventListener("wheel", byHand);
+      window.removeEventListener("touchmove", byHand);
       window.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(frame);
     };
@@ -189,7 +219,7 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
               </div>
             )}
             <div className="flex items-center gap-3 px-2">
-              <input type="range" min={1} max={total} value={page} onChange={(e) => goTo(Number(e.target.value))} aria-label="Halaman" className="w-full accent-blue" />
+              <input type="range" min={1} max={total} value={page} onChange={(e) => { sliding.current = true; goTo(Number(e.target.value)); }} aria-label="Halaman" className="w-full accent-blue" />
               <span className="shrink-0 text-xs tabular-nums text-mute">{page}/{total}</span>
             </div>
             <div className="flex items-center gap-1">

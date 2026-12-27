@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Reader } from "@/components/reader/Reader";
+import { SyncedReader } from "@/components/reader/SyncedReader";
 import { ErrorState } from "@/components/States";
 import { chapterLabel, neighbours } from "@/lib/chapters";
+import { sourceCover } from "@/lib/library";
 import { getProvider } from "@/lib/sources/registry";
 import { parseComicKey, SourceError, type ChapterInfo, type ChapterPages, type ComicLanguage } from "@/lib/sources/types";
 
@@ -45,11 +46,18 @@ export default async function Page({ params }: { params: Promise<{ chapterId: st
   }
 
   // Gagal memuat daftar tidak menghalangi membaca; hanya navigasi chapter yang mati.
-  const list = await provider.getChapters(chapter.comicId, chapter.language as ComicLanguage).catch(() => []);
+  const [list, comic] = await Promise.all([
+    provider.getChapters(chapter.comicId, chapter.language as ComicLanguage).catch(() => []),
+    // Sampul untuk kartu riwayat; boleh gagal.
+    provider.getDetail(chapter.comicId).catch(() => null),
+  ]);
   const { prev, next } = neighbours(list, chapterId);
 
   return (
-    <Reader
+    <SyncedReader
+      cover={sourceCover(comic?.cover ?? null)}
+      chapterNumber={chapter.number}
+      chapterTitle={chapter.title}
       key={chapterId}
       sourceId={provider.id}
       comicId={chapter.comicId}

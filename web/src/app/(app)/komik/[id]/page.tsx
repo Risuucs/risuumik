@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { InfoTabs, Synopsis } from "@/components/detail/About";
+import { Comments } from "@/components/community/Comments";
 import { ChapterList, type ChapterRow } from "@/components/detail/ChapterList";
+import { ContinueButton } from "@/components/detail/ContinueButton";
 import { Shelf } from "@/components/detail/Shelf";
 import { TopBar } from "@/components/detail/TopBar";
 import { ErrorState } from "@/components/States";
@@ -87,13 +89,24 @@ export default async function Page({ params, searchParams }: Props) {
         </Stat>
       </dl>
 
-      <Suspense fallback={<div className="skeleton h-12" />}>
-        <StartButton chapters={chapters} sourceId={provider.id} />
-      </Suspense>
-      <Shelf comicKey={key} />
+      <ContinueButton sourceId={provider.id} comicId={comicId}>
+        <Suspense fallback={<div className="skeleton h-12" />}>
+          <StartButton chapters={chapters} sourceId={provider.id} />
+        </Suspense>
+      </ContinueButton>
+      <Shelf sourceId={provider.id} comicId={comicId} title={comic.title} cover={comic.cover} />
       <Synopsis text={comic.description} />
 
-      <InfoTabs>
+      <InfoTabs
+        comments={<Comments comicKey={key} />}
+        review={
+          <div className="space-y-2">
+            <p>Rating {provider.name}: <b className="text-cyan">{stats?.rating != null ? stats.rating.toFixed(1) : "—"}</b> / 10</p>
+            <p className="text-mute">Ulasan per komik belum ada. Ulasan untuk RisuuMik ada di Komunitas.</p>
+            <Link href="/komunitas" className="font-bold text-cyan">Buka Statistik &amp; Ulasan</Link>
+          </div>
+        }
+      >
         <dl className="space-y-2">
           <Info label="Penulis">{comic.authors.join(", ")}</Info>
           <Info label="Artist">{comic.artists.join(", ")}</Info>
