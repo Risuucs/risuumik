@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Star } from "lucide-react";
 import { ReviewForm } from "@/components/Live";
+import { StarInput } from "@/components/StarInput";
 import { loginHref } from "@/lib/auth";
 import { EXP_WEB_REVIEW } from "@/lib/level";
 import { BanHint, BannedDialog } from "@/components/BanNotice";
@@ -14,15 +14,14 @@ import { useUser } from "@/lib/useUser";
 /** Member: ulasan terverifikasi lewat database. Tamu: formulir lama. */
 export function MyReview() {
   const user = useUser();
-  if (user === undefined) return <div className="skeleton h-40 rounded-2xl" />;
+  if (user === undefined) return <div className="skeleton h-full min-h-72 rounded-2xl" />;
   if (!user) {
     return (
-      <>
-        <ReviewForm />
-        <p className="mt-2 text-sm text-mute">
+      <ReviewForm footer={
+        <p className="text-sm text-mute">
           <Link href={loginHref("/komunitas")} className="font-bold text-cyan">Masuk</Link> agar ulasanmu berbadge Pengguna.
         </p>
-      </>
+      } />
     );
   }
   return <MemberForm key={user.id} userId={user.id} />;
@@ -73,24 +72,23 @@ function MemberForm({ userId }: { userId: string }) {
 
   return (
     <>
-    <form onSubmit={(e) => { e.preventDefault(); run(false); }} className="panel space-y-3">
-      <p className="font-bold">{mine ? "Ulasanmu" : "Beri ulasan"}</p>
+    <form onSubmit={(e) => { e.preventDefault(); run(false); }} className="panel flex h-full flex-col gap-3 !p-4 sm:!p-5">
+      <h2 className="font-head text-xl font-bold">Ulasanmu</h2>
       {!mine && <p className="text-xs text-mute">Ulasan pertama dari web memberi +{EXP_WEB_REVIEW.toLocaleString("id-ID")} EXP, sekali per akun.</p>}
-      <div className="flex gap-1">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" onClick={() => setRating(n)} aria-label={`${n} bintang`} aria-pressed={rating === n}>
-            <Star className={n <= rating ? "fill-star text-star" : "text-mute"} />
-          </button>
-        ))}
-      </div>
+      <StarInput value={rating} onChange={setRating} />
       <textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} rows={3}
-        placeholder="Ceritakan pendapatmu" aria-label="Komentar" className="w-full rounded-xl border border-line bg-bg p-3" />
+        placeholder="Ceritakan pendapatmu" aria-label="Komentar" className="min-h-[100px] w-full flex-1 resize-none rounded-xl border border-line bg-lift p-3" />
       <BanHint ban={ban} />
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <button className="btn" disabled={busy || !rating}>Kirim ulasan</button>
-        {mine && <button type="button" disabled={busy} onClick={() => run(true)} className="text-sm text-mute underline">Hapus</button>}
+        {mine && (
+          <button type="button" disabled={busy} onClick={() => run(true)}
+            className="rounded-xl border border-line bg-lift px-4 py-3 font-bold text-[#F43F5E] disabled:cursor-not-allowed disabled:text-mute">
+            Hapus
+          </button>
+        )}
       </div>
-      <p role="status" className="text-sm text-mute">{message}</p>
+      <p role="status" className="text-sm text-mute empty:hidden">{message}</p>
     </form>
     {alert && <BannedDialog ban={alert} onClose={close} />}
     </>

@@ -33,10 +33,11 @@ export const ExploreSkeleton = () => (
 
 export const RatingsSkeleton = () => (
   <Screen label="Memuat ulasan" className="space-y-4">
-    <div className="grid gap-3 sm:grid-cols-3">
-      {[0, 1, 2].map((i) => <Box key={i} className="h-28 rounded-2xl" />)}
+    <div className="grid gap-4 lg:grid-cols-12">
+      <Box className="h-80 rounded-2xl lg:col-span-5" />
+      <Box className="h-80 rounded-2xl lg:col-span-7" />
     </div>
-    <Box className="h-40 max-w-xl rounded-2xl" />
+    <Box className="h-10 rounded-full" />
   </Screen>
 );
 

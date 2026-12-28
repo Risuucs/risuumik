@@ -1,10 +1,8 @@
-import { ScrollReveal } from "@/components/ScrollReveal";
 import { Suspense } from "react";
 import { SegmentTabs } from "@/components/SegmentTabs";
 import { RatingsSkeleton } from "@/components/Skeletons";
 import { Chat } from "@/components/community/Chat";
 import { MyReview } from "@/components/community/MyReview";
-import { LiveStats } from "@/components/Live";
 import { Reviews } from "@/components/Reviews";
 import { db, type Review, type Stats } from "@/lib/public";
 
@@ -29,10 +27,7 @@ async function Ratings() {
     ? await Promise.all([db.from("public_app_stats").select("*").maybeSingle(), db.rpc("list_reviews")])
     : [null, null];
   return (
-    <>
-      <ScrollReveal><LiveStats initial={(stats?.data ?? null) as Stats | null} /></ScrollReveal>
-      <ScrollReveal className="mt-4 max-w-xl"><MyReview /></ScrollReveal>
-      <ScrollReveal><Reviews initial={(reviews?.data ?? []) as Review[]} /></ScrollReveal>
-    </>
+    <Reviews initial={(reviews?.data ?? []) as Review[]}
+      summary={{ stats: (stats?.data ?? null) as Stats | null, form: <MyReview /> }} />
   );
 }

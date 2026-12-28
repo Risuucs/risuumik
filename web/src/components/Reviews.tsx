@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { BadgeCheck, ChevronDown, Smartphone, Star, Trash2 } from "lucide-react";
+import { ReviewSummary } from "@/components/ReviewSummary";
+import { ScrollReveal } from "@/components/ScrollReveal";
 import { TitleBadge } from "@/components/TitleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { adminDelete, useDeveloper } from "@/lib/moderation";
-import { db, type Review } from "@/lib/public";
+import { db, type Review, type Stats } from "@/lib/public";
 import { useUser } from "@/lib/useUser";
 
 const PAGE = 6;
@@ -42,7 +44,11 @@ function Card({ review: r, onDelete }: { review: Review; onDelete?: () => void }
   );
 }
 
-export function Reviews({ initial }: { initial: Review[] }) {
+export function Reviews({ initial, summary }: {
+  initial: Review[];
+  /** Bila diisi, tampilkan bento statistik + formulir di atas filter. */
+  summary?: { stats: Stats | null; form: React.ReactNode };
+}) {
   const [loaded, setReviews] = useState(initial);
   // Ulasan yang dihapus moderator tidak muncul lagi walau `initial` masih dari cache.
   const [removed, setRemoved] = useState<string[]>([]);
@@ -68,17 +74,30 @@ export function Reviews({ initial }: { initial: Review[] }) {
   const shown = all ? matched : matched.slice(0, PAGE);
   const chips = [0, 5, 4, 3, 2, 1];
 
+  function pick(n: number) {
+    setFilter(n);
+    setAll(false);
+  }
+
   async function remove(id: string) {
     if (await adminDelete("review", id)) setRemoved((old) => [...old, id]);
   }
 
   return (
-    <div className="mt-8">
-      <div className="flex flex-wrap gap-2">
+    <div className={summary ? undefined : "mt-8"}>
+      {summary && (
+        <ScrollReveal className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-5">
+            <ReviewSummary initial={summary.stats} reviews={reviews} filter={filter} onFilter={pick} />
+          </div>
+          <div className="min-w-0 lg:col-span-7">{summary.form}</div>
+        </ScrollReveal>
+      )}
+      <div className={`-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden ${summary ? "mt-5" : ""}`}>
         {chips.map((n) => (
           <button key={n} type="button" aria-pressed={filter === n}
-            onClick={() => { setFilter(n); setAll(false); }}
-            className={`rounded-full border px-4 py-2 text-sm ${filter === n ? "border-blue bg-blue" : "border-cyan/30 text-mute"}`}>
+            onClick={() => pick(n)}
+            className={`shrink-0 rounded-full border px-4 py-2 text-sm ${filter === n ? "border-blue bg-blue" : "border-cyan/30 text-mute"}`}>
             {n ? `★ ${n} Bintang` : "Semua Ulasan"}
             <span className="ml-2 opacity-80">{n ? reviews.filter((r) => r.rating === n).length : reviews.length}</span>
           </button>

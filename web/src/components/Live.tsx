@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Star } from "lucide-react";
+import { StarInput } from "@/components/StarInput";
 import { db, type Stats } from "@/lib/public";
 
-export function LiveStats({ initial }: { initial: Stats | null }) {
+/** Statistik aplikasi, disegarkan tiap 30 detik. */
+export function useStats(initial: Stats | null) {
   const [stats, setStats] = useState(initial);
-  const [online, setOnline] = useState<number | null>(null);
+
+  useEffect(() => setStats(initial), [initial]);
 
   useEffect(() => {
     if (!db) return;
@@ -17,34 +19,32 @@ export function LiveStats({ initial }: { initial: Stats | null }) {
     };
     load();
     const timer = setInterval(load, 30000);
-    const channel = client.channel("risuumik:active_readers");
-    channel
-      .on("presence", { event: "sync" }, () => setOnline(Object.keys(channel.presenceState()).length))
-      .subscribe();
-    return () => {
-      clearInterval(timer);
-      client.removeChannel(channel);
-    };
+    return () => clearInterval(timer);
   }, []);
 
+  return stats;
+}
+
+export function LiveStats({ initial }: { initial: Stats | null }) {
+  const stats = useStats(initial);
   const items = [
     ["Total unduhan", stats ? stats.total_downloads.toLocaleString("id-ID") : "–"],
     [`Rating dari ${stats?.review_count ?? 0} ulasan`, stats?.average_rating != null ? `${Number(stats.average_rating).toFixed(1)} / 5` : "Belum ada"],
-    ["Sedang membaca", online ?? "–"],
   ];
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3">
       {items.map(([label, value]) => (
-        <div key={String(label)} className="panel">
-          <p className="font-head text-4xl font-extrabold tabular-nums text-cyan">{value}</p>
-          <p className="text-mute">{label}</p>
+        <div key={label} className="panel min-w-0 !p-4 sm:!p-5">
+          <p className="break-words font-head text-2xl font-extrabold tabular-nums text-cyan sm:text-4xl">{value}</p>
+          <p className="text-sm text-mute sm:text-base">{label}</p>
         </div>
       ))}
     </div>
   );
 }
 
-export function ReviewForm() {
+/** Formulir tamu. `footer` = keterangan tambahan di dalam kartu. */
+export function ReviewForm({ footer }: { footer?: React.ReactNode }) {
   const router = useRouter();
   const [rating, setRating] = useState(0);
   const [message, setMessage] = useState("");
@@ -73,20 +73,16 @@ export function ReviewForm() {
     setBusy(false);
   }
 
-  const field = "w-full rounded-xl border border-cyan/20 bg-bg p-3";
+  const field = "w-full rounded-xl border border-line bg-lift p-3";
   return (
-    <form onSubmit={send} className="panel space-y-3">
-      <div className="flex gap-1">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" onClick={() => setRating(n)} aria-label={`${n} bintang`} aria-pressed={rating === n}>
-            <Star className={n <= rating ? "fill-star text-star" : "text-mute"} />
-          </button>
-        ))}
-      </div>
+    <form onSubmit={send} className="panel flex h-full flex-col gap-3 !p-4 sm:!p-5">
+      <h2 className="font-head text-xl font-bold">Ulasanmu</h2>
+      <StarInput value={rating} onChange={setRating} />
       <input name="name" required maxLength={40} placeholder="Nama" aria-label="Nama" className={field} />
-      <textarea name="comment" maxLength={1000} rows={3} placeholder="Ceritakan pendapatmu" aria-label="Komentar" className={field} />
-      <button className="btn" disabled={busy || !rating}>Kirim ulasan</button>
-      <p role="status" className="text-sm text-mute">{message}</p>
+      <textarea name="comment" maxLength={1000} rows={3} placeholder="Ceritakan pendapatmu" aria-label="Komentar" className={`${field} min-h-[100px] flex-1 resize-none`} />
+      <button className="btn self-start" disabled={busy || !rating}>Kirim ulasan</button>
+      <p role="status" className="text-sm text-mute empty:hidden">{message}</p>
+      {footer}
     </form>
   );
 }
