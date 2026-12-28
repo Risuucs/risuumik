@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Composer, MESSAGE_COLUMNS, MessageList, type Message } from "./Messages";
 import { loginHref } from "@/lib/auth";
-import { adminDelete, banMessage, useDeveloper } from "@/lib/moderation";
+import { BanHint, BannedDialog } from "@/components/BanNotice";
+import { adminDelete, useBan, useDeveloper } from "@/lib/moderation";
 import { supabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/useUser";
 
@@ -13,6 +14,7 @@ export function Comments({ comicKey }: { comicKey: string }) {
   const [items, setItems] = useState<Message[] | null>(null);
   const [failed, setFailed] = useState(false);
   const developer = useDeveloper(user?.id);
+  const { ban, alert, blocked, close } = useBan(user?.id);
   const drop = (id: unknown) => setItems((old) => old?.filter((m) => m.id !== id) ?? null);
 
   const reload = useCallback(async () => {
@@ -41,7 +43,7 @@ export function Comments({ comicKey }: { comicKey: string }) {
 
   async function send(content: string) {
     const res = await supabase()!.from("chapter_comments").insert({ user_id: user!.id, comic_key: comicKey, content });
-    if (res.error) return (await banMessage(res.error)) ?? "Komentar gagal dikirim.";
+    if (res.error) return (await blocked(res.error)) ? "Komentar tidak terkirim." : "Komentar gagal dikirim.";
     await reload();
     return "";
   }
@@ -64,10 +66,14 @@ export function Comments({ comicKey }: { comicKey: string }) {
         <MessageList items={items} me={user?.id} moderator={developer} onDelete={remove} />
       )}
       {user ? (
-        <Composer max={1000} placeholder="Tulis komentar..." onSend={send} />
+        <>
+          <BanHint ban={ban} />
+          <Composer max={1000} placeholder="Tulis komentar..." onSend={send} />
+        </>
       ) : (
         user === null && <Link href={loginHref(`/komik/${comicKey}`)} className="mt-3 inline-block font-bold text-cyan">Masuk untuk berkomentar</Link>
       )}
+      {alert && <BannedDialog ban={alert} onClose={close} />}
     </div>
   );
 }

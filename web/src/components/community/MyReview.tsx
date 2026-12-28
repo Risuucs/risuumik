@@ -6,7 +6,8 @@ import { Star } from "lucide-react";
 import { ReviewForm } from "@/components/Live";
 import { loginHref } from "@/lib/auth";
 import { EXP_WEB_REVIEW } from "@/lib/level";
-import { banMessage } from "@/lib/moderation";
+import { BanHint, BannedDialog } from "@/components/BanNotice";
+import { useBan } from "@/lib/moderation";
 import { supabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/useUser";
 
@@ -24,11 +25,12 @@ export function MyReview() {
       </>
     );
   }
-  return <MemberForm key={user.id} />;
+  return <MemberForm key={user.id} userId={user.id} />;
 }
 
-function MemberForm() {
+function MemberForm({ userId }: { userId: string }) {
   const router = useRouter();
+  const { ban, alert, blocked, close } = useBan(userId);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [mine, setMine] = useState(false);
@@ -55,7 +57,7 @@ function MemberForm() {
       ? await sb.rpc("delete_app_review")
       : await sb.rpc("submit_web_review", { p_rating: rating, p_comment: comment });
     if (error) {
-      setMessage((await banMessage(error)) ?? (error.message.includes("terlalu_sering") ? "Terlalu sering mengubah ulasan. Coba lagi nanti." : "Ulasan gagal disimpan."));
+      setMessage((await blocked(error)) ? "Ulasan tidak terkirim." : error.message.includes("terlalu_sering") ? "Terlalu sering mengubah ulasan. Coba lagi nanti." : "Ulasan gagal disimpan.");
     } else {
       setMine(!remove);
       if (remove) {
@@ -70,6 +72,7 @@ function MemberForm() {
   }
 
   return (
+    <>
     <form onSubmit={(e) => { e.preventDefault(); run(false); }} className="panel space-y-3">
       <p className="font-bold">{mine ? "Ulasanmu" : "Beri ulasan"}</p>
       {!mine && <p className="text-xs text-mute">Ulasan pertama dari web memberi +{EXP_WEB_REVIEW.toLocaleString("id-ID")} EXP, sekali per akun.</p>}
@@ -82,11 +85,14 @@ function MemberForm() {
       </div>
       <textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} rows={3}
         placeholder="Ceritakan pendapatmu" aria-label="Komentar" className="w-full rounded-xl border border-line bg-bg p-3" />
+      <BanHint ban={ban} />
       <div className="flex gap-3">
         <button className="btn" disabled={busy || !rating}>Kirim ulasan</button>
         {mine && <button type="button" disabled={busy} onClick={() => run(true)} className="text-sm text-mute underline">Hapus</button>}
       </div>
       <p role="status" className="text-sm text-mute">{message}</p>
     </form>
+    {alert && <BannedDialog ban={alert} onClose={close} />}
+    </>
   );
 }

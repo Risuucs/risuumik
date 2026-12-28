@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Composer, MESSAGE_COLUMNS, MessageList, type Message } from "./Messages";
 import { Guest } from "@/components/auth/Guest";
-import { adminDelete, banMessage, useDeveloper } from "@/lib/moderation";
+import { BanHint, BannedDialog } from "@/components/BanNotice";
+import { adminDelete, useBan, useDeveloper } from "@/lib/moderation";
 import { supabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/useUser";
 
@@ -17,6 +18,7 @@ export function Chat() {
   const [items, setItems] = useState<Message[] | null>(null);
   const [failed, setFailed] = useState(false);
   const developer = useDeveloper(user?.id);
+  const { ban, alert, blocked, close } = useBan(user?.id);
   const drop = (id: unknown) => setItems((old) => old?.filter((m) => m.id !== id) ?? null);
 
   const reload = useCallback(async () => {
@@ -47,7 +49,11 @@ export function Chat() {
 
   async function send(content: string) {
     const res = await supabase()!.from("global_messages").insert({ user_id: user!.id, content });
-    if (res.error) return (await banMessage(res.error)) ?? limits.find(([code]) => res.error.message.includes(code))?.[1] ?? "Pesan gagal dikirim.";
+    if (res.error) {
+      // Pesan status tidak kosong agar Composer mengembalikan teks yang diketik.
+      if (await blocked(res.error)) return "Pesan tidak terkirim.";
+      return limits.find(([code]) => res.error.message.includes(code))?.[1] ?? "Pesan gagal dikirim.";
+    }
     await reload();
     return "";
   }
@@ -72,7 +78,9 @@ export function Chat() {
           <MessageList items={[...items].reverse()} me={user.id} moderator={developer} onDelete={remove} />
         )}
       </div>
+      <BanHint ban={ban} />
       <Composer max={500} placeholder="Tulis pesan..." onSend={send} />
+      {alert && <BannedDialog ban={alert} onClose={close} />}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { BanNotice } from "@/components/BanNotice";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CalendarDays, Download, ShieldCheck, Smartphone } from "lucide-react";
@@ -51,6 +52,7 @@ export default async function Page() {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       {title}
+      <BanNotice userId={user.id} />
       <section className="panel">
         <TitleInfoToggle avatar={<UserAvatar name={p.username} url={p.avatar_url} size={64} />}
           username={p.username} handle={`@${p.username} ${p.tag_code}`} exp={p.exp} developer={p.is_developer} />
