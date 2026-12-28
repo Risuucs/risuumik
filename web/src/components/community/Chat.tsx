@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Composer, MESSAGE_COLUMNS, MessageList, type Message } from "./Messages";
 import { Guest } from "@/components/auth/Guest";
+import { adminDelete, banMessage, useDeveloper } from "@/lib/moderation";
 import { supabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/useUser";
 
@@ -15,6 +16,8 @@ export function Chat() {
   const user = useUser();
   const [items, setItems] = useState<Message[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const developer = useDeveloper(user?.id);
+  const drop = (id: unknown) => setItems((old) => old?.filter((m) => m.id !== id) ?? null);
 
   const reload = useCallback(async () => {
     const res = await supabase()?.from("global_messages").select(MESSAGE_COLUMNS).order("created_at", { ascending: false }).limit(50);
@@ -28,7 +31,11 @@ export function Chat() {
     if (!user || !sb) return;
     reload();
     const channel = sb.channel("web:global_messages")
-      .on("postgres_changes", { event: "*", schema: "public", table: "global_messages" }, () => reload())
+      .on("postgres_changes", { event: "*", schema: "public", table: "global_messages" }, (change) => {
+        // Pesan yang dihapus langsung hilang, tanpa menunggu muat ulang.
+        if (change.eventType === "DELETE") drop(change.old.id);
+        reload();
+      })
       .subscribe();
     return () => {
       sb.removeChannel(channel);
@@ -40,12 +47,14 @@ export function Chat() {
 
   async function send(content: string) {
     const res = await supabase()!.from("global_messages").insert({ user_id: user!.id, content });
-    if (res.error) return limits.find(([code]) => res.error.message.includes(code))?.[1] ?? "Pesan gagal dikirim.";
+    if (res.error) return (await banMessage(res.error)) ?? limits.find(([code]) => res.error.message.includes(code))?.[1] ?? "Pesan gagal dikirim.";
     await reload();
     return "";
   }
-  async function remove(id: string) {
-    await supabase()!.from("global_messages").delete().eq("id", id);
+  async function remove(m: Message) {
+    if (m.user_id === user!.id) await supabase()!.from("global_messages").delete().eq("id", m.id);
+    else if (await adminDelete("message", m.id)) drop(m.id);
+    else return;
     reload();
   }
 
@@ -60,7 +69,7 @@ export function Chat() {
         ) : !items.length ? (
           <p className="text-sm text-mute">Belum ada pesan.</p>
         ) : (
-          <MessageList items={[...items].reverse()} me={user.id} onDelete={remove} />
+          <MessageList items={[...items].reverse()} me={user.id} moderator={developer} onDelete={remove} />
         )}
       </div>
       <Composer max={500} placeholder="Tulis pesan..." onSend={send} />

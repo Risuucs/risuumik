@@ -14,7 +14,13 @@ export interface Message {
 
 export const MESSAGE_COLUMNS = "id, user_id, content, created_at, profiles(username, avatar_url, level, is_developer)";
 
-export function MessageList({ items, me, onDelete }: { items: Message[]; me?: string; onDelete: (id: string) => void }) {
+export function MessageList({ items, me, moderator, onDelete }: {
+  items: Message[];
+  me?: string;
+  /** Developer: tombol hapus juga tampil di pesan orang lain. */
+  moderator?: boolean;
+  onDelete: (message: Message) => void;
+}) {
   return (
     <ul className="space-y-2">
       {items.map((m) => (
@@ -27,8 +33,8 @@ export function MessageList({ items, me, onDelete }: { items: Message[]; me?: st
                 {m.profiles && <TitleBadge size="sm" level={m.profiles.level} developer={m.profiles.is_developer} />}
                 <span className="shrink-0 text-dim">{relativeTime(m.created_at)}</span>
               </div>
-              {m.user_id === me && (
-                <button type="button" aria-label="Hapus pesan" onClick={() => onDelete(m.id)} className="shrink-0 text-mute"><Trash2 size={14} /></button>
+              {(m.user_id === me || moderator) && (
+                <button type="button" aria-label="Hapus pesan" onClick={() => onDelete(m)} className="shrink-0 text-mute"><Trash2 size={14} /></button>
               )}
             </div>
             <p className="mt-1 whitespace-pre-wrap break-words text-sm">{m.content}</p>

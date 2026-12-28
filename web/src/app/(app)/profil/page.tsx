@@ -1,7 +1,7 @@
 import { ScrollReveal } from "@/components/ScrollReveal";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CalendarDays, Download, Smartphone } from "lucide-react";
+import { CalendarDays, Download, ShieldCheck, Smartphone } from "lucide-react";
 import { Guest } from "@/components/auth/Guest";
 import { SignOut } from "@/components/auth/SignOut";
 import { LevelBar } from "@/components/profile/LevelBar";
@@ -56,6 +56,11 @@ export default async function Page() {
           username={p.username} handle={`@${p.username} ${p.tag_code}`} exp={p.exp} developer={p.is_developer} />
         <LevelBar exp={p.exp} />
       </section>
+      {p.is_developer && (
+        <Link href="/admin" className="press flex items-center gap-3 rounded-2xl border border-line bg-card p-3 font-bold">
+          <ShieldCheck className="shrink-0 text-cyan" aria-hidden />Panel Admin
+        </Link>
+      )}
       <ScrollReveal>
         <section className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3">
           <CalendarDays className="shrink-0 text-cyan" aria-hidden />

@@ -6,6 +6,7 @@ import { Star } from "lucide-react";
 import { ReviewForm } from "@/components/Live";
 import { loginHref } from "@/lib/auth";
 import { EXP_WEB_REVIEW } from "@/lib/level";
+import { banMessage } from "@/lib/moderation";
 import { supabase } from "@/lib/supabase/client";
 import { useUser } from "@/lib/useUser";
 
@@ -54,7 +55,7 @@ function MemberForm() {
       ? await sb.rpc("delete_app_review")
       : await sb.rpc("submit_web_review", { p_rating: rating, p_comment: comment });
     if (error) {
-      setMessage(error.message.includes("terlalu_sering") ? "Terlalu sering mengubah ulasan. Coba lagi nanti." : "Ulasan gagal disimpan.");
+      setMessage((await banMessage(error)) ?? (error.message.includes("terlalu_sering") ? "Terlalu sering mengubah ulasan. Coba lagi nanti." : "Ulasan gagal disimpan."));
     } else {
       setMine(!remove);
       if (remove) {

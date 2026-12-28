@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
-import { BadgeCheck, ChevronDown, Smartphone, Star } from "lucide-react";
+import { BadgeCheck, ChevronDown, Smartphone, Star, Trash2 } from "lucide-react";
 import { TitleBadge } from "@/components/TitleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
+import { adminDelete, useDeveloper } from "@/lib/moderation";
 import { db, type Review } from "@/lib/public";
+import { useUser } from "@/lib/useUser";
 
 const PAGE = 6;
 
-function Card({ review: r }: { review: Review }) {
+function Card({ review: r, onDelete }: { review: Review; onDelete?: () => void }) {
   return (
     <li className="pop panel flex min-w-0 flex-col gap-3 break-words">
       <div className="flex items-start gap-3">
@@ -19,6 +21,9 @@ function Card({ review: r }: { review: Review }) {
             <div className="mt-1 flex"><TitleBadge size="sm" level={r.level} developer={r.is_developer} /></div>
           )}
         </div>
+        {onDelete && (
+          <button type="button" aria-label={`Hapus ulasan ${r.name}`} onClick={onDelete} className="shrink-0 text-mute"><Trash2 size={16} /></button>
+        )}
       </div>
       <p aria-label={`${r.rating} dari 5 bintang`} className="flex items-center gap-1">
         {[1, 2, 3, 4, 5].map((n) => (
@@ -38,7 +43,11 @@ function Card({ review: r }: { review: Review }) {
 }
 
 export function Reviews({ initial }: { initial: Review[] }) {
-  const [reviews, setReviews] = useState(initial);
+  const [loaded, setReviews] = useState(initial);
+  // Ulasan yang dihapus moderator tidak muncul lagi walau `initial` masih dari cache.
+  const [removed, setRemoved] = useState<string[]>([]);
+  const developer = useDeveloper(useUser()?.id);
+  const reviews = loaded.filter((r) => !removed.includes(r.id));
   const [filter, setFilter] = useState(0);
   const [all, setAll] = useState(false);
 
@@ -59,6 +68,10 @@ export function Reviews({ initial }: { initial: Review[] }) {
   const shown = all ? matched : matched.slice(0, PAGE);
   const chips = [0, 5, 4, 3, 2, 1];
 
+  async function remove(id: string) {
+    if (await adminDelete("review", id)) setRemoved((old) => [...old, id]);
+  }
+
   return (
     <div className="mt-8">
       <div className="flex flex-wrap gap-2">
@@ -75,7 +88,7 @@ export function Reviews({ initial }: { initial: Review[] }) {
         <p className="mt-5 text-mute">{filter ? "Belum ada ulasan dengan bintang ini." : "Belum ada ulasan. Jadilah yang pertama."}</p>
       ) : (
         <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {shown.map((r) => <Card key={r.id} review={r} />)}
+          {shown.map((r) => <Card key={r.id} review={r} onDelete={developer ? () => remove(r.id) : undefined} />)}
         </ul>
       )}
       {matched.length > PAGE && (
