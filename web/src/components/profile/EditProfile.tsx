@@ -1,30 +1,65 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ImagePlus } from "lucide-react";
+import { AvatarCrop } from "@/components/profile/AvatarCrop";
+import { UserAvatar } from "@/components/UserAvatar";
 import { supabase } from "@/lib/supabase/client";
 
-/** Perkecil ke maksimal 512 px JPEG; bucket membatasi 2 MB. */
-async function toJpeg(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return new Promise((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error("gagal"))), "image/jpeg", 0.85));
-}
+const OPEN_IN_BROWSER = "Bila dibuka dari WhatsApp atau Instagram, buka lewat Chrome atau Safari.";
+const LOAD_ERROR = `Gagal memproses gambar. Coba foto JPG, PNG, atau WebP lain. ${OPEN_IN_BROWSER}`;
+/** Peramban di dalam aplikasi yang sering memblokir pemilih file. */
+const IN_APP = /FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/;
 
-export function EditProfile({ userId, username, petName }: { userId: string; username: string; petName: string }) {
+export function EditProfile({ userId, username, petName, avatarUrl }: {
+  userId: string; username: string; petName: string; avatarUrl: string | null;
+}) {
   const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const latest = useRef(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [photoNote, setPhotoNote] = useState("");
+  const [picked, setPicked] = useState<HTMLImageElement | null>(null);
+  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
+
+  // Object URL dilepas saat diganti, dibatalkan, atau komponen ditutup.
+  useEffect(() => () => { if (picked) URL.revokeObjectURL(picked.src); }, [picked]);
+  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
+
+  function openPicker() {
+    const node = input.current!;
+    node.value = ""; // foto yang sama bisa dipilih lagi
+    setPhotoNote(IN_APP.test(navigator.userAgent) ? `Jika galeri tidak terbuka: ${OPEN_IN_BROWSER}` : "");
+    node.click();
+  }
+
+  function load(file: File | undefined) {
+    if (!file) return;
+    const id = ++latest.current;
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    const fail = () => {
+      URL.revokeObjectURL(url);
+      if (id !== latest.current) return;
+      setPicked(null);
+      setPhotoNote(LOAD_ERROR);
+    };
+    image.onload = () => {
+      if (!image.naturalWidth || !image.naturalHeight) return fail();
+      if (id !== latest.current) return URL.revokeObjectURL(url);
+      setPhotoNote("");
+      setPicked(image);
+    };
+    image.onerror = fail;
+    image.src = url;
+  }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const sb = supabase();
     if (!sb) return;
     const data = new FormData(e.currentTarget);
-    const file = data.get("avatar");
     const changes: Record<string, string> = {
       username: String(data.get("username")).trim(),
       pet_name: String(data.get("pet")).trim(),
@@ -32,22 +67,28 @@ export function EditProfile({ userId, username, petName }: { userId: string; use
     setBusy(true);
     setMessage("");
     try {
-      if (file instanceof File && file.size) {
+      if (photo) {
         // Path sama dengan aplikasi, jadi foto lama tertimpa.
         const path = `${userId}/avatar.jpg`;
         const bucket = sb.storage.from("avatars");
-        const { error } = await bucket.upload(path, await toJpeg(file), { upsert: true, contentType: "image/jpeg" });
-        if (error) throw error;
+        const { error } = await bucket.upload(path, photo.blob, { upsert: true, contentType: "image/jpeg" })
+          .catch((error: unknown) => ({ error }));
+        if (error) {
+          setMessage("Gagal mengunggah foto. Periksa koneksi lalu coba Simpan lagi.");
+          return;
+        }
         changes.avatar_url = `${bucket.getPublicUrl(path).data.publicUrl}?v=${Date.now()}`;
       }
       const { error } = await sb.from("profiles").update(changes).eq("id", userId);
       if (error) throw error;
+      setPhoto(null);
       setMessage("Profil tersimpan.");
       router.refresh();
     } catch {
-      setMessage("Gagal menyimpan profil. Periksa isian dan koneksi.");
+      setMessage("Gagal menyimpan data profil. Periksa isian dan koneksi.");
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   const field = "mt-1 w-full rounded-lg border border-line bg-lift p-2.5 text-ink";
@@ -57,10 +98,29 @@ export function EditProfile({ userId, username, petName }: { userId: string; use
       <form onSubmit={submit} className="mt-3 space-y-3 text-sm text-mute">
         <label className="block">Username<input name="username" defaultValue={username} required maxLength={30} pattern=".*\S.*" className={field} /></label>
         <label className="block">Nama pet<input name="pet" defaultValue={petName} required maxLength={20} pattern=".*\S.*" className={field} /></label>
-        <label className="block">Foto profil<input name="avatar" type="file" accept="image/jpeg,image/png,image/webp" className={field} /></label>
+        <fieldset>
+          <legend>Foto profil</legend>
+          <div className="mt-2 flex items-center gap-4">
+            <UserAvatar name={username} url={photo?.url ?? avatarUrl} size={80} />
+            <div className="min-w-0 flex-1">
+              <button type="button" onClick={openPicker} disabled={busy} className="btn w-full !px-3">
+                <ImagePlus size={18} className="shrink-0" aria-hidden />{photo ? "Ganti Foto" : "Pilih Foto dari Galeri"}
+              </button>
+              <p className="mt-1.5 text-xs text-dim">Format JPG, PNG, WebP • Maks. 2 MB</p>
+              {photo && <p className="text-xs text-cyan">Foto baru belum disimpan. Tekan Simpan.</p>}
+            </div>
+          </div>
+          <input ref={input} type="file" accept="image/*" hidden onChange={(e) => load(e.target.files?.[0])} />
+          <p role="alert" className="mt-1.5 text-xs">{photoNote}</p>
+        </fieldset>
         <button className="btn w-full" disabled={busy}>{busy ? "Menyimpan..." : "Simpan"}</button>
         <p role="status">{message}</p>
       </form>
+      {picked && (
+        <AvatarCrop image={picked} onReplace={openPicker} onCancel={() => setPicked(null)}
+          onApply={(blob) => { setPhoto({ blob, url: URL.createObjectURL(blob) }); setPicked(null); setMessage(""); }}
+          onError={() => { setPicked(null); setPhotoNote(LOAD_ERROR); }} />
+      )}
     </details>
   );
 }

@@ -82,7 +82,7 @@ export default async function Page() {
           </div>
         ))}
       </dl>
-      <EditProfile userId={user.id} username={p.username} petName={p.pet_name} />
+      <EditProfile userId={user.id} username={p.username} petName={p.pet_name} avatarUrl={p.avatar_url} />
       <ReaderSettings sources={providers.map((s) => s.name)} />
       <SignOut />
       <Suspense><Footer /></Suspense>
