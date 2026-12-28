@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/ScrollReveal";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CalendarDays, Download, Smartphone } from "lucide-react";
@@ -63,28 +64,32 @@ export default async function Page() {
         </div>
         <LevelBar exp={p.exp} />
       </section>
-      <section className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3">
-        <CalendarDays className="shrink-0 text-cyan" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] text-mute">Bergabung</p>
-          <p className="truncate font-bold">{joinedDate(p.created_at)}</p>
-        </div>
-        <div className="text-right">
-          <p className="text-[11px] text-mute">Umur akun</p>
-          <p className="font-bold text-cyan">{accountAge(p.created_at)}</p>
-        </div>
-      </section>
-      <dl className="grid grid-cols-3 gap-2 text-center tabular-nums">
-        {numbers.map(([label, value]) => (
-          <div key={label} className="flex min-w-0 flex-col-reverse justify-end rounded-xl border border-line bg-card px-1 py-2.5">
-            <dt className="text-[11px] leading-tight text-mute">{label}</dt>
-            <dd className="truncate font-bold text-cyan">{value}</dd>
+      <ScrollReveal>
+        <section className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3">
+          <CalendarDays className="shrink-0 text-cyan" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] text-mute">Bergabung</p>
+            <p className="truncate font-bold">{joinedDate(p.created_at)}</p>
           </div>
-        ))}
-      </dl>
+          <div className="text-right">
+            <p className="text-[11px] text-mute">Umur akun</p>
+            <p className="font-bold text-cyan">{accountAge(p.created_at)}</p>
+          </div>
+        </section>
+      </ScrollReveal>
+      <ScrollReveal index={1}>
+        <dl className="grid grid-cols-3 gap-2 text-center tabular-nums">
+          {numbers.map(([label, value]) => (
+            <div key={label} className="flex min-w-0 flex-col-reverse justify-end rounded-xl border border-line bg-card px-1 py-2.5">
+              <dt className="text-[11px] leading-tight text-mute">{label}</dt>
+              <dd className="truncate font-bold text-cyan">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </ScrollReveal>
       <EditProfile userId={user.id} username={p.username} petName={p.pet_name} avatarUrl={p.avatar_url} />
-      <ReaderSettings sources={providers.map((s) => s.name)} />
-      <SignOut />
+      <ScrollReveal><ReaderSettings sources={providers.map((s) => s.name)} /></ScrollReveal>
+      <ScrollReveal><SignOut /></ScrollReveal>
       <Suspense><Footer /></Suspense>
     </div>
   );

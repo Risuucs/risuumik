@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/ScrollReveal";
 import Link from "next/link";
 import { FadeImage } from "./FadeImage";
 import { Suspense } from "react";
@@ -17,7 +18,7 @@ export function ComicGrid({ items }: { items: ComicSummary[] }) {
   return (
     <ul className={grid}>
       {items.map((c, i) => (
-        <li key={comicKey(c.sourceId, c.id)} className="min-w-0">
+        <ScrollReveal as="li" index={i % 5} key={comicKey(c.sourceId, c.id)} className="min-w-0">
           <Link href={`/komik/${comicKey(c.sourceId, c.id)}`} className="lift group block rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan">
             <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-line bg-card group-hover:border-cyan">
               <FadeImage src={c.cover} priority={i < 5} className="size-full" />
@@ -36,7 +37,7 @@ export function ComicGrid({ items }: { items: ComicSummary[] }) {
               <ChapterPills sourceId={c.sourceId} comicId={c.id} />
             </Suspense>
           </Link>
-        </li>
+        </ScrollReveal>
       ))}
     </ul>
   );

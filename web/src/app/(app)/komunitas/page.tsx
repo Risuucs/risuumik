@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/ScrollReveal";
 import { Suspense } from "react";
 import { SegmentTabs } from "@/components/SegmentTabs";
 import { RatingsSkeleton } from "@/components/Skeletons";
@@ -29,9 +30,9 @@ async function Ratings() {
     : [null, null];
   return (
     <>
-      <LiveStats initial={(stats?.data ?? null) as Stats | null} />
-      <div className="mt-4 max-w-xl"><MyReview /></div>
-      <Reviews initial={(reviews?.data ?? []) as Review[]} />
+      <ScrollReveal><LiveStats initial={(stats?.data ?? null) as Stats | null} /></ScrollReveal>
+      <ScrollReveal className="mt-4 max-w-xl"><MyReview /></ScrollReveal>
+      <ScrollReveal><Reviews initial={(reviews?.data ?? []) as Review[]} /></ScrollReveal>
     </>
   );
 }

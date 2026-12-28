@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/ScrollReveal";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ComicGrid, GridSkeleton } from "@/components/ComicGrid";
@@ -57,6 +58,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Par
       <Suspense key={`${active}:${page}`} fallback={<GridSkeleton />}>
         <Results tab={active} filter={filter} page={page} />
       </Suspense>
+      <ScrollReveal>
       <p className="mt-8 text-center text-xs text-dim">
         Katalog dan gambar dari{" "}
         {providers.map((p, i) => (
@@ -67,6 +69,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Par
         ))}
         . Terjemahan milik kelompok penerjemah masing-masing.
       </p>
+      </ScrollReveal>
     </>
   );
 }

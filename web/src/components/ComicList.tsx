@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/ScrollReveal";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Bookmark, Star } from "lucide-react";
@@ -16,13 +17,13 @@ export function ComicList({ items, stats, language }: {
 }) {
   const batch = latestBatch(items, language);
   return (
-    <ul className="stagger grid gap-3 md:grid-cols-2">
+    <ul className="grid gap-3 md:grid-cols-2">
       {items.map((c, i) => {
         const key = comicKey(c.sourceId, c.id);
         const s = stats[key];
         const meta = [c.type && types[c.type], c.status && statuses[c.status]].filter(Boolean).join(" · ");
         return (
-          <li key={key} className="enter min-w-0">
+          <ScrollReveal as="li" index={i % 2} key={key} className="min-w-0">
             <Link href={`/komik/${key}`} className="lift flex h-full gap-3 rounded-2xl border border-line bg-card p-3 hover:border-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan">
               <FadeImage src={c.cover} priority={i < 2} className="h-28 w-20 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1">
@@ -44,7 +45,7 @@ export function ComicList({ items, stats, language }: {
                 </Suspense>
               </div>
             </Link>
-          </li>
+          </ScrollReveal>
         );
       })}
     </ul>

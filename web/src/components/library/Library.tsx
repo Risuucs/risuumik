@@ -1,4 +1,5 @@
 "use client";
+import { ScrollReveal } from "@/components/ScrollReveal";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Guest } from "@/components/auth/Guest";
@@ -90,7 +91,7 @@ function Grid({ rows, empty, onWeb, coverOf }: Helpers & { rows: Favorite[]; emp
   if (!rows.length) return <Empty text={empty} />;
   return (
     <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-      {rows.map((r) => {
+      {rows.map((r, i) => {
         const card = (
           <>
             <Cover src={coverOf(r)} className="aspect-[3/4] w-full" />
@@ -98,13 +99,13 @@ function Grid({ rows, empty, onWeb, coverOf }: Helpers & { rows: Favorite[]; emp
           </>
         );
         return (
-          <li key={`${r.source_id}:${r.comic_slug}`} className="min-w-0">
+          <ScrollReveal as="li" index={i % 5} key={`${r.source_id}:${r.comic_slug}`} className="min-w-0">
             {onWeb(r.source_id) ? (
               <Link href={`/komik/${r.source_id}:${r.comic_slug}`} className="lift block rounded-lg">{card}</Link>
             ) : (
               <div>{card}<Elsewhere /></div>
             )}
-          </li>
+          </ScrollReveal>
         );
       })}
     </ul>
@@ -115,7 +116,7 @@ function History({ rows, onWeb, coverOf }: Helpers & { rows: HistoryRow[] }) {
   if (!rows.length) return <Empty text="Belum ada riwayat baca." />;
   return (
     <ul className="grid gap-2 md:grid-cols-2">
-      {rows.map((r) => {
+      {rows.map((r, i) => {
         const card = (
           <>
             <Cover src={coverOf(r)} className="h-20 w-14 shrink-0" />
@@ -131,13 +132,13 @@ function History({ rows, onWeb, coverOf }: Helpers & { rows: HistoryRow[] }) {
         );
         const box = "flex gap-3 rounded-2xl border border-line bg-card p-3";
         return (
-          <li key={`${r.source_id}:${r.comic_slug}`} className="min-w-0">
+          <ScrollReveal as="li" index={i % 2} key={`${r.source_id}:${r.comic_slug}`} className="min-w-0">
             {onWeb(r.source_id) ? (
               <Link href={`/baca/${r.source_id}:${r.chapter_slug}`} prefetch={false} className={`lift ${box} hover:border-cyan`}>{card}</Link>
             ) : (
               <div className={box}>{card}</div>
             )}
-          </li>
+          </ScrollReveal>
         );
       })}
     </ul>

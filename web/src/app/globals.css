@@ -34,6 +34,11 @@ html{scroll-behavior:smooth;scroll-padding-top:5rem;color-scheme:dark}
   .lift:hover .cover-img{transform:scale(1.04)}
  }
 
+ /* Muncul saat digulir (ScrollReveal). Di luar aturan ini isi selalu terlihat. */
+ [data-reveal="wait"]{opacity:0;transform:translateY(16px)}
+ [data-reveal="wait"]:focus-within{opacity:1;transform:none}
+ [data-reveal="in"]{transition:opacity .5s cubic-bezier(.22,1,.36,1) var(--delay),transform .5s cubic-bezier(.22,1,.36,1) var(--delay)}
+
  /* Tombol, chip, tab. */
  button:not(:disabled),.btn,.press{transition:transform .3s cubic-bezier(.34,1.56,.64,1),background-color .2s,border-color .2s,color .2s,box-shadow .3s;-webkit-tap-highlight-color:transparent}
  button:not(:disabled):active,.btn:active,.press:active{transform:scale(.98);transition-duration:.07s}

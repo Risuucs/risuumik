@@ -2,8 +2,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, Bookmark, LayoutGrid, MessageSquare, User } from "lucide-react";
+import { navHidden } from "@/lib/scroll";
+import { useBusy, useScrollState } from "@/lib/useScrollState";
 
-const tabs = [
+export const tabs = [
   ["/", "Home", LayoutGrid],
   ["/komik", "Komik", BookOpen],
   ["/pustaka", "Pustaka", Bookmark],
@@ -11,7 +13,7 @@ const tabs = [
   ["/profil", "Profil", User],
 ] as const;
 
-const isActive = (path: string, href: string) =>
+export const isActive = (path: string, href: string) =>
   href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
 
 /** Menu di header, hanya layar lebar. */
@@ -35,8 +37,9 @@ export function TopNav() {
 /** Pill melayang di bawah, hanya layar HP. */
 export function BottomNav() {
   const path = usePathname();
+  const hidden = navHidden(useScrollState(), useBusy());
   return (
-    <nav aria-label="Utama" className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 rounded-full border border-line bg-card/85 px-2 backdrop-blur-md md:hidden">
+    <nav aria-label="Utama" className={`fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 rounded-full border border-line bg-card/85 px-2 backdrop-blur-md motion-safe:transition-transform motion-safe:duration-[240ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden ${hidden ? "translate-y-[calc(100%+1rem+env(safe-area-inset-bottom))] focus-within:translate-y-0" : ""}`}>
       <ul className="flex">
         {tabs.map(([href, label, Icon]) => {
           const active = isActive(path, href);
