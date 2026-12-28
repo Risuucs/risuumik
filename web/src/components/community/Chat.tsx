@@ -35,7 +35,7 @@ export function Chat() {
     };
   }, [user, reload]);
 
-  if (user === undefined) return <div className="skeleton h-40 rounded-xl" />;
+  if (user === undefined) return <div className="skeleton h-40 rounded-2xl" />;
   if (!user) return <Guest title="Masuk untuk ikut obrolan" text="Obrolan hanya bisa dibaca pengguna yang sudah masuk." next="/komunitas?tab=obrolan" />;
 
   async function send(content: string) {

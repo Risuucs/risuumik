@@ -157,7 +157,7 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
 
   const width = prefs.wide ? "max-w-5xl" : "max-w-3xl";
   const icon = "grid size-11 shrink-0 place-items-center rounded-full hover:bg-lift disabled:opacity-30";
-  const choice = (on: boolean) => `flex-1 rounded-lg px-2 py-2 text-xs font-bold ${on ? "bg-blue" : "bg-lift text-mute"}`;
+  const choice = (on: boolean) => `flex-1 rounded-xl px-2 py-2 text-xs font-bold ${on ? "bg-blue" : "bg-lift text-mute"}`;
 
   return (
     <div className="min-h-dvh bg-black">
@@ -204,7 +204,7 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
       <footer inert={!bars} className={`fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] motion-safe:transition-transform motion-safe:duration-200 ${bars ? "" : "translate-y-full"}`}>
           <div className="mx-auto max-w-3xl space-y-1 px-2 py-2">
             {settings && (
-              <div className="pop space-y-2 rounded-xl border border-line bg-card p-3">
+              <div className="pop space-y-2 rounded-2xl border border-line bg-card p-3">
                 <div role="group" aria-label="Mode baca" className="flex gap-2">
                   <button type="button" aria-pressed={!paged} className={choice(!paged)} onClick={() => setPref({ mode: "scroll" })}>Gulir vertikal</button>
                   <button type="button" aria-pressed={paged} className={choice(paged)} onClick={() => setPref({ mode: "paged" })}>Per halaman</button>
@@ -222,7 +222,7 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
             <div className="flex items-center gap-1">
               <button type="button" className={icon} disabled={!prevId} onClick={() => open(prevId)} aria-label="Chapter sebelumnya"><ChevronLeft size={22} /></button>
               <select aria-label="Pilih chapter" value={chapterId} onChange={(e) => open(e.target.value)} disabled={!chapters.length}
-                className="min-w-0 flex-1 rounded-lg border border-line bg-card px-2 py-2.5 text-sm font-bold disabled:opacity-50">
+                className="min-w-0 flex-1 rounded-xl border border-line bg-card px-2 py-2.5 text-sm font-bold disabled:opacity-50">
                 {!chapters.some((c) => c.id === chapterId) && <option value={chapterId}>{label}</option>}
                 {chapters.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
               </select>

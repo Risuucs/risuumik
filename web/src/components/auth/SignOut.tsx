@@ -14,7 +14,7 @@ export function SignOut() {
     setBusy(false);
   }
   return (
-    <button type="button" onClick={out} disabled={busy} className="w-full rounded-lg border border-line bg-card px-4 py-3 font-bold">
+    <button type="button" onClick={out} disabled={busy} className="w-full rounded-xl border border-line bg-card px-4 py-3 font-bold">
       Keluar
     </button>
   );

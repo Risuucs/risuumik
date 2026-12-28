@@ -50,13 +50,13 @@ export function AuthForm({ next, register, failed, reset }: Props) {
     setBusy(false);
   }
 
-  const field = "mt-1 w-full rounded-lg border border-line bg-lift p-3 text-ink";
+  const field = "mt-1 w-full rounded-xl border border-line bg-lift p-3 text-ink";
   const other = `/masuk?next=${encodeURIComponent(next)}${register ? "" : "&mode=daftar"}`;
   return (
     <section className="panel mx-auto mt-4 max-w-sm">
       <h1 className="mb-4 font-head text-2xl font-extrabold">{register ? "Daftar" : "Masuk"}</h1>
       {reset && (
-        <p role="status" className="pop mb-3 rounded-lg border border-cyan/40 bg-lift p-3 text-sm">
+        <p role="status" className="pop mb-3 rounded-xl border border-cyan/40 bg-lift p-3 text-sm">
           Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.
         </p>
       )}

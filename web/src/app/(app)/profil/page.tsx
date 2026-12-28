@@ -63,7 +63,7 @@ export default async function Page() {
         </div>
         <LevelBar exp={p.exp} />
       </section>
-      <section className="flex items-center gap-3 rounded-xl border border-line bg-card p-3">
+      <section className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3">
         <CalendarDays className="shrink-0 text-cyan" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="text-[11px] text-mute">Bergabung</p>
@@ -74,7 +74,7 @@ export default async function Page() {
           <p className="font-bold text-cyan">{accountAge(p.created_at)}</p>
         </div>
       </section>
-      <dl className="grid grid-cols-3 gap-2 text-center">
+      <dl className="grid grid-cols-3 gap-2 text-center tabular-nums">
         {numbers.map(([label, value]) => (
           <div key={label} className="flex min-w-0 flex-col-reverse justify-end rounded-xl border border-line bg-card px-1 py-2.5">
             <dt className="text-[11px] leading-tight text-mute">{label}</dt>

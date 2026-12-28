@@ -6,7 +6,7 @@ export const LibraryBody = ({ tab }: { tab: string }) => (
   <div role="status" aria-label="Memuat pustaka">
     {tab === "riwayat" ? (
       <div className="grid gap-2 md:grid-cols-2">
-        {Array.from({ length: 6 }, (_, i) => <Box key={i} className="h-[106px] rounded-xl" />)}
+        {Array.from({ length: 6 }, (_, i) => <Box key={i} className="h-[106px] rounded-2xl" />)}
       </div>
     ) : (
       <>

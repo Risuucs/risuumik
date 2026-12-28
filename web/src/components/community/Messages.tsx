@@ -69,7 +69,7 @@ export function Composer({ max, placeholder, onSend }: { max: number; placeholde
       {pending && <p className="pop mb-2 whitespace-pre-wrap break-words rounded-xl bg-lift p-3 text-sm opacity-60">{pending} <span className="text-xs text-dim">Mengirim...</span></p>}
       <div className="flex gap-2">
         <input name="text" required maxLength={max} placeholder={placeholder} aria-label={placeholder} autoComplete="off"
-          className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-3 text-sm" />
+          className="min-w-0 flex-1 rounded-xl border border-line bg-bg px-3 text-sm" />
         <button className="btn !py-2">Kirim</button>
       </div>
       <p role="status" className="mt-1 text-xs text-mute" />

@@ -23,7 +23,7 @@ export function InfoTabs({ children, comments, review }: { children: React.React
   const [tab, setTab] = useState<(typeof tabs)[number] | null>(null);
   return (
     <div>
-      <div className="rounded-lg border border-line bg-card p-1">
+      <div className="rounded-xl border border-line bg-card p-1">
         <div className="relative grid grid-cols-3">
           {/* Penanda meluncur ke tab yang dipilih. */}
           <span aria-hidden className={`slider absolute inset-y-0 left-0 w-1/3 rounded-md bg-blue ${tab ? "" : "opacity-0"}`}

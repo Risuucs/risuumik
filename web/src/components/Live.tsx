@@ -36,7 +36,7 @@ export function LiveStats({ initial }: { initial: Stats | null }) {
     <div className="grid gap-3 sm:grid-cols-3">
       {items.map(([label, value]) => (
         <div key={String(label)} className="panel">
-          <p className="font-head text-4xl font-extrabold text-cyan">{value}</p>
+          <p className="font-head text-4xl font-extrabold tabular-nums text-cyan">{value}</p>
           <p className="text-mute">{label}</p>
         </div>
       ))}
@@ -73,7 +73,7 @@ export function ReviewForm() {
     setBusy(false);
   }
 
-  const field = "w-full rounded-lg border border-cyan/20 bg-bg p-3";
+  const field = "w-full rounded-xl border border-cyan/20 bg-bg p-3";
   return (
     <form onSubmit={send} className="panel space-y-3">
       <div className="flex gap-1">

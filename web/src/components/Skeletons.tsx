@@ -34,9 +34,9 @@ export const ExploreSkeleton = () => (
 export const RatingsSkeleton = () => (
   <Screen label="Memuat ulasan" className="space-y-4">
     <div className="grid gap-3 sm:grid-cols-3">
-      {[0, 1, 2].map((i) => <Box key={i} className="h-28 rounded-xl" />)}
+      {[0, 1, 2].map((i) => <Box key={i} className="h-28 rounded-2xl" />)}
     </div>
-    <Box className="h-40 max-w-xl rounded-xl" />
+    <Box className="h-40 max-w-xl rounded-2xl" />
   </Screen>
 );
 
@@ -51,11 +51,11 @@ export const CommunitySkeleton = () => (
 export const ProfileSkeleton = () => (
   <Screen label="Memuat profil" className="mx-auto max-w-xl space-y-4">
     <Box className="h-8 w-28" />
-    <Box className="h-52 rounded-xl" />
-    <Box className="h-16 rounded-xl" />
+    <Box className="h-52 rounded-2xl" />
+    <Box className="h-16 rounded-2xl" />
     <div className="grid grid-cols-3 gap-2">
-      {Array.from({ length: 3 }, (_, i) => <Box key={i} className="h-16 rounded-xl" />)}
+      {Array.from({ length: 3 }, (_, i) => <Box key={i} className="h-16 rounded-2xl" />)}
     </div>
-    <Box className="h-40 rounded-xl" />
+    <Box className="h-40 rounded-2xl" />
   </Screen>
 );

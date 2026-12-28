@@ -12,7 +12,7 @@ import { useUser } from "@/lib/useUser";
 /** Member: ulasan terverifikasi lewat database. Tamu: formulir lama. */
 export function MyReview() {
   const user = useUser();
-  if (user === undefined) return <div className="skeleton h-40 rounded-xl" />;
+  if (user === undefined) return <div className="skeleton h-40 rounded-2xl" />;
   if (!user) {
     return (
       <>
@@ -80,7 +80,7 @@ function MemberForm() {
         ))}
       </div>
       <textarea value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} rows={3}
-        placeholder="Ceritakan pendapatmu" aria-label="Komentar" className="w-full rounded-lg border border-line bg-bg p-3" />
+        placeholder="Ceritakan pendapatmu" aria-label="Komentar" className="w-full rounded-xl border border-line bg-bg p-3" />
       <div className="flex gap-3">
         <button className="btn" disabled={busy || !rating}>Kirim ulasan</button>
         {mine && <button type="button" disabled={busy} onClick={() => run(true)} className="text-sm text-mute underline">Hapus</button>}

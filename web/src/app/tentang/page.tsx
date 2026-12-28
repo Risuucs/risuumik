@@ -27,7 +27,7 @@ export default async function About() {
 
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-cyan/20 bg-bg/95">
+      <header className="sticky top-0 z-10 border-b border-line bg-card/85 backdrop-blur-md">
         <nav className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
           <Image src={logo} alt="" width={40} height={40} className="rounded-full ring-2 ring-cyan" />
           <b className="font-head text-xl">RisuuMik</b>

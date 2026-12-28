@@ -72,7 +72,7 @@ export default async function Page({ params, searchParams }: Props) {
       <TopBar title={comic.title} comicKey={key} />
 
       <header className="text-center">
-        <div className="mx-auto aspect-[3/4] w-40 overflow-hidden rounded-xl border border-line bg-card shadow-xl shadow-black/50">
+        <div className="mx-auto aspect-[3/4] w-40 overflow-hidden rounded-2xl border border-line bg-card shadow-xl shadow-black/50">
           <FadeImage src={comic.cover} alt={`Sampul ${comic.title}`} priority className="size-full" />
         </div>
         <h1 className="mt-3 break-words font-head text-2xl font-extrabold">{comic.title}</h1>
@@ -153,7 +153,7 @@ export default async function Page({ params, searchParams }: Props) {
 
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col-reverse rounded-xl border border-line bg-card p-2.5">
+    <div className="flex min-w-0 flex-col-reverse rounded-xl border border-line bg-card p-2.5 tabular-nums">
       <dt className="text-[11px] text-mute">{label}</dt>
       <dd className="truncate font-bold text-cyan">{children}</dd>
     </div>
@@ -242,6 +242,6 @@ async function Chapters({ chapters, sourceId }: Chapters & { sourceId: string })
 
 const ChapterSkeleton = () => (
   <div className="space-y-2" role="status" aria-label="Memuat chapter">
-    {Array.from({ length: 5 }, (_, i) => <div key={i} className="skeleton h-16 rounded-xl" />)}
+    {Array.from({ length: 5 }, (_, i) => <div key={i} className="skeleton h-16 rounded-2xl" />)}
   </div>
 );

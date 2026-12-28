@@ -2,9 +2,10 @@
 html{scroll-behavior:smooth;scroll-padding-top:5rem;color-scheme:dark}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @layer components{
- .panel{@apply rounded-xl border border-line bg-card p-5}
- .btn{@apply inline-flex items-center justify-center gap-2 rounded-lg bg-blue px-4 py-3 font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan disabled:cursor-not-allowed disabled:bg-lift disabled:text-mute}
+ .panel{@apply rounded-2xl border border-line bg-card p-5}
+ .btn{@apply inline-flex items-center justify-center gap-2 rounded-xl bg-blue px-4 py-3 font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan disabled:cursor-not-allowed disabled:bg-lift disabled:text-mute}
  .wrap{@apply mx-auto max-w-5xl px-4 py-14}
+ input:not([type=range]):focus-visible,select:focus-visible,textarea:focus-visible{border-color:#38BDF8;outline:2px solid #38BDF8;outline-offset:-1px}
  .h2{@apply mb-6 font-head text-3xl font-extrabold}
  .tone{background-image:radial-gradient(rgba(56,189,248,.14) 1.5px,transparent 1.5px);background-size:16px 16px}
 }
@@ -35,7 +36,7 @@ html{scroll-behavior:smooth;scroll-padding-top:5rem;color-scheme:dark}
 
  /* Tombol, chip, tab. */
  button:not(:disabled),.btn,.press{transition:transform .3s cubic-bezier(.34,1.56,.64,1),background-color .2s,border-color .2s,color .2s,box-shadow .3s;-webkit-tap-highlight-color:transparent}
- button:not(:disabled):active,.btn:active,.press:active{transform:scale(.94);transition-duration:.07s}
+ button:not(:disabled):active,.btn:active,.press:active{transform:scale(.98);transition-duration:.07s}
  .btn:not(:disabled):active{box-shadow:0 0 0 5px rgba(37,99,235,.28)}
  .slider{transition:transform .35s cubic-bezier(.34,1.35,.64,1),opacity .2s}
 

@@ -36,7 +36,7 @@ export function TopNav() {
 export function BottomNav() {
   const path = usePathname();
   return (
-    <nav aria-label="Utama" className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 rounded-full border border-line bg-card/90 px-2 backdrop-blur-md md:hidden">
+    <nav aria-label="Utama" className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 rounded-full border border-line bg-card/85 px-2 backdrop-blur-md md:hidden">
       <ul className="flex">
         {tabs.map(([href, label, Icon]) => {
           const active = isActive(path, href);

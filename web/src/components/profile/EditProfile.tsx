@@ -91,7 +91,7 @@ export function EditProfile({ userId, username, petName, avatarUrl }: {
     }
   }
 
-  const field = "mt-1 w-full rounded-lg border border-line bg-lift p-2.5 text-ink";
+  const field = "mt-1 w-full rounded-xl border border-line bg-lift p-2.5 text-ink";
   return (
     <details className="panel">
       <summary className="cursor-pointer font-bold">Edit Profil</summary>

@@ -90,7 +90,7 @@ export function Shelf({ sourceId, comicId, title, cover }: Props) {
     }
   }
 
-  const box = "w-full rounded-lg border bg-card px-3 py-3 text-sm font-bold disabled:opacity-50";
+  const box = "w-full rounded-xl border bg-card px-3 py-3 text-sm font-bold disabled:opacity-50";
   return (
     <div>
       <div className="grid grid-cols-2 gap-2">

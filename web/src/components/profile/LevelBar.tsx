@@ -6,7 +6,7 @@ export function LevelBar({ exp }: { exp: number }) {
   const p = levelProgress(exp);
   const label = p.max ? "MAX" : `${p.current} / ${p.current + p.remaining} EXP`;
   return (
-    <div className="mt-4 border-t border-line pt-3">
+    <div className="mt-4 border-t border-line pt-3 tabular-nums">
       <div className="flex items-baseline justify-between gap-2">
         <p className="font-head text-lg font-extrabold text-cyan">Level {p.level}</p>
         <p className="text-sm font-bold">{label}</p>

@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Baloo_2, Nunito_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { NavProgress } from "@/components/shell/NavProgress";
 import { siteUrl } from "@/lib/site";
 import "./globals.css";
 
-const head = Baloo_2({ subsets: ["latin"], variable: "--head" });
-const body = Nunito_Sans({ subsets: ["latin"], variable: "--body" });
+// Font variabel: semua ketebalan 200-800 tersedia.
+const font = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font", display: "swap" });
 
 const title = "RisuuMik: baca manga, manhwa, dan komik";
 const description = "Baca komik langsung dari browser, tanpa iklan.";
@@ -26,7 +26,7 @@ export const viewport: Viewport = { themeColor: "#0B0F17", colorScheme: "dark" }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${head.variable} ${body.variable}`}>
+    <html lang="id" className={font.variable}>
       <body className="bg-bg font-body text-ink"><NavProgress />{children}</body>
     </html>
   );

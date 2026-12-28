@@ -50,7 +50,7 @@ export function TopBar({ title, comicKey }: { title: string; comicKey: string })
         onClick={() => { setStatus(""); dialog.current?.showModal(); }}>
         <Flag size={18} />
       </button>
-      <dialog ref={dialog} aria-labelledby="lapor" className="w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-card p-4 text-ink backdrop:bg-black/60">
+      <dialog ref={dialog} aria-labelledby="lapor" className="w-[calc(100%-2rem)] max-w-md rounded-3xl border border-line bg-card p-4 text-ink backdrop:bg-black/60">
         <div className="mb-3 flex items-center justify-between">
           <h2 id="lapor" className="font-head text-lg font-extrabold">Laporkan masalah</h2>
           <button type="button" aria-label="Tutup" className="grid size-9 place-items-center text-mute" onClick={() => dialog.current?.close()}>
@@ -59,13 +59,13 @@ export function TopBar({ title, comicKey }: { title: string; comicKey: string })
         </div>
         <label className="mb-2 block text-sm text-mute">
           Masalah
-          <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 w-full rounded-lg border border-line bg-lift p-2.5 text-ink">
+          <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 w-full rounded-xl border border-line bg-lift p-2.5 text-ink">
             {reasons.map((r) => <option key={r}>{r}</option>)}
           </select>
         </label>
         <label className="block text-sm text-mute">
           Catatan (opsional)
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} className="mt-1 w-full rounded-lg border border-line bg-lift p-2.5 text-ink" />
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={3} className="mt-1 w-full rounded-xl border border-line bg-lift p-2.5 text-ink" />
         </label>
         {user ? (
           <button type="button" className="btn mt-3 w-full" disabled={busy} onClick={report}>Kirim laporan</button>

@@ -18,7 +18,7 @@ export function ReaderSettings({ sources }: { sources: string[] }) {
       <h2 className="font-head text-lg font-extrabold">Pengaturan Reader</h2>
       <label className="flex items-center justify-between gap-3">
         Mode baca
-        <select value={prefs.mode} onChange={(e) => set({ mode: e.target.value as Prefs["mode"] })} className="rounded-lg border border-line bg-lift p-2">
+        <select value={prefs.mode} onChange={(e) => set({ mode: e.target.value as Prefs["mode"] })} className="rounded-xl border border-line bg-lift p-2">
           <option value="scroll">Gulir vertikal</option>
           <option value="paged">Per halaman</option>
         </select>

@@ -79,10 +79,10 @@ export function AvatarCrop({ image, onCancel, onReplace, onApply, onError }: {
     setCrop((c) => clampCrop(size, { ...c, x: c.x + step[0] * 0.05, y: c.y + step[1] * 0.05 }));
   }
 
-  const secondary = "inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-lift px-3 py-3 font-bold";
+  const secondary = "inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-lift px-3 py-3 font-bold";
   return (
     <dialog ref={dialog} aria-labelledby="crop-judul" onCancel={(e) => { e.preventDefault(); onCancel(); }} onClose={onCancel}
-      className="max-h-[100dvh] w-[calc(100%-1.5rem)] max-w-sm overflow-y-auto rounded-2xl border border-line bg-bg p-4 text-ink backdrop:bg-black/70">
+      className="max-h-[100dvh] w-[calc(100%-1.5rem)] max-w-sm overflow-y-auto rounded-3xl border border-line bg-bg p-4 text-ink backdrop:bg-black/70">
       <h2 id="crop-judul" className="font-head text-lg font-extrabold">Crop Foto</h2>
       <p className="mb-3 text-xs text-mute">Geser dan zoom. Bagian di dalam lingkaran tampil sebagai avatar.</p>
 
@@ -90,7 +90,7 @@ export function AvatarCrop({ image, onCancel, onReplace, onApply, onError }: {
       <div ref={frame} tabIndex={0} role="application" aria-label="Area crop, geser dengan tombol panah"
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); pointers.current.set(e.pointerId, local(e.clientX, e.clientY)); }}
         onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} onKeyDown={keys}
-        className="relative mx-auto aspect-square w-full max-w-[min(100%,55dvh)] cursor-grab touch-none select-none overflow-hidden rounded-lg bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan active:cursor-grabbing">
+        className="relative mx-auto aspect-square w-full max-w-[min(100%,55dvh)] cursor-grab touch-none select-none overflow-hidden rounded-xl bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan active:cursor-grabbing">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={image.src} alt="" draggable={false} className="pointer-events-none absolute max-w-none"
           style={{
@@ -109,7 +109,7 @@ export function AvatarCrop({ image, onCancel, onReplace, onApply, onError }: {
             className="h-8 min-w-0 flex-1 accent-blue" />
           <span className="w-9 text-right tabular-nums">{crop.zoom.toFixed(1)}x</span>
         </label>
-        <button type="button" onClick={() => setCrop(START)} className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-sm">
+        <button type="button" onClick={() => setCrop(START)} className="inline-flex items-center gap-1 rounded-xl border border-line px-2.5 py-1.5 text-sm">
           <RotateCcw size={14} aria-hidden />Reset
         </button>
       </div>

@@ -11,7 +11,7 @@ const actions = [
 
 export function TopHeader() {
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-bg/95">
+    <header className="sticky top-0 z-20 border-b border-line bg-card/85 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4">
         <Link href="/" className="flex items-center gap-2">
           <Image src="/images/risuumik-logo.jpg" alt="" width={32} height={32} className="rounded-full ring-2 ring-cyan" />

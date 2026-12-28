@@ -13,7 +13,7 @@ type Step = "email" | "otp" | "password";
 
 const titles: Record<Step, string> = { email: "Lupa kata sandi", otp: "Masukkan kode", password: "Kata sandi baru" };
 const NEUTRAL = "Jika email tersebut terdaftar, kode OTP telah dikirim ke kotak masuk atau folder Spam.";
-const field = "mt-1 w-full rounded-lg border border-line bg-lift p-3 text-ink";
+const field = "mt-1 w-full rounded-xl border border-line bg-lift p-3 text-ink";
 
 export function ResetForm({ next }: { next: string }) {
   const router = useRouter();
@@ -124,7 +124,7 @@ export function ResetForm({ next }: { next: string }) {
             </label>
             <button className="btn w-full" disabled={busy}>{busy ? "Memeriksa..." : "Verifikasi"}</button>
             <button type="button" disabled={busy || wait > 0} onClick={() => send(email)}
-              className="w-full rounded-lg border border-line px-4 py-3 text-sm font-bold disabled:text-dim">
+              className="w-full rounded-xl border border-line px-4 py-3 text-sm font-bold disabled:text-dim">
               {wait > 0 ? `Kirim ulang kode (${wait} dtk)` : "Kirim ulang kode"}
             </button>
           </form>

@@ -96,7 +96,7 @@ export function ExploreControls({ search, genres, genreLabel, sources }: {
       </form>
 
       <dialog ref={dialog} aria-label="Filter komik"
-        className="m-0 !mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-line bg-card p-5 text-ink backdrop:bg-black/60 sm:!m-auto sm:max-w-lg sm:rounded-2xl">
+        className="m-0 !mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-line bg-card p-5 text-ink backdrop:bg-black/60 sm:!m-auto sm:max-w-lg sm:rounded-3xl">
         <div className="space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="font-head text-xl font-extrabold">Filter</h2>
@@ -120,7 +120,7 @@ export function ExploreControls({ search, genres, genreLabel, sources }: {
             </fieldset>
           )}
           <div className="sticky -bottom-5 -mx-5 flex gap-2 border-t border-line bg-card p-5">
-            <button type="button" className="flex-1 rounded-lg bg-lift px-4 py-3 font-bold" onClick={() => setDraft(empty)}>Reset</button>
+            <button type="button" className="flex-1 rounded-xl bg-lift px-4 py-3 font-bold" onClick={() => setDraft(empty)}>Reset</button>
             <button type="button" className="btn flex-1" onClick={() => { dialog.current?.close(); go(draft); }}>Terapkan</button>
           </div>
         </div>

@@ -129,7 +129,7 @@ function History({ rows, onWeb, coverOf }: Helpers & { rows: HistoryRow[] }) {
             </div>
           </>
         );
-        const box = "flex gap-3 rounded-xl border border-line bg-card p-3";
+        const box = "flex gap-3 rounded-2xl border border-line bg-card p-3";
         return (
           <li key={`${r.source_id}:${r.comic_slug}`} className="min-w-0">
             {onWeb(r.source_id) ? (
