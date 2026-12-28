@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accountAge, badgeFor, joinedDate, levelFor, levelProgress, titleFor } from "../src/lib/level.ts";
+import { accountAge, badgeFor, joinedDate, levelFor, levelProgress, nextTitle, TITLE_LIST, titleFor } from "../src/lib/level.ts";
 
 test("level dan gelar di batas tepi", () => {
   const cases: [number, number, string][] = [
@@ -68,4 +68,25 @@ test("sebelas badge lengkap, unik, dan kontras dengan teks putih", () => {
 test("badge aman saat data kosong", () => {
   for (const level of [null, undefined, NaN, 0, -3]) assert.equal(badgeFor(level, null).title, "Rakyat", `${level}`);
   assert.equal(badgeFor(null, true).title, "Developer");
+});
+
+test("daftar gelar: rentang, EXP minimal, dan 11 gelar", () => {
+  assert.deepEqual(TITLE_LIST.map((t) => [t.title, t.minLevel, t.maxLevel, t.minExp]), [
+    ["Rakyat", 1, 9, 0], ["Knight", 10, 49, 900], ["Baron", 50, 149, 4900], ["Viscount", 150, 249, 14900],
+    ["Count", 250, 399, 24900], ["Marquess", 400, 549, 39900], ["Duke", 550, 699, 54900],
+    ["Prince", 700, 849, 69900], ["King", 850, 999, 84900], ["Emperor", 1000, 1000, 99900],
+  ]);
+  assert.equal(new Set([...TITLE_LIST.map((t) => t.title), titleFor(1, true)]).size, 11);
+  for (const t of TITLE_LIST) assert.equal(titleFor(levelFor(t.minExp)), t.title);
+});
+
+test("gelar berikutnya", () => {
+  assert.deepEqual(nextTitle(1065), { title: "Baron", levels: 39, exp: 3835 });
+  assert.deepEqual(nextTitle(-5), { title: "Knight", levels: 9, exp: 900 });
+  assert.deepEqual(nextTitle(99899), { title: "Emperor", levels: 1, exp: 1 });
+  assert.equal(nextTitle(99900), null);
+  assert.equal(nextTitle(150000), null);
+  // Developer tetap punya peringkat level di baliknya.
+  assert.equal(titleFor(1, true), "Developer");
+  assert.equal(nextTitle(0)?.title, "Knight");
 });

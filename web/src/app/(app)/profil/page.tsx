@@ -4,13 +4,13 @@ import { Suspense } from "react";
 import { CalendarDays, Download, Smartphone } from "lucide-react";
 import { Guest } from "@/components/auth/Guest";
 import { SignOut } from "@/components/auth/SignOut";
-import { TitleBadge } from "@/components/TitleBadge";
 import { LevelBar } from "@/components/profile/LevelBar";
+import { TitleInfoToggle } from "@/components/profile/TitleInfoToggle";
 import { EditProfile } from "@/components/profile/EditProfile";
 import { ReaderSettings } from "@/components/profile/ReaderSettings";
 import { ErrorState } from "@/components/States";
 import { UserAvatar } from "@/components/UserAvatar";
-import { accountAge, joinedDate, levelFor } from "@/lib/level";
+import { accountAge, joinedDate } from "@/lib/level";
 import { db } from "@/lib/public";
 import { providers } from "@/lib/sources/registry";
 import { session } from "@/lib/supabase/server";
@@ -52,16 +52,8 @@ export default async function Page() {
     <div className="mx-auto max-w-xl space-y-4">
       {title}
       <section className="panel">
-        <div className="flex items-center gap-4">
-          <UserAvatar name={p.username} url={p.avatar_url} size={64} />
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="line-clamp-2 min-w-0 max-w-full break-words font-head text-xl font-extrabold">{p.username}</p>
-              <TitleBadge size="md" level={levelFor(p.exp)} developer={p.is_developer} />
-            </div>
-            <p className="break-words text-sm text-mute">@{p.username} {p.tag_code}</p>
-          </div>
-        </div>
+        <TitleInfoToggle avatar={<UserAvatar name={p.username} url={p.avatar_url} size={64} />}
+          username={p.username} handle={`@${p.username} ${p.tag_code}`} exp={p.exp} developer={p.is_developer} />
         <LevelBar exp={p.exp} />
       </section>
       <ScrollReveal>

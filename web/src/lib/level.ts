@@ -22,6 +22,22 @@ const TITLES = [
   [250, "Count"], [150, "Viscount"], [50, "Baron"], [10, "Knight"], [1, "Rakyat"],
 ] as const;
 
+/** Daftar gelar level dari yang terendah, untuk ditampilkan. `Developer` di luar daftar ini. */
+export const TITLE_LIST = [...TITLES].reverse().map(([minLevel, title], i, all) => ({
+  title,
+  minLevel,
+  maxLevel: i + 1 < all.length ? all[i + 1][0] - 1 : MAX_LEVEL,
+  minExp: (minLevel - 1) * EXP_PER_LEVEL,
+}));
+
+/** Gelar berikutnya beserta sisa level dan EXP; null bila sudah tertinggi. */
+export function nextTitle(exp: number) {
+  const total = Math.max(exp, 0);
+  const level = levelFor(total);
+  const next = TITLE_LIST.find((t) => t.minLevel > level);
+  return next ? { title: next.title, levels: next.minLevel - level, exp: next.minExp - total } : null;
+}
+
 /** `Developer` berasal dari flag database dan mengalahkan gelar level. */
 export function titleFor(level: number, isDeveloper = false): string {
   if (isDeveloper) return "Developer";
