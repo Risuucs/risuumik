@@ -186,6 +186,7 @@ void main() {
     await tester.tap(find.byKey(const Key('atur-exp-u2')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('exp-amount')), '250');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('exp-simpan')));
     await tester.pumpAndSettle();
     expect(mod.expCalls.single.delta, 250);
