@@ -166,6 +166,9 @@ void main() {
     expect(profil.updateCalls.single.value, contains('?v=1'));
     expect(find.text('Foto diperbarui.'), findsOneWidget);
 
+    ScaffoldMessenger.of(tester.element(find.byKey(_foto))).clearSnackBars();
+    await tester.pumpAndSettle();
+
     await _ketukFoto(tester);
     expect(profil.updateCalls.last.value, contains('?v=2'));
     expect(profil.profiles['u1']!.avatarUrl, contains('?v=2'));
