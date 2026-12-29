@@ -26,6 +26,7 @@ import 'features/profile/supabase_avatar_repository.dart';
 import 'features/profile/supabase_profile_repository.dart';
 import 'features/report/bug_report_repository.dart';
 import 'features/report/supabase_bug_report_repository.dart';
+import 'features/social/social_repository.dart';
 import 'sources/config/source_store.dart';
 import 'sources/providers.dart';
 
@@ -61,6 +62,8 @@ Future<void> main() async {
       reviewRepositoryProvider
           .overrideWithValue(SupabaseReviewRepository(client)),
       readingStatsRepositoryProvider.overrideWithValue(stats),
+      socialRepositoryProvider
+          .overrideWithValue(SupabaseSocialRepository(client)),
       readingPresenceProvider.overrideWithValue(
         ReadingPresence(
           supabasePresenceJoin(client),

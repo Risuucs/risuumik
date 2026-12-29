@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../core/ui/skeleton.dart';
 import '../auth/providers.dart';
 import '../auth/sign_out.dart';
+import '../social/social.dart';
 import 'profile.dart';
 import 'widgets/account_time_cards.dart';
 import 'widgets/pet_summary_card.dart';
@@ -118,14 +119,22 @@ class _ProfileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final href = profileHref(profile.tagCode);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ProfileHeader(profile: profile),
+          if (href != null)
+            TextButton.icon(
+              key: const Key('profil-publik'),
+              onPressed: () => context.push(href),
+              icon: const Icon(Icons.people_outline),
+              label: const Text('Profil publik, pengikut & teman'),
+            ),
           const SizedBox(height: 16),
-          AccountTimeCards(profile: profile),
+          AccountTimeCards(createdAt: profile.createdAt),
           const SizedBox(height: 20),
           StatsCards(userId: userId),
           const SizedBox(height: 20),

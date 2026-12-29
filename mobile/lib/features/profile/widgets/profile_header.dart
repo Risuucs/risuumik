@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme.dart';
-import '../../level/level.dart';
+import '../../level/exp_bar.dart';
 import '../../level/title_badge.dart';
 import '../../level/title_panel.dart';
 import '../profile.dart';
@@ -23,7 +23,6 @@ class _ProfileHeaderState extends State<ProfileHeader> {
   @override
   Widget build(BuildContext context) {
     final profile = widget.profile;
-    final progress = levelProgress(profile.exp);
     final still = MediaQuery.disableAnimationsOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,21 +109,7 @@ class _ProfileHeaderState extends State<ProfileHeader> {
               : const SizedBox(width: double.infinity),
         ),
         const SizedBox(height: 16),
-        Text(
-            progress.max
-                ? 'EXP MAX'
-                : 'EXP ${progress.current} / $kExpPerLevel',
-            style: const TextStyle(color: AppColors.textMuted)),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: progress.ratio,
-            minHeight: 8,
-            backgroundColor: AppColors.cardRaised,
-            color: AppColors.primary,
-          ),
-        ),
+        ExpBar(exp: profile.exp),
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerRight,

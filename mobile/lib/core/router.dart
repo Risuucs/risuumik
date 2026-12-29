@@ -7,6 +7,7 @@ import '../features/auth/register_screen.dart';
 import '../features/chat/chat_screen.dart';
 import '../features/comic/comic_detail_screen.dart';
 import '../features/comic/reader_screen.dart';
+import '../features/community/community_screen.dart';
 import '../features/explore/explore_screen.dart';
 import '../features/history/history_screen.dart';
 import '../features/home/home_screen.dart';
@@ -16,6 +17,7 @@ import '../features/profile/edit_profile_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/report/report_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/social/public_profile_screen.dart';
 import '../sources/ui/import_screen.dart';
 import '../sources/ui/source_settings_screen.dart';
 import '../sources/ui/source_test_screen.dart';
@@ -37,6 +39,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/masuk', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/chat', builder: (context, state) => const ChatScreen()),
+      GoRoute(
+          path: '/komunitas',
+          builder: (context, state) => const CommunityScreen()),
+      GoRoute(
+        path: '/u/:nomor',
+        builder: (context, state) =>
+            PublicProfileScreen(number: state.pathParameters['nomor']!),
+      ),
       GoRoute(
         path: '/baca/:sourceId/:slug/:chapter',
         // Kunci per chapter supaya state halaman tidak terbawa.

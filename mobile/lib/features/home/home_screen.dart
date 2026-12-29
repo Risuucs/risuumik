@@ -12,6 +12,7 @@ import '../comic/providers.dart';
 import '../review/widgets/rating_card.dart';
 import 'widgets/account_header.dart';
 import 'widgets/chat_preview.dart';
+import 'widgets/community_card.dart';
 import 'widgets/guest_invite.dart';
 import 'widgets/home_search.dart';
 import 'widgets/recent_reads.dart';
@@ -39,6 +40,8 @@ class HomeScreen extends ConsumerWidget {
             ChatPreview(key: ValueKey('chat-$id'), userId: id),
             RecentReads(key: ValueKey('baca-$id')),
           ],
+          const SizedBox(height: 12),
+          const CommunityCard(),
           const SizedBox(height: 24),
           ...ref.watch(homeComicsProvider).when<List<Widget>>(
                 loading: () => const [

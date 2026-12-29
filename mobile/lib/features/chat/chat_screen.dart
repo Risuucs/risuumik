@@ -8,6 +8,7 @@ import '../../core/wib.dart';
 import '../auth/leave_on_account_change.dart';
 import '../auth/providers.dart';
 import '../level/title_badge.dart';
+import '../social/profile_link.dart';
 import 'chat_avatar.dart';
 import 'chat_controller.dart';
 import 'chat_message.dart';
@@ -24,21 +25,22 @@ class ChatScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Global Chat')),
       body: userId == null
           ? const SizedBox.shrink()
-          : _ChatBody(key: ValueKey(userId), userId: userId),
+          : ChatBody(key: ValueKey(userId), userId: userId),
     );
   }
 }
 
-class _ChatBody extends ConsumerStatefulWidget {
-  const _ChatBody({super.key, required this.userId});
+/// Isi obrolan; dipakai `/chat` dan tab Obrolan di Komunitas.
+class ChatBody extends ConsumerStatefulWidget {
+  const ChatBody({super.key, required this.userId});
 
   final String userId;
 
   @override
-  ConsumerState<_ChatBody> createState() => _ChatBodyState();
+  ConsumerState<ChatBody> createState() => _ChatBodyState();
 }
 
-class _ChatBodyState extends ConsumerState<_ChatBody> {
+class _ChatBodyState extends ConsumerState<ChatBody> {
   final _input = TextEditingController();
   bool _busy = false;
   String? _error;
@@ -219,7 +221,12 @@ class _MessageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatar = ChatAvatar(author: message.author);
+    final tag = message.author.tagCode;
+    final avatar = ProfileLink(
+      key: Key('avatar-${message.id}'),
+      tag: tag,
+      child: ChatAvatar(author: message.author),
+    );
     final body = Flexible(
       child: Column(
         crossAxisAlignment:
@@ -230,11 +237,15 @@ class _MessageTile extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 6,
             children: [
-              Text(message.author.username,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style:
-                      const TextStyle(fontSize: 12, color: AppColors.accent)),
+              ProfileLink(
+                key: Key('nama-${message.id}'),
+                tag: tag,
+                child: Text(message.author.username,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 12, color: AppColors.accent)),
+              ),
               TitleBadge(
                   level: message.author.level,
                   isDeveloper: message.author.isDeveloper),

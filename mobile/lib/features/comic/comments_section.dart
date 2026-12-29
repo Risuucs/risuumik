@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../core/ui/skeleton.dart';
 import '../auth/providers.dart';
 import '../level/title_badge.dart';
+import '../social/profile_link.dart';
 import 'providers.dart';
 
 class CommentsSection extends ConsumerStatefulWidget {
@@ -105,12 +106,18 @@ class _CommentsState extends ConsumerState<CommentsSection> {
                   for (final c in comments)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: CircleAvatar(child: Text(c.author.initial)),
+                      leading: ProfileLink(
+                        tag: c.author.tagCode,
+                        child: CircleAvatar(child: Text(c.author.initial)),
+                      ),
                       title: Wrap(
                         crossAxisAlignment: WrapCrossAlignment.center,
                         spacing: 6,
                         children: [
-                          Text(c.author.username),
+                          ProfileLink(
+                            tag: c.author.tagCode,
+                            child: Text(c.author.username),
+                          ),
                           TitleBadge(
                               level: c.author.level,
                               isDeveloper: c.author.isDeveloper),

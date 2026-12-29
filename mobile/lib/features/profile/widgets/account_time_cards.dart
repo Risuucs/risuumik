@@ -4,12 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/clock.dart';
 import '../../../core/theme.dart';
 import '../../../core/wib.dart';
-import '../profile.dart';
 
 class AccountTimeCards extends ConsumerWidget {
-  const AccountTimeCards({super.key, required this.profile});
+  const AccountTimeCards({super.key, required this.createdAt});
 
-  final Profile profile;
+  final DateTime createdAt;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -18,12 +17,12 @@ class AccountTimeCards extends ConsumerWidget {
       children: [
         Expanded(
           child: _InfoCard(
-              label: 'Bergabung', value: formatJoined(profile.createdAt)),
+              label: 'Bergabung', value: formatJoined(createdAt)),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: _InfoCard(
-              label: 'Umur Akun', value: accountAge(profile.createdAt, now)),
+              label: 'Umur Akun', value: accountAge(createdAt, now)),
         ),
       ],
     );

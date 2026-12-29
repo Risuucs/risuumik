@@ -26,6 +26,8 @@ import 'package:risuumik/features/profile/reading_stats.dart';
 import 'package:risuumik/features/report/bug_report_repository.dart';
 import 'package:risuumik/features/review/review_providers.dart';
 import 'package:risuumik/features/review/review_repository.dart';
+import 'package:risuumik/features/social/social.dart';
+import 'package:risuumik/features/social/social_repository.dart';
 import 'package:risuumik/sources/config/source_config.dart';
 import 'package:risuumik/sources/config/source_store.dart';
 import 'package:risuumik/sources/net/doh_resolver.dart';
@@ -207,6 +209,15 @@ ChatMessage pesan(String id, int menit, {String userId = 'u2'}) => ChatMessage(
       author: ChatAuthor(username: userId == 'u1' ? 'risuu' : 'budi'),
     );
 
+/// Pesan uji dari penulis bernomor, untuk tautan profil.
+ChatMessage pesanBernomor(String id, String tag) => ChatMessage(
+      id: id,
+      userId: 'u2',
+      content: 'isi $id',
+      createdAt: DateTime.utc(2026, 12, 25, 1),
+      author: ChatAuthor(username: 'budi', tagCode: tag),
+    );
+
 class FakeChatRepository implements ChatRepository {
   final messages = <ChatMessage>[];
   final _controller = StreamController<ChatEvent>.broadcast();
@@ -374,11 +385,63 @@ class FakeReviewRepository implements ReviewRepository {
   }
 }
 
+class FakeSocialRepository implements SocialRepository {
+  final profiles = <int, PublicProfile>{};
+  List<Member> members = [];
+
+  /// Bila diisi, menggantikan [members] untuk pencarian.
+  Future<List<Member>> Function(String query)? onSearch;
+
+  /// Bila diisi, follow/unfollow melempar ini.
+  Object? followFailure;
+
+  final searchCalls = <String>[];
+  final profileCalls = <int>[];
+  final connectionCalls = <({ConnectionKind kind, int offset})>[];
+  final followCalls = <({String action, String from, String to})>[];
+
+  @override
+  Future<PublicProfile?> profileByNumber(int number) async {
+    profileCalls.add(number);
+    return profiles[number];
+  }
+
+  @override
+  Future<ReadingStats> publicStats(String userId) async =>
+      const ReadingStats(chapters: 7, comics: 3, minutes: 42);
+
+  @override
+  Future<List<Member>> search(String query) async {
+    searchCalls.add(query);
+    return onSearch != null ? onSearch!(query) : List.of(members);
+  }
+
+  @override
+  Future<List<Member>> connections(
+      String userId, ConnectionKind kind, int offset) async {
+    connectionCalls.add((kind: kind, offset: offset));
+    return members.skip(offset).take(kConnectionPage).toList();
+  }
+
+  @override
+  Future<void> follow(String followerId, String followingId) async {
+    followCalls.add((action: 'follow', from: followerId, to: followingId));
+    if (followFailure != null) throw followFailure!;
+  }
+
+  @override
+  Future<void> unfollow(String followerId, String followingId) async {
+    followCalls.add((action: 'unfollow', from: followerId, to: followingId));
+    if (followFailure != null) throw followFailure!;
+  }
+}
+
 Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
     {DateTime? now,
     FakeAvatarPicker? picker,
     FakeAvatarRepository? avatar,
     ReadingStatsRepository? stats,
+    FakeSocialRepository? social,
     FakeChatRepository? chat,
     FakeChatReadStore? readStore,
     FakeBugReportRepository? report,
@@ -394,6 +457,8 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
           .overrideWithValue(comic ?? FakeComicRepository()),
       reviewRepositoryProvider.overrideWithValue(FakeReviewRepository()),
       profileRepositoryProvider.overrideWithValue(profile),
+      socialRepositoryProvider
+          .overrideWithValue(social ?? FakeSocialRepository()),
       if (stats != null)
         readingStatsRepositoryProvider.overrideWithValue(stats),
       avatarPickerProvider
