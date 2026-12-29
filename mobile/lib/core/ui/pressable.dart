@@ -22,6 +22,7 @@ class _PressableState extends State<Pressable> {
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
     return Listener(
+      behavior: HitTestBehavior.translucent,
       onPointerDown: (e) => setState(() => _start = e.position),
       // Sentuhan yang menjadi gulir bukan tekanan.
       onPointerMove: (e) {
