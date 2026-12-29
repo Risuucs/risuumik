@@ -20,6 +20,9 @@ class ConfigurableHtmlAdapter implements ComicSourceAdapter {
   final SourceConfig config;
   final SourceHttp _http;
   final RegexRunner? _regexRunner;
+
+  /// Runner regex yang dipakai saat parsing HTML (opsional untuk subclass/test).
+  RegexRunner? get regexRunner => _regexRunner;
   int _mirrorIndex = 0;
 
   @override
