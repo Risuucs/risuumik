@@ -6,7 +6,7 @@ void main() {
     // Tanpa sumber aktif supaya Explore tidak memanggil jaringan.
     await tester.pumpWidget(buildTestApp(
         FakeAuthRepository(), FakeProfileRepository(),
-        sourceStore: FakeSourceStore()..disabled.add('mangadex')));
+        sourceStore: FakeSourceStore()..disabled.addAll(['mangadex', 'kiryuu'])));
     await tester.pumpAndSettle();
 
     Future<void> buka(String label) => bukaTab(tester, label);
