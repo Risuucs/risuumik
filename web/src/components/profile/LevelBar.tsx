@@ -2,7 +2,7 @@ import { EXP_CHAPTER, EXP_COMMENT, EXP_WEB_REVIEW, levelProgress } from "@/lib/l
 
 const num = (n: number) => n.toLocaleString("id-ID");
 
-export function LevelBar({ exp }: { exp: number }) {
+export function LevelBar({ exp, hint = true }: { exp: number; hint?: boolean }) {
   const p = levelProgress(exp);
   const label = p.max ? "MAX" : `${p.current} / ${p.current + p.remaining} EXP`;
   return (
@@ -19,9 +19,11 @@ export function LevelBar({ exp }: { exp: number }) {
       <p className="mt-1.5 text-xs text-mute">
         Total {num(p.total)} EXP{p.max ? "" : ` · ${p.remaining} EXP lagi ke Level ${p.level + 1}`}
       </p>
-      <p className="mt-1 text-xs text-dim">
-        +{EXP_CHAPTER} bab · +{EXP_COMMENT} komentar · +{num(EXP_WEB_REVIEW)} rating web (sekali)
-      </p>
+      {hint && (
+        <p className="mt-1 text-xs text-dim">
+          +{EXP_CHAPTER} bab · +{EXP_COMMENT} komentar · +{num(EXP_WEB_REVIEW)} rating web (sekali)
+        </p>
+      )}
     </div>
   );
 }

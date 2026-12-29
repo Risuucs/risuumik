@@ -2,7 +2,7 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 import { BanNotice } from "@/components/BanNotice";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CalendarDays, Download, ShieldCheck, Smartphone } from "lucide-react";
+import { CalendarDays, Download, UsersRound, ShieldCheck, Smartphone } from "lucide-react";
 import { Guest } from "@/components/auth/Guest";
 import { SignOut } from "@/components/auth/SignOut";
 import { LevelBar } from "@/components/profile/LevelBar";
@@ -12,6 +12,7 @@ import { ReaderSettings } from "@/components/profile/ReaderSettings";
 import { ErrorState } from "@/components/States";
 import { UserAvatar } from "@/components/UserAvatar";
 import { handleTag } from "@/lib/identity";
+import { profileHref } from "@/lib/social";
 import { accountAge, joinedDate } from "@/lib/level";
 import { db } from "@/lib/public";
 import { providers } from "@/lib/sources/registry";
@@ -59,6 +60,11 @@ export default async function Page() {
           username={p.username} handle={handleTag(p.handle, p.tag_code)} exp={p.exp} developer={p.is_developer} />
         <LevelBar exp={p.exp} />
       </section>
+      {profileHref(p.tag_code) && (
+        <Link href={profileHref(p.tag_code)!} className="press flex items-center gap-3 rounded-2xl border border-line bg-card p-3 font-bold">
+          <UsersRound className="shrink-0 text-cyan" aria-hidden />Profil publik, pengikut & teman
+        </Link>
+      )}
       {p.is_developer && (
         <Link href="/admin" className="press flex items-center gap-3 rounded-2xl border border-line bg-card p-3 font-bold">
           <ShieldCheck className="shrink-0 text-cyan" aria-hidden />Panel Admin

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BadgeCheck, ChevronDown, Smartphone, Star, Trash2 } from "lucide-react";
 import { ReviewSummary } from "@/components/ReviewSummary";
@@ -7,18 +8,22 @@ import { TitleBadge } from "@/components/TitleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { handleTag } from "@/lib/identity";
 import { adminDelete, useDeveloper } from "@/lib/moderation";
+import { profileHref } from "@/lib/social";
 import { db, type Review, type Stats } from "@/lib/public";
 import { useUser } from "@/lib/useUser";
 
 const PAGE = 6;
 
 function Card({ review: r, onDelete }: { review: Review; onDelete?: () => void }) {
+  const href = r.verified ? profileHref(r.tag_code) : null;
+  const avatar = <UserAvatar name={r.name} url={r.avatar_url} />;
+  const name = <p className="line-clamp-2 break-words font-bold leading-snug">{r.name}</p>;
   return (
     <li className="pop panel flex min-w-0 flex-col gap-3 break-words">
       <div className="flex items-start gap-3">
-        <UserAvatar name={r.name} url={r.avatar_url} />
+        {href ? <Link href={href} tabIndex={-1} aria-hidden className="shrink-0">{avatar}</Link> : avatar}
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 break-words font-bold leading-snug">{r.name}</p>
+          {href ? <Link href={href} className="block">{name}</Link> : name}
           {r.verified && r.handle && <p className="break-words text-sm text-mute">{handleTag(r.handle, r.tag_code ?? "")}</p>}
           {r.verified && r.level != null && (
             <div className="mt-1 flex"><TitleBadge size="sm" level={r.level} developer={r.is_developer} /></div>

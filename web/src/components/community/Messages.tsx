@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { TitleBadge } from "@/components/TitleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { handleTag } from "@/lib/identity";
+import { profileHref } from "@/lib/social";
 import { relativeTime } from "@/lib/time";
 
 export interface Message {
@@ -24,13 +26,18 @@ export function MessageList({ items, me, moderator, onDelete }: {
 }) {
   return (
     <ul className="space-y-2">
-      {items.map((m) => (
+      {items.map((m) => {
+        const href = profileHref(m.profiles?.tag_code);
+        const avatar = <UserAvatar name={m.profiles?.username ?? "Pembaca"} url={m.profiles?.avatar_url} size={34} />;
+        const name = <b className="line-clamp-2 min-w-0 max-w-full break-words text-cyan">{m.profiles?.username ?? "Pembaca"}</b>;
+        return (
         <li key={m.id} className="pop flex gap-2.5 rounded-xl bg-lift p-3">
-          <UserAvatar name={m.profiles?.username ?? "Pembaca"} url={m.profiles?.avatar_url} size={34} />
+          {/* Nama di sebelahnya sudah menjadi tautan untuk keyboard dan pembaca layar. */}
+          {href ? <Link href={href} tabIndex={-1} aria-hidden className="shrink-0 self-start">{avatar}</Link> : avatar}
           <div className="min-w-0 flex-1">
             <div className="flex items-start gap-2 text-xs">
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                <b className="line-clamp-2 min-w-0 max-w-full break-words text-cyan">{m.profiles?.username ?? "Pembaca"}</b>
+                {href ? <Link href={href} className="min-w-0 max-w-full">{name}</Link> : name}
                 {m.profiles && <TitleBadge size="sm" level={m.profiles.level} developer={m.profiles.is_developer} />}
                 <span className="shrink-0 text-dim">{relativeTime(m.created_at)}</span>
                 {m.profiles && <span className="w-full break-all text-dim">{handleTag(m.profiles.handle, m.profiles.tag_code)}</span>}
@@ -42,7 +49,8 @@ export function MessageList({ items, me, moderator, onDelete }: {
             <p className="mt-1 whitespace-pre-wrap break-words text-sm">{m.content}</p>
           </div>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }

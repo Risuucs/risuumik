@@ -4,20 +4,24 @@ import { RatingsSkeleton } from "@/components/Skeletons";
 import { Chat } from "@/components/community/Chat";
 import { MyReview } from "@/components/community/MyReview";
 import { Reviews } from "@/components/Reviews";
+import { MemberSearch } from "@/components/social/MemberSearch";
 import { db, type Review, type Stats } from "@/lib/public";
 
 export const metadata = { title: "Komunitas - RisuuMik" };
 export const dynamic = "force-dynamic";
 
-const tabs = [["ulasan", "Statistik & Ulasan"], ["obrolan", "Obrolan"]] as const;
+const tabs = [["ulasan", "Ulasan"], ["obrolan", "Obrolan"], ["member", "Cari Member"]] as const;
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
-  const tab = (await searchParams).tab === "obrolan" ? "obrolan" : "ulasan";
+  const asked = (await searchParams).tab;
+  const tab = asked === "obrolan" || asked === "member" ? asked : "ulasan";
   return (
     <>
       <h1 className="mb-3 font-head text-2xl font-extrabold">Komunitas</h1>
       <SegmentTabs label="Komunitas" active={tab} tabs={tabs.map(([id, label]) => ({ id, label, href: `/komunitas?tab=${id}` }))} />
-      {tab === "obrolan" ? <Chat /> : <Suspense fallback={<RatingsSkeleton />}><Ratings /></Suspense>}
+      {tab === "obrolan" ? <Chat />
+        : tab === "member" ? <MemberSearch />
+        : <Suspense fallback={<RatingsSkeleton />}><Ratings /></Suspense>}
     </>
   );
 }
