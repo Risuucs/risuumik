@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import 'fakes.dart';
 
@@ -29,26 +30,37 @@ Future<void> _buka(
 }
 
 Future<void> _simpanNama(WidgetTester tester, String nama) async {
-  await tester.enterText(find.byKey(const Key('username')), nama);
+  await tester.enterText(find.byKey(const Key('nama')), nama);
+  await _ketukSimpan(tester);
+}
+
+Future<void> _ketukSimpan(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(_simpan));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(_simpan));
   await tester.pumpAndSettle();
 }
 
-Future<void> _ketukFoto(WidgetTester tester) async {
+Future<void> _ketukFoto(WidgetTester tester, {bool terapkan = true}) async {
   await tester.tap(find.byKey(_foto));
+  await tester.pumpAndSettle();
+  final tombol = find.byKey(Key(terapkan ? 'terapkan-crop' : 'batal-crop'));
+  // Layar crop tidak muncul bila foto dibatalkan atau ditolak.
+  if (tombol.evaluate().isEmpty) return;
+  await tester.tap(tombol);
   await tester.pumpAndSettle();
 }
 
 Uint8List _png() => img.encodePng(img.Image(width: 30, height: 20));
 
 void main() {
-  testWidgets('username kosong, spasi, 31 karakter, 31 emoji ditolak',
+  testWidgets('nama kosong, spasi, 31 karakter, 31 emoji ditolak',
       (tester) async {
     final profil = FakeProfileRepository();
     await _buka(tester, FakeAuthRepository(userId: 'u1'), profil);
     for (final nama in ['', '   ', 'a' * 31, '🐱' * 31]) {
       await _simpanNama(tester, nama);
-      expect(find.text('Username wajib 1-30 karakter.'), findsOneWidget);
+      expect(find.text('Nama wajib 1-30 karakter.'), findsOneWidget);
     }
     expect(profil.updateCalls, isEmpty);
   });
@@ -57,15 +69,17 @@ void main() {
     final profil = FakeProfileRepository();
     await _buka(tester, FakeAuthRepository(userId: 'u1'), profil);
     await _simpanNama(tester, '🐱' * 30);
-    expect(profil.updateCalls.single.value, '🐱' * 30);
+    expect(profil.profiles['u1']!.username, '🐱' * 30);
   });
 
-  testWidgets('username di-trim, disimpan, tampil di Profil', (tester) async {
+  testWidgets('nama di-trim, disimpan, tampil di Profil', (tester) async {
     final profil = FakeProfileRepository();
     await _buka(tester, FakeAuthRepository(userId: 'u1'), profil);
     await _simpanNama(tester, '  Budi  ');
-    expect(profil.updateCalls,
-        [(column: 'username', userId: 'u1', value: 'Budi')]);
+    expect(profil.updateCalls, [
+      (column: 'username', userId: 'u1', value: 'Budi'),
+      (column: 'handle', userId: 'u1', value: 'risuu'),
+    ]);
     expect(find.text('Kelola Profil'), findsOneWidget); // tombol di Profil
     expect(find.byKey(_simpan), findsNothing);
     expect(find.text('Budi'), findsOneWidget);
@@ -74,7 +88,9 @@ void main() {
   testWidgets('tombol simpan nonaktif selama menyimpan', (tester) async {
     final profil = FakeProfileRepository()..updateGate = Completer<void>();
     await _buka(tester, FakeAuthRepository(userId: 'u1'), profil);
-    await tester.enterText(find.byKey(const Key('username')), 'Budi');
+    await tester.enterText(find.byKey(const Key('nama')), 'Budi');
+    await tester.ensureVisible(find.byKey(_simpan));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(_simpan));
     await tester.pump();
     expect(tester.widget<FilledButton>(find.byKey(_simpan)).onPressed, isNull);
@@ -82,12 +98,58 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('simpan username gagal: pesan, nilai lama tetap', (tester) async {
+  testWidgets('simpan gagal: pesan, nilai lama tetap', (tester) async {
     final profil = FakeProfileRepository()..updateError = Exception('x');
     await _buka(tester, FakeAuthRepository(userId: 'u1'), profil);
     await _simpanNama(tester, 'Budi');
     expect(find.text('Terjadi kesalahan. Coba lagi.'), findsOneWidget);
     expect(profil.profiles['u1']!.username, 'risuu');
+    expect(tester.widget<FilledButton>(find.byKey(_simpan)).onPressed,
+        isNotNull);
+  });
+
+  testWidgets('username dikecilkan otomatis, tampil @handle #nomor',
+      (tester) async {
+    final profil = FakeProfileRepository();
+    await _buka(tester, FakeAuthRepository(userId: 'u1'), profil);
+    await tester.enterText(find.byKey(const Key('username')), 'Risuu.R_1');
+    expect(find.text('risuu.r_1'), findsOneWidget);
+    await _ketukSimpan(tester);
+    expect(profil.profiles['u1']!.handle, 'risuu.r_1');
+    expect(find.text('@risuu.r_1 #4177353'), findsOneWidget);
+  });
+
+  testWidgets('username tidak sah ditolak', (tester) async {
+    final profil = FakeProfileRepository();
+    await _buka(tester, FakeAuthRepository(userId: 'u1'), profil);
+    for (final nilai in ['', 'ab', 'a' * 25, 'ada spasi', 'tanda-hubung']) {
+      await tester.enterText(find.byKey(const Key('username')), nilai);
+      await _ketukSimpan(tester);
+      expect(find.textContaining('Username 3-24 karakter'), findsOneWidget,
+          reason: nilai);
+    }
+    expect(profil.updateCalls, isEmpty);
+  });
+
+  testWidgets('username sudah dipakai (23505)', (tester) async {
+    final profil = FakeProfileRepository()
+      ..updateError =
+          const PostgrestException(message: 'duplicate', code: '23505');
+    await _buka(tester, FakeAuthRepository(userId: 'u1'), profil);
+    await tester.enterText(find.byKey(const Key('username')), 'budi');
+    await _ketukSimpan(tester);
+    expect(find.text('Username sudah dipakai.'), findsOneWidget);
+    expect(profil.profiles['u1']!.handle, 'risuu');
+  });
+
+  testWidgets('batal di layar crop: tidak ada perubahan', (tester) async {
+    final profil = FakeProfileRepository();
+    final avatar = FakeAvatarRepository();
+    await _buka(tester, FakeAuthRepository(userId: 'u1'), profil,
+        picker: FakeAvatarPicker(_png()), avatar: avatar);
+    await _ketukFoto(tester, terapkan: false);
+    expect(avatar.calls, isEmpty);
+    expect(profil.updateCalls, isEmpty);
     expect(tester.widget<FilledButton>(find.byKey(_simpan)).onPressed,
         isNotNull);
   });

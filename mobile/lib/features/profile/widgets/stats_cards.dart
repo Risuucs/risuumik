@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme.dart';
 import '../../auth/providers.dart';
-import '../reading_stats.dart';
 
 class StatsCards extends ConsumerWidget {
   const StatsCards({super.key, required this.userId});
@@ -12,8 +11,8 @@ class StatsCards extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stats = ref.watch(readingStatsProvider(userId)).value ??
-        const ReadingStats(chapters: 0, comics: 0, minutes: 0);
+    // null selama memuat atau gagal: tampil "—", bukan 0.
+    final stats = ref.watch(readingStatsProvider(userId)).value;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -26,20 +25,20 @@ class StatsCards extends ConsumerWidget {
             Expanded(
                 child: _StatCard(
                     key: const Key('stat-bab'),
-                    label: 'Bab Dibaca',
-                    value: stats.chapters)),
+                    label: 'Chapter dibaca',
+                    value: stats?.chapters)),
             const SizedBox(width: 8),
             Expanded(
                 child: _StatCard(
                     key: const Key('stat-komik'),
-                    label: 'Komik Dibaca',
-                    value: stats.comics)),
+                    label: 'Komik dibaca',
+                    value: stats?.comics)),
             const SizedBox(width: 8),
             Expanded(
                 child: _StatCard(
                     key: const Key('stat-menit'),
-                    label: 'Menit Baca',
-                    value: stats.minutes)),
+                    label: 'Menit membaca',
+                    value: stats?.minutes)),
           ],
         ),
       ],
@@ -51,7 +50,7 @@ class _StatCard extends StatelessWidget {
   const _StatCard({super.key, required this.label, required this.value});
 
   final String label;
-  final int value;
+  final int? value;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +60,7 @@ class _StatCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         child: Column(
           children: [
-            Text('$value',
+            Text('${value ?? '—'}',
                 style:
                     const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),

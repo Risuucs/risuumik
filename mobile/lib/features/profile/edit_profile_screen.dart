@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../core/theme.dart';
 import '../../core/ui/skeleton.dart';
@@ -8,7 +10,9 @@ import '../auth/auth_messages.dart';
 import '../auth/auth_validators.dart';
 import '../auth/leave_on_account_change.dart';
 import '../auth/providers.dart';
+import 'avatar_crop_screen.dart';
 import 'avatar_image.dart';
+import 'crop.dart';
 import 'profile.dart';
 import 'widgets/profile_avatar.dart';
 
@@ -62,14 +66,15 @@ class _EditForm extends ConsumerStatefulWidget {
 
 class _EditFormState extends ConsumerState<_EditForm> {
   final _formKey = GlobalKey<FormState>();
-  late final _username =
-      TextEditingController(text: widget.profile.username);
+  late final _name = TextEditingController(text: widget.profile.username);
+  late final _handle = TextEditingController(text: widget.profile.handle);
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
-    _username.dispose();
+    _name.dispose();
+    _handle.dispose();
     super.dispose();
   }
 
@@ -86,17 +91,21 @@ class _EditFormState extends ConsumerState<_EditForm> {
     });
   }
 
-  Future<void> _saveUsername() async {
+  Future<void> _saveIdentity() async {
     if (_busy || !_formKey.currentState!.validate()) return;
     _start();
     try {
       await ref
           .read(profileRepositoryProvider)
-          .updateUsername(widget.userId, _username.text.trim())
+          .updateIdentity(widget.userId,
+              username: _name.text.trim(), handle: _handle.text)
           .timeout(kRequestTimeout);
       if (!mounted) return;
       ref.invalidate(profileProvider(widget.userId));
       context.pop();
+    } on PostgrestException catch (e) {
+      // 23505: melanggar indeks unik handle.
+      _fail(e.code == '23505' ? 'Username sudah dipakai.' : authMessage(e));
     } catch (e) {
       _fail(authMessage(e));
     }
@@ -112,7 +121,17 @@ class _EditFormState extends ConsumerState<_EditForm> {
         setState(() => _busy = false);
         return;
       }
-      final jpeg = await ref.read(avatarProcessorProvider)(source);
+      final photo = await ref.read(avatarSourceProvider)(source);
+      if (!mounted) return;
+      final crop = await Navigator.of(context).push<Crop>(MaterialPageRoute(
+          builder: (context) => AvatarCropScreen(source: photo)));
+      if (!mounted) return;
+      if (crop == null) {
+        setState(() => _busy = false);
+        return;
+      }
+      final jpeg =
+          await ref.read(avatarProcessorProvider)(photo.image, crop);
       if (!mounted) return;
       if (jpeg.length > _maxBytes) {
         _fail('Foto terlalu besar.');
@@ -177,11 +196,26 @@ class _EditFormState extends ConsumerState<_EditForm> {
                 style: TextStyle(color: AppColors.textMuted)),
             const SizedBox(height: 24),
             TextFormField(
+              key: const Key('nama'),
+              controller: _name,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(labelText: 'Nama'),
+              validator: validateName,
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
               key: const Key('username'),
-              controller: _username,
-              decoration: const InputDecoration(labelText: 'Username'),
-              validator: validateUsername,
-              onFieldSubmitted: (value) => _saveUsername(),
+              controller: _handle,
+              autocorrect: false,
+              enableSuggestions: false,
+              inputFormatters: [_LowerCase()],
+              decoration: const InputDecoration(
+                labelText: 'Username',
+                prefixText: '@',
+                helperText: 'Huruf kecil, angka, titik, atau _ (3-24).',
+              ),
+              validator: validateHandle,
+              onFieldSubmitted: (value) => _saveIdentity(),
             ),
             if (_error != null) ...[
               const SizedBox(height: 16),
@@ -195,12 +229,28 @@ class _EditFormState extends ConsumerState<_EditForm> {
             ],
             FilledButton(
               key: const Key('simpan-username'),
-              onPressed: _busy ? null : _saveUsername,
+              onPressed: _busy ? null : _saveIdentity,
               child: const Text('Simpan'),
             ),
           ],
         ),
       ),
     );
+  }
+}
+
+/// Huruf besar langsung dikecilkan saat mengetik.
+class _LowerCase extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final lower = newValue.text.toLowerCase();
+    // Sebagian huruf berubah panjang saat dikecilkan.
+    return lower.length == newValue.text.length
+        ? newValue.copyWith(text: lower)
+        : TextEditingValue(
+            text: lower,
+            selection: TextSelection.collapsed(offset: lower.length),
+          );
   }
 }

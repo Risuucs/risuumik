@@ -22,6 +22,7 @@ import 'package:risuumik/features/profile/avatar_picker.dart';
 import 'package:risuumik/features/profile/avatar_repository.dart';
 import 'package:risuumik/features/profile/profile.dart';
 import 'package:risuumik/features/profile/profile_repository.dart';
+import 'package:risuumik/features/profile/reading_stats.dart';
 import 'package:risuumik/features/report/bug_report_repository.dart';
 import 'package:risuumik/features/review/review_providers.dart';
 import 'package:risuumik/features/review/review_repository.dart';
@@ -33,6 +34,7 @@ import 'package:risuumik/sources/providers.dart';
 
 final profilA = Profile(
   username: 'risuu',
+  handle: 'risuu',
   tagCode: '#4177353',
   avatarUrl: null,
   exp: 0,
@@ -45,6 +47,7 @@ final profilA = Profile(
 );
 final profilB = Profile(
   username: 'budi',
+  handle: 'budi',
   tagCode: '#1234567',
   avatarUrl: null,
   exp: 500,
@@ -144,8 +147,15 @@ class FakeProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<void> updateUsername(String userId, String username) => _update(
-      'username', userId, username, (p) => p.copyWith(username: username));
+  Future<void> updateIdentity(String userId,
+      {required String username, required String handle}) async {
+    updateCalls.add((column: 'username', userId: userId, value: username));
+    updateCalls.add((column: 'handle', userId: userId, value: handle));
+    await updateGate?.future;
+    if (updateError != null) throw updateError!;
+    profiles[userId] =
+        profiles[userId]!.copyWith(username: username, handle: handle);
+  }
 
   @override
   Future<void> updatePetName(String userId, String petName) =>
@@ -368,6 +378,7 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
     {DateTime? now,
     FakeAvatarPicker? picker,
     FakeAvatarRepository? avatar,
+    ReadingStatsRepository? stats,
     FakeChatRepository? chat,
     FakeChatReadStore? readStore,
     FakeBugReportRepository? report,
@@ -383,6 +394,8 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
           .overrideWithValue(comic ?? FakeComicRepository()),
       reviewRepositoryProvider.overrideWithValue(FakeReviewRepository()),
       profileRepositoryProvider.overrideWithValue(profile),
+      if (stats != null)
+        readingStatsRepositoryProvider.overrideWithValue(stats),
       avatarPickerProvider
           .overrideWithValue(picker ?? FakeAvatarPicker(null)),
       avatarRepositoryProvider
@@ -400,8 +413,10 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
       if (sourceHttp != null) sourceHttpProvider.overrideWithValue(sourceHttp),
       supabaseUrlProvider.overrideWithValue('https://example.supabase.co'),
       // Tanpa isolate: `compute` tidak selesai di dalam fake async.
-      avatarProcessorProvider
-          .overrideWithValue((source) async => prepareAvatar(source)),
+      avatarSourceProvider
+          .overrideWithValue((source) async => readAvatarSource(source)),
+      avatarProcessorProvider.overrideWithValue(
+          (image, crop) async => prepareAvatar(image, crop)),
     ],
     child: const RisuuMikApp(),
   );

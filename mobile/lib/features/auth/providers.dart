@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../profile/avatar_image.dart';
 import '../profile/avatar_picker.dart';
 import '../profile/avatar_repository.dart';
+import '../profile/crop.dart';
 import '../profile/profile.dart';
 import '../profile/profile_repository.dart';
 import '../profile/reading_stats.dart';
@@ -46,6 +47,12 @@ final avatarRepositoryProvider = Provider<AvatarRepository>(
     (ref) => throw UnimplementedError('avatarRepositoryProvider'));
 
 /// Olah foto di isolate terpisah; di tes dijalankan langsung.
+final avatarSourceProvider =
+    Provider<Future<AvatarSource> Function(Uint8List)>(
+        (ref) => (source) => compute(readAvatarSource, source));
+
 final avatarProcessorProvider =
-    Provider<Future<Uint8List> Function(Uint8List)>(
-        (ref) => (source) => compute(prepareAvatar, source));
+    Provider<Future<Uint8List> Function(Uint8List, Crop)>(
+        (ref) => (image, crop) => compute(_cropAvatar, (image, crop)));
+
+Uint8List _cropAvatar((Uint8List, Crop) args) => prepareAvatar(args.$1, args.$2);

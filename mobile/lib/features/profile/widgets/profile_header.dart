@@ -43,7 +43,7 @@ class _ProfileHeaderState extends State<ProfileHeader> {
                       style: const TextStyle(
                           fontSize: 22, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
-                  Text(profile.tagCode,
+                  Text(profile.handleTag,
                       style: const TextStyle(color: AppColors.textMuted)),
                   Semantics(
                     button: true,

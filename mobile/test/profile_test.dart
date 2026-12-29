@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:risuumik/features/profile/profile.dart';
+import 'package:risuumik/features/profile/reading_stats.dart';
 import 'package:risuumik/features/profile/widgets/profile_header.dart';
 
 import 'fakes.dart';
@@ -16,6 +17,11 @@ Future<void> _bukaProfil(WidgetTester tester, FakeAuthRepository auth,
 
 Finder _di(String key, String teks) =>
     find.descendant(of: find.byKey(Key(key)), matching: find.text(teks));
+
+class _StatsGagal implements ReadingStatsRepository {
+  @override
+  Future<ReadingStats> fetch(String userId) async => throw Exception('x');
+}
 
 void main() {
   testWidgets('tamu: penjelasan, tombol Masuk dan Daftar, pengaturan tampil',
@@ -33,7 +39,7 @@ void main() {
         tester, FakeAuthRepository(userId: 'u1'), FakeProfileRepository());
     expect(find.text('R'), findsOneWidget);
     expect(find.text('risuu'), findsOneWidget);
-    expect(find.text('#4177353'), findsOneWidget);
+    expect(find.text('@risuu #4177353'), findsOneWidget);
     expect(find.text('##4177353'), findsNothing);
     expect(
         find.descendant(
@@ -49,11 +55,11 @@ void main() {
     expect(find.text('0 hr'), findsOneWidget);
 
     expect(find.text('STATISTIK'), findsOneWidget);
-    expect(_di('stat-bab', 'Bab Dibaca'), findsOneWidget);
+    expect(_di('stat-bab', 'Chapter dibaca'), findsOneWidget);
     expect(_di('stat-bab', '0'), findsOneWidget);
-    expect(_di('stat-komik', 'Komik Dibaca'), findsOneWidget);
+    expect(_di('stat-komik', 'Komik dibaca'), findsOneWidget);
     expect(_di('stat-komik', '0'), findsOneWidget);
-    expect(_di('stat-menit', 'Menit Baca'), findsOneWidget);
+    expect(_di('stat-menit', 'Menit membaca'), findsOneWidget);
     expect(_di('stat-menit', '0'), findsOneWidget);
 
     expect(_di('kartu-pet', 'Risuu'), findsOneWidget);
@@ -125,6 +131,18 @@ void main() {
         find.descendant(
             of: find.byType(ProfileHeader), matching: find.text('Developer')),
         findsOneWidget);
+  });
+
+  testWidgets('statistik gagal dimuat tampil —, bukan 0', (tester) async {
+    await tester.pumpWidget(buildTestApp(
+        FakeAuthRepository(userId: 'u1'), FakeProfileRepository(),
+        now: _now, stats: _StatsGagal()));
+    await tester.pumpAndSettle();
+    await bukaTab(tester, 'Profil');
+    for (final key in ['stat-bab', 'stat-komik', 'stat-menit']) {
+      expect(_di(key, '—'), findsOneWidget);
+      expect(_di(key, '0'), findsNothing);
+    }
   });
 
   testWidgets('foto gagal dimuat jatuh ke huruf awal tanpa exception',

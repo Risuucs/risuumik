@@ -68,7 +68,15 @@ class Profile {
     return String.fromCharCode(name.runes.first).toUpperCase();
   }
 
-  Profile copyWith({String? username, String? petName, String? avatarUrl}) =>
+  /// `@handle #nomor`; hanya nomor bila handle tidak ada.
+  String get handleTag => handle.isEmpty ? tagCode : '@$handle $tagCode';
+
+  Profile copyWith({
+    String? username,
+    String? handle,
+    String? petName,
+    String? avatarUrl,
+  }) =>
       Profile(
         username: username ?? this.username,
         tagCode: tagCode,
@@ -80,7 +88,7 @@ class Profile {
         petLevel: petLevel,
         petExp: petExp,
         createdAt: createdAt,
-        handle: handle,
+        handle: handle ?? this.handle,
         isDeveloper: isDeveloper,
       );
 }
