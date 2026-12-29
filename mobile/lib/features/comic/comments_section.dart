@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
+import '../../core/ui/skeleton.dart';
 import '../auth/providers.dart';
 import 'providers.dart';
 
@@ -83,7 +84,7 @@ class _CommentsState extends ConsumerState<CommentsSection> {
               ),
             ),
           ...ref.watch(commentsProvider(_at)).when<List<Widget>>(
-                loading: () => const [CircularProgressIndicator()],
+                loading: () => const [SkeletonList(rows: 3)],
                 error: (_, _) => [
                   TextButton(
                     onPressed: () =>

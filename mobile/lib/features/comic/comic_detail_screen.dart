@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
+import '../../core/ui/skeleton.dart';
 import '../../sources/models.dart';
 import '../../sources/providers.dart';
 import '../../sources/ui/cover_image.dart';
@@ -116,7 +117,7 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
           if (items == null) {
             return const SizedBox(
               height: 160,
-              child: Center(child: CircularProgressIndicator()),
+              child: SkeletonList(rows: 2),
             );
           }
           if (items.isEmpty) {
@@ -275,7 +276,7 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
     return state.when(
       loading: () => Scaffold(
         appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const SkeletonList(),
       ),
       error: (error, _) => Scaffold(
         appBar: AppBar(),

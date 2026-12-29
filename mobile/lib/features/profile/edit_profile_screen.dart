@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
+import '../../core/ui/skeleton.dart';
 import '../auth/auth_messages.dart';
 import '../auth/auth_validators.dart';
 import '../auth/leave_on_account_change.dart';
@@ -28,7 +29,7 @@ class EditProfileScreen extends ConsumerWidget {
                 // Muat ulang gagal setelah simpan: tetap tampilkan data.
                 skipError: true,
                 loading: () =>
-                    const Center(child: CircularProgressIndicator()),
+                    const SkeletonList(),
                 error: (error, stack) => Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,

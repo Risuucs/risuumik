@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme.dart';
+import '../../../core/ui/skeleton.dart';
 import '../../chat/chat_avatar.dart';
 import '../../chat/chat_controller.dart';
 
@@ -18,9 +19,10 @@ class ChatPreview extends ConsumerWidget {
     final unread = ref.watch(unreadProvider(userId));
     return chat.when(
       skipError: true,
-      loading: () => const SizedBox(
+      loading: () => const Skeleton(
+        width: double.infinity,
         height: 56,
-        child: Center(child: CircularProgressIndicator()),
+        radius: 16,
       ),
       error: (error, stack) => Row(
         children: [

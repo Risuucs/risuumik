@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/empty_state.dart';
+import '../../core/ui/skeleton.dart';
 import '../../sources/ui/cover_image.dart';
 import '../comic/providers.dart';
 import '../comic/reader_screen.dart';
@@ -30,7 +31,7 @@ class HistoryScreen extends ConsumerWidget {
     }
     final items = history.value;
     if (items == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const SkeletonList();
     }
     if (items.isEmpty) {
       return const EmptyState(

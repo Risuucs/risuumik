@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/clock.dart';
 import '../../core/theme.dart';
+import '../../core/ui/skeleton.dart';
 import '../../core/wib.dart';
 import '../auth/leave_on_account_change.dart';
 import '../auth/providers.dart';
@@ -123,7 +124,7 @@ class _ChatBodyState extends ConsumerState<_ChatBody> {
           Expanded(
             child: chat.when(
               skipError: true,
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const SkeletonList(),
               error: (error, stack) => Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

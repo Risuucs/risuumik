@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme.dart';
+import '../../core/ui/user_avatar.dart';
 import 'chat_controller.dart';
 import 'chat_message.dart';
 import 'chat_messages.dart';
@@ -15,26 +15,10 @@ class ChatAvatar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final url =
-        safeAvatarUrl(author.avatarUrl, ref.watch(supabaseUrlProvider));
-    final initial = Container(
-      color: AppColors.primary,
-      alignment: Alignment.center,
-      child: Text(author.initial,
-          style: TextStyle(fontSize: size * 0.4, color: AppColors.text)),
-    );
-    return SizedBox(
-      width: size,
-      height: size,
-      child: ClipOval(
-        child: url == null
-            ? initial
-            : Image.network(
-                url,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stack) => initial,
-              ),
-      ),
+    return UserAvatar(
+      name: author.username,
+      url: safeAvatarUrl(author.avatarUrl, ref.watch(supabaseUrlProvider)),
+      size: size,
     );
   }
 }

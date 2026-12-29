@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/empty_state.dart';
+import '../../core/ui/pressable.dart';
+import '../../core/ui/skeleton.dart';
 import '../../sources/models.dart';
 import '../../sources/ui/cover_image.dart';
 import '../auth/providers.dart';
@@ -40,7 +42,7 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: 24),
           ...ref.watch(homeComicsProvider).when<List<Widget>>(
                 loading: () => const [
-                  Center(child: CircularProgressIndicator()),
+                  SkeletonGrid(columns: 3, count: 3),
                 ],
                 error: (error, _) => [
                   Text('Gagal memuat komik: $error'),
@@ -99,34 +101,36 @@ class _ComicRow extends StatelessWidget {
             itemBuilder: (context, i) {
               final comic = comics[i];
               final cover = comic.cover;
-              return SizedBox(
-                width: 110,
-                child: InkWell(
-                  onTap: () => context.push(comicPath(comic)),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: SizedBox(
-                          width: 110,
-                          height: 160,
-                          child: cover == null
-                              ? const Icon(Icons.menu_book_rounded)
-                              : CoverImage(
-                                  sourceId: comic.sourceId,
-                                  url: cover,
-                                ),
+              return Pressable(
+                child: SizedBox(
+                  width: 110,
+                  child: InkWell(
+                    onTap: () => context.push(comicPath(comic)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: SizedBox(
+                            width: 110,
+                            height: 160,
+                            child: cover == null
+                                ? const Icon(Icons.menu_book_rounded)
+                                : CoverImage(
+                                    sourceId: comic.sourceId,
+                                    url: cover,
+                                  ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        comic.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Text(
+                          comic.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );

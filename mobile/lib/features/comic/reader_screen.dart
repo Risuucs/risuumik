@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/ui/skeleton.dart';
 import '../../sources/adapters/mangadex_adapter.dart';
 import '../../sources/models.dart';
 import '../../sources/providers.dart';
@@ -407,7 +408,10 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
         children: [
           Positioned.fill(
             child: pages.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Padding(
+                padding: EdgeInsets.all(16),
+                child: Skeleton(width: double.infinity, height: double.infinity),
+              ),
               error: (error, _) => Center(
                 child: TextButton(
                   onPressed: () => ref.invalidate(pagesProvider(key)),

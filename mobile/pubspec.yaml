@@ -32,6 +32,17 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/risuumik_logo.jpg
+  fonts:
+    # Body memakai Plus Jakarta Sans; tebal memakai Montserrat.
+    - family: AppFont
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+        - asset: assets/fonts/Montserrat-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/Montserrat-Bold.otf
+          weight: 700
+        - asset: assets/fonts/Montserrat-ExtraBold.otf
+          weight: 800
 
 flutter_launcher_icons:
   android: true

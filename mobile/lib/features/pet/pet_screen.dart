@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
+import '../../core/ui/skeleton.dart';
 import '../auth/auth_messages.dart';
 import '../auth/leave_on_account_change.dart';
 import '../auth/providers.dart';
@@ -32,7 +33,7 @@ class _PetBody extends ConsumerWidget {
     return ref.watch(profileProvider(userId)).when(
           // Muat ulang gagal setelah simpan: tetap tampilkan data.
           skipError: true,
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const SkeletonList(),
           error: (error, stack) => Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme.dart';
+import '../../../core/ui/skeleton.dart';
 import '../../auth/providers.dart';
 import '../review_providers.dart';
 import '../review_repository.dart';
@@ -22,7 +23,7 @@ class RatingCard extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: summary.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Skeleton(width: double.infinity, height: 160),
           error: (error, _) => Column(
             children: [
               const Text('Gagal memuat rating.'),

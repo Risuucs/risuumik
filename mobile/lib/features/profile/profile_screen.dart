@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
+import '../../core/ui/skeleton.dart';
 import '../auth/providers.dart';
 import '../auth/sign_out.dart';
 import 'profile.dart';
@@ -30,7 +31,7 @@ class ProfileScreen extends ConsumerWidget {
       ),
       body: userId.when(
         data: (id) => id == null ? const _Guest() : _LoggedIn(userId: id),
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const SkeletonList(),
         error: (error, stack) => const _Guest(),
       ),
     );
@@ -85,7 +86,7 @@ class _LoggedIn extends ConsumerWidget {
     return profile.when(
       // Muat ulang gagal: tetap tampilkan data terakhir.
       skipError: true,
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const SkeletonList(),
       error: (error, stack) => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,

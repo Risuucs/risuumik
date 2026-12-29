@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/empty_state.dart';
+import '../../core/ui/skeleton.dart';
 import '../../sources/ui/cover_image.dart';
 import '../auth/providers.dart';
 import '../comic/comic_repository.dart';
@@ -65,7 +66,7 @@ class _Favorites extends ConsumerWidget {
     }
     final items = favorites.value;
     if (items == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const SkeletonList();
     }
     if (items.isEmpty) {
       return EmptyState(

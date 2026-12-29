@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme.dart';
+import '../../../core/ui/skeleton.dart';
 import '../../auth/providers.dart';
 import '../../profile/profile.dart';
 import '../../profile/widgets/profile_avatar.dart';
@@ -18,9 +19,10 @@ class AccountHeader extends ConsumerWidget {
     final profile = ref.watch(profileProvider(userId));
     return profile.when(
       skipError: true,
-      loading: () => const SizedBox(
+      loading: () => const Skeleton(
+        width: double.infinity,
         height: 64,
-        child: Center(child: CircularProgressIndicator()),
+        radius: 16,
       ),
       error: (error, stack) => Row(
         children: [

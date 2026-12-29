@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/empty_state.dart';
+import '../../core/ui/skeleton.dart';
 import '../../sources/models.dart';
 import '../../sources/source_error.dart';
 import '../comic/providers.dart';
@@ -141,7 +142,7 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
       );
     }
     if (!state.ready) {
-      return const Center(child: CircularProgressIndicator());
+      return const SkeletonGrid();
     }
     if (state.sources.isEmpty) return _noSources();
 
@@ -167,7 +168,7 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
               })),
             if (items.isEmpty && loading)
               const SliverFillRemaining(
-                child: Center(child: CircularProgressIndicator()),
+                child: SkeletonGrid(),
               )
             else if (items.isEmpty)
               const SliverFillRemaining(
@@ -198,7 +199,10 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
               ),
               if (loading)
                 const SliverToBoxAdapter(
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Skeleton(width: double.infinity, height: 72),
+                  ),
                 )
               else if (state.hasNext(selected))
                 SliverToBoxAdapter(
