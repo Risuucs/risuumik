@@ -87,12 +87,10 @@ class KiryuuAdapter extends ConfigurableHtmlAdapter {
   KiryuuAdapter(
     SourceConfig config,
     this._http, {
-    RegexRunner? regexRunner,
-  })  : _regexRunner = regexRunner,
-        super(config, _http, regexRunner: regexRunner);
+    super.regexRunner,
+  }) : super(config, _http);
 
   final SourceHttp _http;
-  final RegexRunner? _regexRunner;
 
   @override
   Future<ComicList> searchComics(String query, {int page = 1}) async {
@@ -122,20 +120,20 @@ class KiryuuAdapter extends ConfigurableHtmlAdapter {
 
     final items = <ComicSummary>[];
     for (final node in nodes) {
-      final title = await pickValue(node, rules.title, runner: _regexRunner);
-      final rawSlug = await pickValue(node, rules.slug, runner: _regexRunner);
+      final title = await pickValue(node, rules.title, runner: regexRunner);
+      final rawSlug = await pickValue(node, rules.slug, runner: regexRunner);
       final slug = rawSlug == null ? null : normalizeSlug(rawSlug);
       if (title == null || slug == null) continue;
 
       Uri? cover;
       if (rules.cover != null) {
         final rawCover =
-            await pickValue(node, rules.cover!, runner: _regexRunner);
+            await pickValue(node, rules.cover!, runner: regexRunner);
         cover = _resolveHttpsUrl(rawCover, response.url);
       }
       final latestChapter = rules.latestChapter == null
           ? null
-          : await pickValue(node, rules.latestChapter!, runner: _regexRunner);
+          : await pickValue(node, rules.latestChapter!, runner: regexRunner);
 
       items.add(ComicSummary(
         sourceId: id,
