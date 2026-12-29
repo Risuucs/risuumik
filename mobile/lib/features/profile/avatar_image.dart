@@ -52,12 +52,14 @@ AvatarSource readAvatarSource(Uint8List source) {
 Uint8List prepareAvatar(Uint8List source, [Crop crop = kStartCrop]) {
   final upright = _decodeUpright(source);
   final area = cropSource(upright.width, upright.height, crop);
-  final side =
-      area.side.round().clamp(1, math.min(upright.width, upright.height));
+  final side = area.side
+      .round()
+      .clamp(1, math.min(upright.width, upright.height))
+      .toInt();
   final square = img.copyResize(
     img.copyCrop(upright,
-        x: area.x.round().clamp(0, upright.width - side),
-        y: area.y.round().clamp(0, upright.height - side),
+        x: area.x.round().clamp(0, upright.width - side).toInt(),
+        y: area.y.round().clamp(0, upright.height - side).toInt(),
         width: side,
         height: side),
     width: kAvatarSize,
