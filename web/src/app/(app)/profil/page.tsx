@@ -11,6 +11,7 @@ import { EditProfile } from "@/components/profile/EditProfile";
 import { ReaderSettings } from "@/components/profile/ReaderSettings";
 import { ErrorState } from "@/components/States";
 import { UserAvatar } from "@/components/UserAvatar";
+import { handleTag } from "@/lib/identity";
 import { accountAge, joinedDate } from "@/lib/level";
 import { db } from "@/lib/public";
 import { providers } from "@/lib/sources/registry";
@@ -33,7 +34,7 @@ export default async function Page() {
   }
 
   const [profile, stats] = await Promise.all([
-    sb.from("profiles").select("username, tag_code, avatar_url, exp, is_developer, created_at, pet_name").eq("id", user.id).single(),
+    sb.from("profiles").select("username, handle, tag_code, avatar_url, exp, is_developer, created_at").eq("id", user.id).single(),
     sb.rpc("my_reading_stats").maybeSingle(),
   ]);
   if (profile.error) {
@@ -45,7 +46,7 @@ export default async function Page() {
       </div>
     );
   }
-  const p = profile.data as { username: string; tag_code: string; avatar_url: string | null; exp: number; is_developer: boolean; created_at: string; pet_name: string };
+  const p = profile.data as { username: string; handle: string; tag_code: string; avatar_url: string | null; exp: number; is_developer: boolean; created_at: string };
   const s = stats.data as { chapters: number; comics: number; minutes: number } | null;
   const numbers = [["Chapter dibaca", s?.chapters ?? "—"], ["Komik dibaca", s?.comics ?? "—"], ["Menit membaca", s?.minutes ?? "—"]];
 
@@ -55,7 +56,7 @@ export default async function Page() {
       <BanNotice userId={user.id} />
       <section className="panel">
         <TitleInfoToggle avatar={<UserAvatar name={p.username} url={p.avatar_url} size={64} />}
-          username={p.username} handle={`@${p.username} ${p.tag_code}`} exp={p.exp} developer={p.is_developer} />
+          username={p.username} handle={handleTag(p.handle, p.tag_code)} exp={p.exp} developer={p.is_developer} />
         <LevelBar exp={p.exp} />
       </section>
       {p.is_developer && (
@@ -86,7 +87,7 @@ export default async function Page() {
           ))}
         </dl>
       </ScrollReveal>
-      <EditProfile userId={user.id} username={p.username} petName={p.pet_name} avatarUrl={p.avatar_url} />
+      <EditProfile userId={user.id} name={p.username} handle={p.handle} avatarUrl={p.avatar_url} />
       <ScrollReveal><ReaderSettings sources={providers.map((s) => s.name)} /></ScrollReveal>
       <ScrollReveal><SignOut /></ScrollReveal>
       <Suspense><Footer /></Suspense>

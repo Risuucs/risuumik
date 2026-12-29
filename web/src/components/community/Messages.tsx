@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { TitleBadge } from "@/components/TitleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
+import { handleTag } from "@/lib/identity";
 import { relativeTime } from "@/lib/time";
 
 export interface Message {
@@ -9,10 +10,10 @@ export interface Message {
   user_id: string;
   content: string;
   created_at: string;
-  profiles: { username: string; avatar_url: string | null; level: number; is_developer: boolean } | null;
+  profiles: { username: string; handle: string; tag_code: string; avatar_url: string | null; level: number; is_developer: boolean } | null;
 }
 
-export const MESSAGE_COLUMNS = "id, user_id, content, created_at, profiles(username, avatar_url, level, is_developer)";
+export const MESSAGE_COLUMNS = "id, user_id, content, created_at, profiles(username, handle, tag_code, avatar_url, level, is_developer)";
 
 export function MessageList({ items, me, moderator, onDelete }: {
   items: Message[];
@@ -32,6 +33,7 @@ export function MessageList({ items, me, moderator, onDelete }: {
                 <b className="line-clamp-2 min-w-0 max-w-full break-words text-cyan">{m.profiles?.username ?? "Pembaca"}</b>
                 {m.profiles && <TitleBadge size="sm" level={m.profiles.level} developer={m.profiles.is_developer} />}
                 <span className="shrink-0 text-dim">{relativeTime(m.created_at)}</span>
+                {m.profiles && <span className="w-full break-all text-dim">{handleTag(m.profiles.handle, m.profiles.tag_code)}</span>}
               </div>
               {(m.user_id === me || moderator) && (
                 <button type="button" aria-label="Hapus pesan" onClick={() => onDelete(m)} className="shrink-0 text-mute"><Trash2 size={14} /></button>

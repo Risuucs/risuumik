@@ -4,11 +4,13 @@ import { BanDialog, ExpDialog } from "./Dialogs";
 import { TitleBadge } from "@/components/TitleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { dateTime } from "@/lib/ban";
+import { handleTag } from "@/lib/identity";
 import { supabase } from "@/lib/supabase/client";
 
 export interface AdminUser {
   id: string;
   username: string;
+  handle: string;
   tag_code: string;
   avatar_url: string | null;
   exp: number;
@@ -59,7 +61,7 @@ export function Users({ bannedOnly }: { bannedOnly: boolean }) {
   return (
     <div className="space-y-3">
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={40}
-        placeholder="Cari username atau #tag" aria-label="Cari pengguna"
+        placeholder="Cari nama, @username, atau #nomor" aria-label="Cari pengguna"
         className="w-full rounded-xl border border-line bg-card px-3 py-3" />
       <p role="status" className="text-sm text-cyan empty:hidden">{message}</p>
       {failed ? (
@@ -79,7 +81,7 @@ export function Users({ bannedOnly }: { bannedOnly: boolean }) {
                     <b className="min-w-0 max-w-full break-words">{u.username}</b>
                     <TitleBadge size="sm" level={u.level} developer={u.is_developer} />
                   </div>
-                  <p className="text-xs text-mute">{u.tag_code} · Level {u.level} · {u.exp.toLocaleString("id-ID")} EXP</p>
+                  <p className="break-all text-xs text-mute">{handleTag(u.handle, u.tag_code)} · Level {u.level} · {u.exp.toLocaleString("id-ID")} EXP</p>
                   {u.is_banned && (
                     <p className="mt-1 break-words text-xs text-star">
                       Diblokir {u.banned_until ? `sampai ${dateTime(u.banned_until)}` : "permanen"}

@@ -63,8 +63,9 @@ export function AuthForm({ next, register, failed, reset }: Props) {
       <form onSubmit={submit} className="space-y-3">
         {register && (
           <label className="block text-sm text-mute">
-            Username
-            <input name="username" required maxLength={30} pattern=".*\S.*" autoComplete="username" className={field} />
+            Nama
+            <input name="username" required maxLength={30} pattern=".*\S.*" autoComplete="nickname" className={field} />
+            <span className="mt-1 block text-xs text-dim">@username dibuat otomatis dan bisa diganti di Profil.</span>
           </label>
         )}
         <label className="block text-sm text-mute">

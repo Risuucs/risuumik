@@ -5,6 +5,7 @@ import { ReviewSummary } from "@/components/ReviewSummary";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { TitleBadge } from "@/components/TitleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
+import { handleTag } from "@/lib/identity";
 import { adminDelete, useDeveloper } from "@/lib/moderation";
 import { db, type Review, type Stats } from "@/lib/public";
 import { useUser } from "@/lib/useUser";
@@ -18,7 +19,7 @@ function Card({ review: r, onDelete }: { review: Review; onDelete?: () => void }
         <UserAvatar name={r.name} url={r.avatar_url} />
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 break-words font-bold leading-snug">{r.name}</p>
-          {r.verified && r.username && <p className="break-words text-sm text-mute">@{r.username}</p>}
+          {r.verified && r.handle && <p className="break-words text-sm text-mute">{handleTag(r.handle, r.tag_code ?? "")}</p>}
           {r.verified && r.level != null && (
             <div className="mt-1 flex"><TitleBadge size="sm" level={r.level} developer={r.is_developer} /></div>
           )}

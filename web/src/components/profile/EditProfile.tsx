@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { AvatarCrop } from "@/components/profile/AvatarCrop";
 import { UserAvatar } from "@/components/UserAvatar";
+import { identityError, NAME_MAX, HANDLE_MAX, HANDLE_PATTERN } from "@/lib/identity";
 import { supabase } from "@/lib/supabase/client";
 
 const OPEN_IN_BROWSER = "Bila dibuka dari WhatsApp atau Instagram, buka lewat Chrome atau Safari.";
@@ -11,8 +12,8 @@ const LOAD_ERROR = `Gagal memproses gambar. Coba foto JPG, PNG, atau WebP lain. 
 /** Peramban di dalam aplikasi yang sering memblokir pemilih file. */
 const IN_APP = /FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/;
 
-export function EditProfile({ userId, username, petName, avatarUrl }: {
-  userId: string; username: string; petName: string; avatarUrl: string | null;
+export function EditProfile({ userId, name, handle, avatarUrl }: {
+  userId: string; name: string; handle: string; avatarUrl: string | null;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -61,9 +62,11 @@ export function EditProfile({ userId, username, petName, avatarUrl }: {
     if (!sb) return;
     const data = new FormData(e.currentTarget);
     const changes: Record<string, string> = {
-      username: String(data.get("username")).trim(),
-      pet_name: String(data.get("pet")).trim(),
+      username: String(data.get("name")).trim(),
+      handle: String(data.get("handle")).trim(),
     };
+    const invalid = identityError(changes.username, changes.handle);
+    if (invalid) return setMessage(invalid);
     setBusy(true);
     setMessage("");
     try {
@@ -80,6 +83,7 @@ export function EditProfile({ userId, username, petName, avatarUrl }: {
         changes.avatar_url = `${bucket.getPublicUrl(path).data.publicUrl}?v=${Date.now()}`;
       }
       const { error } = await sb.from("profiles").update(changes).eq("id", userId);
+      if (error?.code === "23505") return setMessage("Username sudah dipakai. Pilih yang lain.");
       if (error) throw error;
       setPhoto(null);
       setMessage("Profil tersimpan.");
@@ -96,12 +100,17 @@ export function EditProfile({ userId, username, petName, avatarUrl }: {
     <details className="panel">
       <summary className="cursor-pointer font-bold">Edit Profil</summary>
       <form onSubmit={submit} className="mt-3 space-y-3 text-sm text-mute">
-        <label className="block">Username<input name="username" defaultValue={username} required maxLength={30} pattern=".*\S.*" className={field} /></label>
-        <label className="block">Nama pet<input name="pet" defaultValue={petName} required maxLength={20} pattern=".*\S.*" className={field} /></label>
+        <label className="block">Nama<input name="name" defaultValue={name} required maxLength={NAME_MAX} pattern=".*\S.*" autoComplete="nickname" className={field} /></label>
+        <label className="block">Username
+          <input name="handle" defaultValue={handle} required maxLength={HANDLE_MAX} pattern={HANDLE_PATTERN}
+            autoCapitalize="none" autoComplete="off" spellCheck={false} className={field}
+            onInput={(e) => { e.currentTarget.value = e.currentTarget.value.toLowerCase(); }} />
+          <span className="mt-1 block text-xs text-dim">Huruf kecil, angka, titik, atau garis bawah. 3–24 karakter.</span>
+        </label>
         <fieldset>
           <legend>Foto profil</legend>
           <div className="mt-2 flex items-center gap-4">
-            <UserAvatar name={username} url={photo?.url ?? avatarUrl} size={80} />
+            <UserAvatar name={name} url={photo?.url ?? avatarUrl} size={80} />
             <div className="min-w-0 flex-1">
               <button type="button" onClick={openPicker} disabled={busy} className="btn w-full !px-3">
                 <ImagePlus size={18} className="shrink-0" aria-hidden />{photo ? "Ganti Foto" : "Pilih Foto dari Galeri"}
