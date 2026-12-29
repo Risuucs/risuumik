@@ -9,10 +9,17 @@ import '../profile/profile.dart';
 import '../profile/profile_repository.dart';
 import '../profile/reading_stats.dart';
 import 'auth_repository.dart';
+import 'reset_repository.dart';
 
 /// Di-override di `main` dan di tes.
 final authRepositoryProvider = Provider<AuthRepository>(
     (ref) => throw UnimplementedError('authRepositoryProvider'));
+
+/// Factory repository lupa kata sandi agar tiap kunjungan punya klien memori baru.
+final passwordResetRepositoryFactoryProvider =
+    Provider<PasswordResetRepository Function()>(
+  (ref) => throw UnimplementedError('passwordResetRepositoryFactoryProvider'),
+);
 
 /// Di-override di `main` dan di tes.
 final profileRepositoryProvider = Provider<ProfileRepository>(

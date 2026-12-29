@@ -8,6 +8,8 @@ import '../../core/wib.dart';
 import '../auth/leave_on_account_change.dart';
 import '../auth/providers.dart';
 import '../level/title_badge.dart';
+import '../moderation/ban_widgets.dart';
+import '../moderation/moderation_providers.dart';
 import '../social/profile_link.dart';
 import 'chat_avatar.dart';
 import 'chat_controller.dart';
@@ -81,18 +83,21 @@ class _ChatBodyState extends ConsumerState<ChatBody> {
       setState(() => _busy = false);
     } catch (e) {
       if (!mounted) return;
+      final banned = await handleBannedError(context, ref, widget.userId, e);
+      if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = chatErrorMessage(e);
+        _error = banned ? null : chatErrorMessage(e);
       });
     }
   }
 
-  Future<void> _confirmDelete(ChatMessage message) async {
+  Future<void> _confirmDelete(ChatMessage message, {required bool mine}) async {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus pesan ini?'),
+        title: Text(mine ? 'Hapus pesan ini?' : 'Hapus pesan pengguna lain?'),
+        content: mine ? null : const Text('Tindakan ini tidak bisa dibatalkan.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -107,11 +112,27 @@ class _ChatBodyState extends ConsumerState<ChatBody> {
     );
     if (yes != true || !mounted) return;
     try {
-      await ref.read(chatProvider(widget.userId).notifier).delete(message.id);
+      if (mine) {
+        await ref.read(chatProvider(widget.userId).notifier).delete(message.id);
+      } else {
+        await ref.read(moderationRepositoryProvider).deleteMessage(message.id);
+        await ref
+            .read(chatProvider(widget.userId).notifier)
+            .removeLocal(message.id);
+      }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(chatErrorMessage(e))));
+      if (!mine && e.toString().contains('sudah_dihapus')) {
+        await ref
+            .read(chatProvider(widget.userId).notifier)
+            .removeLocal(message.id);
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(mine ? chatErrorMessage(e) : 'Gagal menghapus pesan.'),
+        ),
+      );
     }
   }
 
@@ -120,6 +141,7 @@ class _ChatBodyState extends ConsumerState<ChatBody> {
     final chat = ref.watch(chatProvider(widget.userId));
     ref.watch(chatLastReadProvider(widget.userId));
     final now = ref.watch(nowProvider);
+    final isDeveloper = ref.watch(isDeveloperProvider);
     return SafeArea(
       top: false,
       child: Column(
@@ -155,12 +177,15 @@ class _ChatBodyState extends ConsumerState<ChatBody> {
                       itemBuilder: (context, index) {
                         final m = messages[messages.length - 1 - index];
                         final mine = m.userId == widget.userId;
+                        final canDelete = mine || isDeveloper;
                         return _MessageTile(
                           key: Key('pesan-${m.id}'),
                           message: m,
                           mine: mine,
                           time: formatChatTime(m.createdAt, now),
-                          onLongPress: mine ? () => _confirmDelete(m) : null,
+                          onLongPress: canDelete
+                              ? () => _confirmDelete(m, mine: mine)
+                              : null,
                         );
                       },
                     ),
@@ -174,27 +199,33 @@ class _ChatBodyState extends ConsumerState<ChatBody> {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('chat-input'),
-                    controller: _input,
-                    readOnly: _busy,
-                    minLines: 1,
-                    maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: 'Tulis pesan',
-                      border: OutlineInputBorder(),
-                      isDense: true,
+                BanHint(userId: widget.userId),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const Key('chat-input'),
+                        controller: _input,
+                        readOnly: _busy,
+                        minLines: 1,
+                        maxLines: 4,
+                        decoration: const InputDecoration(
+                          hintText: 'Tulis pesan',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                IconButton(
-                  key: const Key('chat-kirim'),
-                  tooltip: 'Kirim',
-                  icon: const Icon(Icons.send),
-                  onPressed: _busy ? null : _send,
+                    IconButton(
+                      key: const Key('chat-kirim'),
+                      tooltip: 'Kirim',
+                      icon: const Icon(Icons.send),
+                      onPressed: _busy ? null : _send,
+                    ),
+                  ],
                 ),
               ],
             ),

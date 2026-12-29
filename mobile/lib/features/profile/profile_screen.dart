@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../core/ui/skeleton.dart';
 import '../auth/providers.dart';
 import '../auth/sign_out.dart';
+import '../moderation/ban_widgets.dart';
 import '../social/social.dart';
 import 'profile.dart';
 import 'widgets/account_time_cards.dart';
@@ -125,6 +126,7 @@ class _ProfileView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          BanNoticeCard(userId: userId),
           ProfileHeader(profile: profile),
           if (href != null)
             TextButton.icon(
@@ -132,6 +134,16 @@ class _ProfileView extends StatelessWidget {
               onPressed: () => context.push(href),
               icon: const Icon(Icons.people_outline),
               label: const Text('Profil publik, pengikut & teman'),
+            ),
+          if (profile.isDeveloper)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: OutlinedButton.icon(
+                key: const Key('panel-admin'),
+                onPressed: () => context.push('/admin'),
+                icon: const Icon(Icons.admin_panel_settings_outlined),
+                label: const Text('Panel Admin'),
+              ),
             ),
           const SizedBox(height: 16),
           AccountTimeCards(createdAt: profile.createdAt),

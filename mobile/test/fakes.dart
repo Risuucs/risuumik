@@ -11,11 +11,15 @@ import 'package:risuumik/core/clock.dart';
 import 'package:risuumik/core/shell.dart';
 import 'package:risuumik/features/auth/auth_repository.dart';
 import 'package:risuumik/features/auth/providers.dart';
+import 'package:risuumik/features/auth/reset_repository.dart';
 import 'package:risuumik/features/chat/chat_controller.dart';
 import 'package:risuumik/features/chat/chat_message.dart';
 import 'package:risuumik/features/chat/chat_read_store.dart';
 import 'package:risuumik/features/chat/chat_repository.dart';
 import 'package:risuumik/features/comic/providers.dart';
+import 'package:risuumik/features/moderation/ban_rules.dart';
+import 'package:risuumik/features/moderation/moderation_providers.dart';
+import 'package:risuumik/features/moderation/moderation_repository.dart';
 import 'package:risuumik/sources/models.dart';
 import 'package:risuumik/features/profile/avatar_image.dart';
 import 'package:risuumik/features/profile/avatar_picker.dart';
@@ -436,8 +440,131 @@ class FakeSocialRepository implements SocialRepository {
   }
 }
 
+class FakePasswordResetRepository implements PasswordResetRepository {
+  Object? sendError;
+  Object? verifyError;
+  Object? updateError;
+
+  final sendCalls = <String>[];
+  final verifyCalls = <({String email, String token})>[];
+  final updateCalls = <String>[];
+  int signOutGlobalCalls = 0;
+  int disposeCalls = 0;
+
+  @override
+  Future<void> sendOtp(String email) async {
+    sendCalls.add(email);
+    if (sendError != null) throw sendError!;
+  }
+
+  @override
+  Future<void> verifyOtp({required String email, required String token}) async {
+    verifyCalls.add((email: email, token: token));
+    if (verifyError != null) throw verifyError!;
+  }
+
+  @override
+  Future<void> updatePassword(String password) async {
+    updateCalls.add(password);
+    if (updateError != null) throw updateError!;
+  }
+
+  @override
+  Future<void> signOutGlobal() async {
+    signOutGlobalCalls++;
+  }
+
+  @override
+  void dispose() {
+    disposeCalls++;
+  }
+}
+
+class FakeModerationRepository implements ModerationRepository {
+  BanStatus? banStatus;
+  List<AdminUser> users = [];
+  List<ModerationLog> logs = [];
+  Object? searchError;
+  Object? logsError;
+  Object? deleteMessageError;
+  Object? deleteCommentError;
+
+  final searchCalls = <({String query, int limit, bool bannedOnly})>[];
+  final expCalls = <({String targetId, int delta, String? reason})>[];
+  final banCalls = <({String targetId, int? hours, String? reason})>[];
+  final unbanCalls = <({String targetId, String? reason})>[];
+  final deletedMessages = <String>[];
+  final deletedComments = <String>[];
+
+  @override
+  Future<BanStatus?> myBanStatus() async => banStatus;
+
+  @override
+  Future<List<AdminUser>> searchUsers({
+    String query = '',
+    int limit = kAdminUserLimit,
+    bool bannedOnly = false,
+  }) async {
+    searchCalls.add((query: query, limit: limit, bannedOnly: bannedOnly));
+    if (searchError != null) throw searchError!;
+    return users.where((u) {
+      if (bannedOnly && !u.isBanned) return false;
+      if (query.isEmpty) return true;
+      final q = query.toLowerCase();
+      return u.username.toLowerCase().contains(q) ||
+          u.tagCode.toLowerCase().contains(q);
+    }).toList();
+  }
+
+  @override
+  Future<void> adjustExp({
+    required String targetId,
+    required int delta,
+    String? reason,
+  }) async {
+    expCalls.add((targetId: targetId, delta: delta, reason: reason));
+  }
+
+  @override
+  Future<void> banUser({
+    required String targetId,
+    int? hours,
+    String? reason,
+  }) async {
+    banCalls.add((targetId: targetId, hours: hours, reason: reason));
+  }
+
+  @override
+  Future<void> unbanUser({
+    required String targetId,
+    String? reason,
+  }) async {
+    unbanCalls.add((targetId: targetId, reason: reason));
+  }
+
+  @override
+  Future<void> deleteMessage(String messageId, {String? reason}) async {
+    deletedMessages.add(messageId);
+    if (deleteMessageError != null) throw deleteMessageError!;
+  }
+
+  @override
+  Future<void> deleteComment(String commentId, {String? reason}) async {
+    deletedComments.add(commentId);
+    if (deleteCommentError != null) throw deleteCommentError!;
+  }
+
+  @override
+  Future<List<ModerationLog>> listLogs({int limit = kAdminLogLimit}) async {
+    if (logsError != null) throw logsError!;
+    return List.of(logs);
+  }
+}
+
 Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
     {DateTime? now,
+    FakePasswordResetRepository? resetRepo,
+    FakeModerationRepository? moderation,
     FakeAvatarPicker? picker,
     FakeAvatarRepository? avatar,
     ReadingStatsRepository? stats,
@@ -453,6 +580,11 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
     overrides: [
       if (now != null) nowProvider.overrideWithValue(now),
       authRepositoryProvider.overrideWithValue(auth),
+      passwordResetRepositoryFactoryProvider.overrideWithValue(
+        () => resetRepo ?? FakePasswordResetRepository(),
+      ),
+      moderationRepositoryProvider
+          .overrideWithValue(moderation ?? FakeModerationRepository()),
       comicRepositoryProvider
           .overrideWithValue(comic ?? FakeComicRepository()),
       reviewRepositoryProvider.overrideWithValue(FakeReviewRepository()),

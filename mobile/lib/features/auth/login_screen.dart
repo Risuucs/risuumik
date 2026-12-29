@@ -7,7 +7,9 @@ import 'auth_validators.dart';
 import 'providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.resetSuccess = false});
+
+  final bool resetSuccess;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -57,6 +59,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            if (widget.resetSuccess) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF065F46).withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                      color: const Color(0xFF34D399).withValues(alpha: 0.5)),
+                ),
+                child: const Text(
+                  'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.',
+                  style: TextStyle(color: Color(0xFF6EE7B7), fontSize: 13),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             TextFormField(
               key: const Key('email'),
               controller: _email,
@@ -82,6 +100,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               key: const Key('submit'),
               onPressed: _busy ? null : _submit,
               child: const Text('Masuk'),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.center,
+              child: TextButton(
+                key: const Key('lupa-sandi'),
+                onPressed: _busy ? null : () => context.push('/lupa-sandi'),
+                child: const Text('Lupa kata sandi?'),
+              ),
             ),
           ],
         ),

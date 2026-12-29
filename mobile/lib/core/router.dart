@@ -2,8 +2,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/admin/admin_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/register_screen.dart';
+import '../features/auth/reset_password_screen.dart';
 import '../features/chat/chat_screen.dart';
 import '../features/comic/comic_detail_screen.dart';
 import '../features/comic/reader_screen.dart';
@@ -37,7 +39,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/masuk', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/masuk',
+        builder: (context, state) => LoginScreen(
+          resetSuccess: state.uri.queryParameters['reset'] == 'berhasil',
+        ),
+      ),
+      GoRoute(
+        path: '/lupa-sandi',
+        builder: (context, state) => const ResetPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/admin',
+        builder: (context, state) => const AdminScreen(),
+      ),
       GoRoute(path: '/chat', builder: (context, state) => const ChatScreen()),
       GoRoute(
           path: '/komunitas',

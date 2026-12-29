@@ -77,6 +77,9 @@ class ChatController extends AsyncNotifier<List<ChatMessage>> {
     if (ref.mounted) await _onEvent(ChatDeleted(id));
   }
 
+  /// Hapus pesan dari daftar lokal (mis. setelah `admin_delete_message`).
+  Future<void> removeLocal(String id) => _onEvent(ChatDeleted(id));
+
   /// Pemuatan diantrekan agar hasil lama tidak menimpa hasil baru.
   Future<void> _load() {
     final next = _queue.catchError((Object error) {}).then((_) => _fetch());

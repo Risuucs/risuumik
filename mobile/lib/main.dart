@@ -9,7 +9,10 @@ import 'app.dart';
 import 'core/config.dart';
 import 'core/config_error_app.dart';
 import 'features/auth/providers.dart';
+import 'features/auth/reset_repository.dart';
 import 'features/auth/supabase_auth_repository.dart';
+import 'features/moderation/moderation_providers.dart';
+import 'features/moderation/moderation_repository.dart';
 import 'features/comic/comic_repository.dart';
 import 'features/comic/download_store.dart';
 import 'features/comic/downloads.dart';
@@ -49,6 +52,11 @@ Future<void> main() async {
     retry: (retryCount, error) => null,
     overrides: [
       authRepositoryProvider.overrideWithValue(SupabaseAuthRepository(client)),
+      passwordResetRepositoryFactoryProvider.overrideWithValue(
+        () => SupabasePasswordResetRepository.fromConfig(config),
+      ),
+      moderationRepositoryProvider
+          .overrideWithValue(SupabaseModerationRepository(client)),
       profileRepositoryProvider
           .overrideWithValue(SupabaseProfileRepository(client)),
       avatarPickerProvider.overrideWithValue(ImagePickerAvatarPicker()),

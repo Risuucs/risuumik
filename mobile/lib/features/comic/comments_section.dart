@@ -6,6 +6,8 @@ import '../../core/theme.dart';
 import '../../core/ui/skeleton.dart';
 import '../auth/providers.dart';
 import '../level/title_badge.dart';
+import '../moderation/ban_widgets.dart';
+import '../moderation/moderation_providers.dart';
 import '../social/profile_link.dart';
 import 'providers.dart';
 
@@ -31,17 +33,29 @@ class _CommentsState extends ConsumerState<CommentsSection> {
     super.dispose();
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  Future<void> _run(
+    Future<void> Function() action, {
+    String? userId,
+    bool ignoreAlreadyDeleted = false,
+  }) async {
     setState(() => _busy = true);
     try {
       await action();
       if (mounted) ref.invalidate(commentsProvider(_at));
-    } on Object {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gagal. Coba lagi.')),
-        );
+    } on Object catch (e) {
+      if (!mounted) return;
+      if (ignoreAlreadyDeleted && e.toString().contains('sudah_dihapus')) {
+        ref.invalidate(commentsProvider(_at));
+        return;
       }
+      if (userId != null &&
+          await handleBannedError(context, ref, userId, e)) {
+        return;
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal. Coba lagi.')),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -50,17 +64,46 @@ class _CommentsState extends ConsumerState<CommentsSection> {
   void _send(String userId) {
     final text = _input.text.trim();
     if (text.isEmpty) return;
-    _run(() async {
-      await ref
-          .read(comicRepositoryProvider)
-          .addComment(userId, widget.comicKey, text, chapter: widget.chapter);
-      if (mounted) _input.clear();
-    });
+    _run(
+      () async {
+        await ref
+            .read(comicRepositoryProvider)
+            .addComment(userId, widget.comicKey, text, chapter: widget.chapter);
+        if (mounted) _input.clear();
+      },
+      userId: userId,
+    );
+  }
+
+  Future<void> _adminDelete(String commentId) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus komentar pengguna lain?'),
+        content: const Text('Tindakan ini tidak bisa dibatalkan.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    await _run(
+      () => ref.read(moderationRepositoryProvider).deleteComment(commentId),
+      ignoreAlreadyDeleted: true,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final userId = ref.watch(userIdProvider).value;
+    final isDeveloper = ref.watch(isDeveloperProvider);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -70,7 +113,8 @@ class _CommentsState extends ConsumerState<CommentsSection> {
               onPressed: () => context.push('/masuk'),
               child: const Text('Masuk untuk berkomentar'),
             )
-          else
+          else ...[
+            BanHint(userId: userId),
             TextField(
               controller: _input,
               maxLength: 1000,
@@ -85,6 +129,7 @@ class _CommentsState extends ConsumerState<CommentsSection> {
                 ),
               ),
             ),
+          ],
           ...ref.watch(commentsProvider(_at)).when<List<Widget>>(
                 loading: () => const [SkeletonList(rows: 3)],
                 error: (_, _) => [
@@ -124,9 +169,8 @@ class _CommentsState extends ConsumerState<CommentsSection> {
                         ],
                       ),
                       subtitle: Text(c.content),
-                      trailing: c.userId != userId
-                          ? null
-                          : IconButton(
+                      trailing: c.userId == userId
+                          ? IconButton(
                               tooltip: 'Hapus',
                               icon: const Icon(Icons.delete_outline),
                               onPressed: _busy
@@ -134,7 +178,16 @@ class _CommentsState extends ConsumerState<CommentsSection> {
                                   : () => _run(() => ref
                                       .read(comicRepositoryProvider)
                                       .deleteComment(c.id)),
-                            ),
+                            )
+                          : isDeveloper
+                              ? IconButton(
+                                  tooltip: 'Hapus (Developer)',
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: _busy
+                                      ? null
+                                      : () => _adminDelete(c.id),
+                                )
+                              : null,
                     ),
                 ],
               ),

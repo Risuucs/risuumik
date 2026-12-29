@@ -19,6 +19,8 @@ String chatErrorMessage(Object error) {
         return 'Maksimal 20 pesan per menit.';
       case 'pesan_kosong':
         return 'Pesan tidak boleh kosong.';
+      case 'akun_diblokir':
+        return 'Akun sedang diblokir.';
     }
   }
   return authMessage(error);

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme.dart';
+import '../../auth/providers.dart';
+import '../../moderation/ban_widgets.dart';
+import '../../moderation/moderation_providers.dart';
 import '../review_providers.dart';
 import '../review_repository.dart';
 import 'star_row.dart';
@@ -42,6 +45,13 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
       if (mounted) Navigator.pop(context, true);
     } on Object catch (e) {
       if (!mounted) return;
+      final userId = ref.read(userIdProvider).value;
+      if (userId != null &&
+          await handleBannedError(context, ref, userId, e)) {
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
+      if (!mounted) return;
       setState(() {
         _busy = false;
         _error = e.toString().contains('ulasan_terlalu_sering')
@@ -54,6 +64,7 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
   @override
   Widget build(BuildContext context) {
     final error = _error;
+    final userId = ref.watch(userIdProvider).value;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -98,6 +109,7 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
             ),
           ),
           const SizedBox(height: 12),
+          if (userId != null) BanHint(userId: userId),
           TextField(
             key: const Key('komentar-ulasan'),
             controller: _comment,
