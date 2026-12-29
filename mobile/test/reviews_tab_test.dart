@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:risuumik/core/shell.dart';
 import 'package:risuumik/features/profile/profile.dart';
 import 'package:risuumik/features/review/review_repository.dart';
-import 'package:risuumik/features/review/widgets/reviews_tab.dart';
 
 import 'fakes.dart';
 
@@ -69,25 +68,17 @@ void main() {
     expect(find.byKey(const Key('ulasan-r1')), findsOneWidget);
     expect(find.byKey(const Key('ulasan-r7')), findsNothing);
 
-    final listScrollable = find
-        .descendant(
-          of: find.byType(ReviewsTab),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-
     final toggle = find.byKey(const Key('toggle-semua-ulasan'));
-    await tester.scrollUntilVisible(toggle, 200, scrollable: listScrollable);
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('ulasan-r7')), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('bar-bintang-4')),
-      -200,
-      scrollable: listScrollable,
-    );
-    await tester.tap(find.byKey(const Key('bar-bintang-4')));
+    final starBar4 = find.byKey(const Key('bar-bintang-4'));
+    await tester.ensureVisible(starBar4);
+    await tester.pumpAndSettle();
+    await tester.tap(starBar4);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('ulasan-r1')), findsOneWidget);
     expect(find.byKey(const Key('ulasan-r2')), findsNothing);
@@ -112,16 +103,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final deleteBtn = find.byKey(const Key('admin-hapus-ulasan-r1'));
-    await tester.scrollUntilVisible(
-      deleteBtn,
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byType(ReviewsTab),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    await tester.ensureVisible(deleteBtn);
+    await tester.pumpAndSettle();
     await tester.tap(deleteBtn);
     await tester.pumpAndSettle();
     expect(find.text('Hapus ulasan pengguna lain?'), findsOneWidget);
