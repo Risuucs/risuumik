@@ -15,6 +15,7 @@ class SourceSettingsScreen extends ConsumerWidget {
     final installed = ref.watch(installedSourcesProvider);
     final disabled = ref.watch(disabledSourceIdsProvider).value ?? const {};
     final mangadexOn = !disabled.contains('mangadex');
+    final kiryuuOn = !disabled.contains('kiryuu');
 
     return Scaffold(
       appBar: AppBar(
@@ -81,6 +82,20 @@ class SourceSettingsScreen extends ConsumerWidget {
                 onChanged: (on) => ref
                     .read(disabledSourceIdsProvider.notifier)
                     .setEnabled('mangadex', on),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              title: const Text('Kiryuu'),
+              subtitle: const Text('v8.kiryuu.to • id'),
+              onTap: () => context.push('/pengaturan/sumber/uji/kiryuu'),
+              trailing: Switch(
+                key: const Key('saklar-kiryuu'),
+                value: kiryuuOn,
+                onChanged: (on) => ref
+                    .read(disabledSourceIdsProvider.notifier)
+                    .setEnabled('kiryuu', on),
               ),
             ),
           ),

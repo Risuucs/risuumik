@@ -92,6 +92,10 @@ abstract class SourceHttp {
   /// Mengirim JSON dengan POST. Melempar `SourceError` bila bukan 2xx.
   Future<SourceResponse> postJson(Uri url, Object body,
       {Map<String, String> headers = const {}});
+
+  /// Mengirim form urlencoded dengan POST. Melempar `SourceError` bila bukan 2xx.
+  Future<SourceResponse> postForm(Uri url, Map<String, String> fields,
+      {Map<String, String> headers = const {}});
 }
 
 class DioSourceHttp implements SourceHttp {
@@ -131,7 +135,33 @@ class DioSourceHttp implements SourceHttp {
 
   @override
   Future<SourceResponse> postJson(Uri url, Object body,
-      {Map<String, String> headers = const {}}) async {
+      {Map<String, String> headers = const {}}) {
+    return _post(
+      url,
+      jsonEncode(body),
+      contentType: 'application/json',
+      headers: headers,
+    );
+  }
+
+  @override
+  Future<SourceResponse> postForm(Uri url, Map<String, String> fields,
+      {Map<String, String> headers = const {}}) {
+    final encoded = Uri(queryParameters: fields).query;
+    return _post(
+      url,
+      encoded,
+      contentType: 'application/x-www-form-urlencoded',
+      headers: headers,
+    );
+  }
+
+  Future<SourceResponse> _post(
+    Uri url,
+    String body, {
+    required String contentType,
+    Map<String, String> headers = const {},
+  }) async {
     if (url.scheme != 'https' || url.host.isEmpty) {
       throw const NetworkError('Hanya alamat https yang diizinkan.');
     }
@@ -141,9 +171,9 @@ class DioSourceHttp implements SourceHttp {
       final response = await _dio
           .postUri<ResponseBody>(
             url,
-            data: jsonEncode(body),
+            data: body,
             options: Options(headers: {
-              'content-type': 'application/json',
+              'content-type': contentType,
               ...headers,
             }),
             cancelToken: cancel,

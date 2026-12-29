@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "id": "kiryuu",
+  "name": "Kiryuu",
+  "language": "id",
+  "version": 1,
+  "mirrors": [
+    "https://v8.kiryuu.to"
+  ],
+  "headers": {
+    "Referer": "{mirror}/",
+    "Accept-Language": "id-ID,id;q=0.9,en;q=0.8"
+  },
+  "latest": {
+    "path": "/manga/page/{page}/?order=update",
+    "item": "#search-results > div",
+    "title": { "selector": "h1" },
+    "slug": { "selector": "a", "attr": "href", "regex": "/manga/([^/]+)/?$" },
+    "cover": { "selector": "img.wp-post-image", "attr": "data-src", "attrFallback": "src" },
+    "latestChapter": { "selector": "a.link-self p" },
+    "hasNext": "link[rel='next']"
+  },
+  "popular": {
+    "path": "/wp-admin/admin-ajax.php?action=advanced_search&page={page}&orderby=popular&order=desc",
+    "item": "body > div",
+    "title": { "selector": "a.line-clamp-1" },
+    "slug": { "selector": "a", "attr": "href", "regex": "/manga/([^/]+)/?$" },
+    "cover": { "selector": "img.wp-post-image", "attr": "data-src", "attrFallback": "src" },
+    "latestChapter": { "selector": "span.text-gray-300" }
+  },
+  "search": {
+    "path": "/wp-admin/admin-ajax.php?action=advanced_search&query={query}&page={page}&orderby=popular&order=desc",
+    "item": "body > div",
+    "title": { "selector": "a.line-clamp-1" },
+    "slug": { "selector": "a", "attr": "href", "regex": "/manga/([^/]+)/?$" },
+    "cover": { "selector": "img.wp-post-image", "attr": "data-src", "attrFallback": "src" },
+    "latestChapter": { "selector": "span.text-gray-300" }
+  },
+  "detail": {
+    "path": "/manga/{slug}/",
+    "title": { "selector": "h1[itemprop='name']" },
+    "cover": { "selector": "div[itemprop='image'] img", "attr": "data-src", "attrFallback": "src" },
+    "description": { "selector": "div[itemprop='description'][data-show='false']" },
+    "status": {
+      "selector": "body script[type='application/ld+json']",
+      "regex": "\"creativeWorkStatus\"\\s*:\\s*\"([^\"]+)\""
+    },
+    "genres": { "selector": "a[itemprop='genre'] span" }
+  },
+  "chapters": {
+    "path": "/manga/{slug}/",
+    "item": "#chapter-list > div[data-chapter-number]",
+    "slug": { "selector": "a", "attr": "href", "regex": "/manga/(.+?)/?$" },
+    "title": { "selector": "a .font-medium span" },
+    "number": { "attr": "data-chapter-number" },
+    "date": { "selector": "time", "attr": "datetime" }
+  },
+  "pages": {
+    "path": "/manga/{slug}/",
+    "item": "section[data-image-data] img",
+    "attrs": ["data-src", "data-lazy-src", "src"]
+  }
+}

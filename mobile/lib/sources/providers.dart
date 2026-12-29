@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'adapters/configurable_html_adapter.dart';
+import 'adapters/kiryuu_adapter.dart';
 import 'adapters/mangadex_adapter.dart';
 import 'config/config_importer.dart';
 import 'config/source_config.dart';
@@ -93,13 +94,26 @@ final mangaDexAdapterProvider = Provider<MangaDexAdapter>(
   (ref) => MangaDexAdapter(ref.watch(sourceHttpProvider)),
 );
 
+final kiryuuAdapterProvider = Provider<KiryuuAdapter>(
+  (ref) => KiryuuAdapter(
+    SourceConfig.parse(kKiryuuConfigJson),
+    ref.watch(sourceHttpProvider),
+  ),
+);
+
 final allAdaptersProvider = Provider<List<ComicSourceAdapter>>((ref) {
   final http = ref.watch(sourceHttpProvider);
   final mangadex = ref.watch(mangaDexAdapterProvider);
+  final kiryuu = ref.watch(kiryuuAdapterProvider);
   final installed = ref.watch(installedSourcesProvider).value ?? const [];
+  final hasCustomKiryuu = installed.any((cfg) => cfg.id == 'kiryuu');
   return [
     mangadex,
-    for (final cfg in installed) ConfigurableHtmlAdapter(cfg, http),
+    if (!hasCustomKiryuu) kiryuu,
+    for (final cfg in installed)
+      cfg.id == 'kiryuu'
+          ? KiryuuAdapter(cfg, http)
+          : ConfigurableHtmlAdapter(cfg, http),
   ];
 });
 

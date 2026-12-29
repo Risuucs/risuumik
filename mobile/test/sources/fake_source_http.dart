@@ -11,10 +11,15 @@ typedef RecordedRequest = ({
 });
 
 class FakeSourceHttp implements SourceHttp {
-  FakeSourceHttp(this._onGet, {this._onPost});
+  FakeSourceHttp(this._onGet, {this._onPost, this._onPostForm});
 
   final SourceResponse Function(Uri url, Map<String, String> headers) _onGet;
   final SourceResponse Function(Uri url, Object body)? _onPost;
+  final SourceResponse Function(
+    Uri url,
+    Map<String, String> fields,
+    Map<String, String> headers,
+  )? _onPostForm;
   final requests = <RecordedRequest>[];
 
   static SourceResponse json(Uri url, Object body, {int status = 200}) {
@@ -41,6 +46,15 @@ class FakeSourceHttp implements SourceHttp {
     requests.add((method: 'POST', url: url, headers: headers, body: body));
     final handler = _onPost;
     if (handler != null) return handler(url, body);
+    return json(url, const {'result': 'ok'});
+  }
+
+  @override
+  Future<SourceResponse> postForm(Uri url, Map<String, String> fields,
+      {Map<String, String> headers = const {}}) async {
+    requests.add((method: 'POST', url: url, headers: headers, body: fields));
+    final handler = _onPostForm;
+    if (handler != null) return handler(url, fields, headers);
     return json(url, const {'result': 'ok'});
   }
 }
