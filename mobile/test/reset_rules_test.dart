@@ -47,14 +47,14 @@ void main() {
       'Terlalu sering mencoba. Tunggu beberapa menit.',
     );
     expect(
-      resetSendError(const AuthRetryableFetchException(message: 'offline')),
+      resetSendError(AuthRetryableFetchException(message: 'offline')),
       'Gagal terhubung. Periksa koneksi lalu coba lagi.',
     );
   });
 
   test('resetVerifyError membedakan offline, 429, dan kode salah', () {
     expect(
-      resetVerifyError(const AuthRetryableFetchException(message: 'offline')),
+      resetVerifyError(AuthRetryableFetchException(message: 'offline')),
       'Gagal terhubung. Periksa koneksi lalu coba lagi.',
     );
     expect(
