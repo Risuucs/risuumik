@@ -99,62 +99,11 @@ class RatingCard extends ConsumerWidget {
   }
 
   /// [rating] null = tombol; pakai rating sendiri bila ada.
-  Future<void> _open(BuildContext context, WidgetRef ref, int? rating) async {
-    if (ref.read(userIdProvider).value == null) {
-      await _askLogin(context);
-      return;
-    }
-    final messenger = ScaffoldMessenger.of(context);
-    // Tunggu ulasan lama supaya tidak tertimpa form kosong.
-    final MyReview? mine;
-    try {
-      mine = await ref.read(myReviewProvider.future);
-    } on Object {
-      ref.invalidate(myReviewProvider);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Gagal memuat ulasanmu. Coba lagi.')),
+  Future<void> _open(BuildContext context, WidgetRef ref, int? rating) =>
+      openReviewWithLogin(
+        context,
+        ref,
+        rating: rating,
+        goTo: (path) => context.push(path),
       );
-      return;
-    }
-    if (!context.mounted) return;
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      useSafeArea: true,
-      builder: (sheet) => ReviewSheet(
-        rating: rating ?? mine?.rating ?? 0,
-        existing: mine,
-      ),
-    );
-    if (saved != true || !context.mounted) return;
-    ref.invalidate(myReviewProvider);
-    ref.invalidate(reviewSummaryProvider);
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Ulasan tersimpan. Terima kasih!')),
-    );
-  }
-
-  Future<void> _askLogin(BuildContext context) async {
-    final path = await showDialog<String>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Butuh akun'),
-        content: const Text(
-          'Rating terverifikasi butuh akun. Masuk atau daftar dulu.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, '/daftar'),
-            child: const Text('Daftar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, '/masuk'),
-            child: const Text('Masuk'),
-          ),
-        ],
-      ),
-    );
-    if (path != null && context.mounted) await context.push(path);
-  }
 }

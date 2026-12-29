@@ -55,8 +55,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/chat', builder: (context, state) => const ChatScreen()),
       GoRoute(
-          path: '/komunitas',
-          builder: (context, state) => const CommunityScreen()),
+        path: '/komunitas',
+        builder: (context, state) => CommunityScreen(
+          initialTab: state.uri.queryParameters['tab'],
+        ),
+      ),
       GoRoute(
         path: '/u/:nomor',
         builder: (context, state) =>

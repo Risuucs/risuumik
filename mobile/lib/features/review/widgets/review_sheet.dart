@@ -9,7 +9,107 @@ import '../review_providers.dart';
 import '../review_repository.dart';
 import 'star_row.dart';
 
-/// Form ulasan. Ditutup dengan `true` bila tersimpan.
+/// Hasil penutupan form ulasan. `null` berarti dibatalkan.
+typedef ReviewSheetResult = ({bool deleted, bool awarded});
+
+/// Membuka form ulasan, memperbarui cache & profil bila mendapat bonus +1.000 EXP.
+Future<void> openReviewSheetFlow(
+  BuildContext context,
+  WidgetRef ref, {
+  int? rating,
+}) async {
+  final userId = ref.read(userIdProvider).value;
+  if (userId == null) {
+    final path = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Butuh akun'),
+        content: const Text(
+          'Rating terverifikasi butuh akun. Masuk atau daftar dulu.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, '/daftar'),
+            child: const Text('Daftar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, '/masuk'),
+            child: const Text('Masuk'),
+          ),
+        ],
+      ),
+    );
+    if (path != null && context.mounted) {
+      // Gunakan Navigator/GoRouter dari pemanggil lewat callback di bawah bila perlu.
+      throw _LoginRedirect(path);
+    }
+    return;
+  }
+
+  final messenger = ScaffoldMessenger.of(context);
+  final MyReview? mine;
+  try {
+    mine = await ref.read(myReviewProvider.future);
+  } on Object {
+    ref.invalidate(myReviewProvider);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Gagal memuat ulasanmu. Coba lagi.')),
+    );
+    return;
+  }
+  if (!context.mounted) return;
+  final result = await showModalBottomSheet<ReviewSheetResult>(
+    context: context,
+    isScrollControlled: true,
+    useRootNavigator: true,
+    useSafeArea: true,
+    builder: (sheet) => ReviewSheet(
+      rating: rating ?? mine?.rating ?? 0,
+      existing: mine,
+    ),
+  );
+  if (result == null || !context.mounted) return;
+  ref.invalidate(myReviewProvider);
+  ref.invalidate(reviewSummaryProvider);
+  ref.invalidate(reviewListProvider);
+  if (result.awarded) {
+    ref.invalidate(profileProvider(userId));
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Ulasan tersimpan! Kamu mendapat +1.000 EXP.'),
+      ),
+    );
+  } else if (result.deleted) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Ulasan dihapus.')),
+    );
+  } else {
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Ulasan tersimpan. Terima kasih!')),
+    );
+  }
+}
+
+class _LoginRedirect implements Exception {
+  const _LoginRedirect(this.path);
+  final String path;
+}
+
+/// Versi aman dengan callback navigasi login (menghindari import go_router circular).
+Future<void> openReviewWithLogin(
+  BuildContext context,
+  WidgetRef ref, {
+  int? rating,
+  required Future<void> Function(String path) goTo,
+}) async {
+  try {
+    await openReviewSheetFlow(context, ref, rating: rating);
+  } on _LoginRedirect catch (redirect) {
+    if (context.mounted) await goTo(redirect.path);
+  }
+}
+
+/// Form ulasan. Ditutup dengan [ReviewSheetResult] bila tersimpan atau dihapus.
 class ReviewSheet extends ConsumerStatefulWidget {
   const ReviewSheet({super.key, required this.rating, this.existing});
 
@@ -39,10 +139,15 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
       _error = null;
     });
     try {
-      await ref
+      final awarded = await ref
           .read(reviewRepositoryProvider)
           .submit(_rating, _comment.text.trim());
-      if (mounted) Navigator.pop(context, true);
+      if (mounted) {
+        Navigator.pop<ReviewSheetResult>(
+          context,
+          (deleted: false, awarded: awarded),
+        );
+      }
     } on Object catch (e) {
       if (!mounted) return;
       final userId = ref.read(userIdProvider).value;
@@ -57,6 +162,49 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
         _error = e.toString().contains('ulasan_terlalu_sering')
             ? 'Terlalu sering mengubah ulasan. Coba lagi nanti.'
             : 'Ulasan gagal dikirim. Periksa koneksi lalu coba lagi.';
+      });
+    }
+  }
+
+  Future<void> _delete() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Hapus ulasanmu?'),
+        content: const Text(
+          'Ulasan akan dihapus dari daftar publik. Bonus EXP tidak bisa diambil ulang.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('konfirmasi-hapus-ulasan'),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(reviewRepositoryProvider).deleteMine();
+      if (mounted) {
+        Navigator.pop<ReviewSheetResult>(
+          context,
+          (deleted: true, awarded: false),
+        );
+      }
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'Ulasan gagal dihapus. Periksa koneksi lalu coba lagi.';
       });
     }
   }
@@ -129,20 +277,32 @@ class _ReviewSheetState extends ConsumerState<ReviewSheet> {
             ),
             const SizedBox(height: 8),
           ],
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.icon(
-              onPressed: _busy || _rating == 0 ? null : _send,
-              icon: _busy
-                  ? const SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.send_rounded),
-              label: Text(
-                widget.existing == null ? 'Kirim Ulasan' : 'Perbarui Ulasan',
+          Row(
+            children: [
+              if (widget.existing != null)
+                TextButton.icon(
+                  key: const Key('hapus-ulasan-saya'),
+                  onPressed: _busy ? null : _delete,
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Hapus Ulasan'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              const Spacer(),
+              FilledButton.icon(
+                onPressed: _busy || _rating == 0 ? null : _send,
+                icon: _busy
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.send_rounded),
+                label: Text(
+                  widget.existing == null ? 'Kirim Ulasan' : 'Perbarui Ulasan',
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),

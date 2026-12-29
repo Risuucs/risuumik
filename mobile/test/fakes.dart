@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:risuumik/app.dart';
 import 'package:risuumik/core/clock.dart';
 import 'package:risuumik/core/shell.dart';
+import 'package:risuumik/features/announcement/announcement_modal.dart';
 import 'package:risuumik/features/auth/auth_repository.dart';
 import 'package:risuumik/features/auth/providers.dart';
 import 'package:risuumik/features/auth/reset_repository.dart';
@@ -368,24 +369,46 @@ class FakeComicRepository extends Fake implements ComicRepository {
 
 class FakeReviewRepository implements ReviewRepository {
   MyReview? own;
+  List<PublicReview> reviews = [];
+  int totalDownloads = 1234;
+  bool awardOnSubmit = false;
+  int deleteMineCalls = 0;
   Object? summaryError;
+  Object? listError;
   Object? submitError;
+  Object? deleteError;
   final submitted = <MyReview>[];
 
   @override
   Future<ReviewSummary> summary() async {
     if (summaryError != null) throw summaryError!;
-    return (average: 5.0, count: 2);
+    return (average: 5.0, count: 2, totalDownloads: totalDownloads);
+  }
+
+  @override
+  Future<List<PublicReview>> listReviews({int limit = kReviewListLimit}) async {
+    if (listError != null) throw listError!;
+    return List.of(reviews);
   }
 
   @override
   Future<MyReview?> mine() async => own;
 
   @override
-  Future<void> submit(int rating, String comment) async {
+  Future<bool> submit(int rating, String comment) async {
     if (submitError != null) throw submitError!;
     own = (rating: rating, comment: comment);
     submitted.add(own!);
+    final awarded = awardOnSubmit;
+    awardOnSubmit = false;
+    return awarded;
+  }
+
+  @override
+  Future<void> deleteMine() async {
+    if (deleteError != null) throw deleteError!;
+    deleteMineCalls++;
+    own = null;
   }
 }
 
@@ -488,6 +511,7 @@ class FakeModerationRepository implements ModerationRepository {
   Object? logsError;
   Object? deleteMessageError;
   Object? deleteCommentError;
+  Object? deleteReviewError;
 
   final searchCalls = <({String query, int limit, bool bannedOnly})>[];
   final expCalls = <({String targetId, int delta, String? reason})>[];
@@ -495,6 +519,7 @@ class FakeModerationRepository implements ModerationRepository {
   final unbanCalls = <({String targetId, String? reason})>[];
   final deletedMessages = <String>[];
   final deletedComments = <String>[];
+  final deletedReviews = <String>[];
 
   @override
   Future<BanStatus?> myBanStatus() async => banStatus;
@@ -555,6 +580,12 @@ class FakeModerationRepository implements ModerationRepository {
   }
 
   @override
+  Future<void> deleteReview(String reviewId, {String? reason}) async {
+    deletedReviews.add(reviewId);
+    if (deleteReviewError != null) throw deleteReviewError!;
+  }
+
+  @override
   Future<List<ModerationLog>> listLogs({int limit = kAdminLogLimit}) async {
     if (logsError != null) throw logsError!;
     return List.of(logs);
@@ -563,8 +594,10 @@ class FakeModerationRepository implements ModerationRepository {
 
 Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
     {DateTime? now,
+    bool showAnnouncement = false,
     FakePasswordResetRepository? resetRepo,
     FakeModerationRepository? moderation,
+    FakeReviewRepository? review,
     FakeAvatarPicker? picker,
     FakeAvatarRepository? avatar,
     ReadingStatsRepository? stats,
@@ -579,6 +612,7 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
     retry: (retryCount, error) => null,
     overrides: [
       if (now != null) nowProvider.overrideWithValue(now),
+      announcementEnabledProvider.overrideWithValue(showAnnouncement),
       authRepositoryProvider.overrideWithValue(auth),
       passwordResetRepositoryFactoryProvider.overrideWithValue(
         () => resetRepo ?? FakePasswordResetRepository(),
@@ -587,7 +621,8 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
           .overrideWithValue(moderation ?? FakeModerationRepository()),
       comicRepositoryProvider
           .overrideWithValue(comic ?? FakeComicRepository()),
-      reviewRepositoryProvider.overrideWithValue(FakeReviewRepository()),
+      reviewRepositoryProvider
+          .overrideWithValue(review ?? FakeReviewRepository()),
       profileRepositoryProvider.overrideWithValue(profile),
       socialRepositoryProvider
           .overrideWithValue(social ?? FakeSocialRepository()),

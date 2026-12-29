@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:risuumik/features/auth/providers.dart';
+import 'package:risuumik/features/moderation/moderation_providers.dart';
 import 'package:risuumik/features/review/review_providers.dart';
 import 'package:risuumik/features/review/widgets/rating_card.dart';
 
@@ -33,6 +34,9 @@ Future<void> _buka(
     overrides: [
       authRepositoryProvider
           .overrideWithValue(FakeAuthRepository(userId: userId)),
+      profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+      moderationRepositoryProvider
+          .overrideWithValue(FakeModerationRepository()),
       reviewRepositoryProvider.overrideWithValue(repository),
     ],
     child: MaterialApp.router(routerConfig: router),
@@ -112,5 +116,33 @@ void main() {
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
     expect(find.text('5.0 / 5.0'), findsOneWidget);
+  });
+
+  testWidgets('submit ulasan dengan bonus EXP menampilkan +1.000 EXP',
+      (tester) async {
+    final repository = FakeReviewRepository()..awardOnSubmit = true;
+    await _buka(tester, repository);
+    await tester.tap(find.byKey(const Key('bintang-kartu-5')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kirim Ulasan'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Ulasan tersimpan! Kamu mendapat +1.000 EXP.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('hapus ulasan sendiri lewat konfirmasi', (tester) async {
+    final repository = FakeReviewRepository()
+      ..own = (rating: 4, comment: 'bagus');
+    await _buka(tester, repository);
+    await tester.tap(find.text('Edit Ulasan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('hapus-ulasan-saya')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('konfirmasi-hapus-ulasan')));
+    await tester.pumpAndSettle();
+    expect(repository.deleteMineCalls, 1);
+    expect(find.text('Ulasan dihapus.'), findsOneWidget);
   });
 }

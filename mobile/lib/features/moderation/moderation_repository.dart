@@ -113,6 +113,7 @@ abstract class ModerationRepository {
 
   Future<void> deleteMessage(String messageId, {String? reason});
   Future<void> deleteComment(String commentId, {String? reason});
+  Future<void> deleteReview(String reviewId, {String? reason});
 
   Future<List<ModerationLog>> listLogs({int limit = kAdminLogLimit});
 }
@@ -219,6 +220,17 @@ class SupabaseModerationRepository implements ModerationRepository {
       'admin_delete_comment',
       params: {
         'p_comment_id': commentId,
+        'p_reason': reason,
+      },
+    );
+  }
+
+  @override
+  Future<void> deleteReview(String reviewId, {String? reason}) async {
+    await _client.rpc<void>(
+      'admin_delete_review',
+      params: {
+        'p_review_id': reviewId,
         'p_reason': reason,
       },
     );

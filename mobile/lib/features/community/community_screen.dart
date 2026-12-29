@@ -5,11 +5,15 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import '../auth/providers.dart';
 import '../chat/chat_screen.dart';
+import '../review/review_rules.dart';
+import '../review/widgets/reviews_tab.dart';
 import '../social/member_search.dart';
 
-/// `/komunitas`: Obrolan dan Cari Member.
+/// `/komunitas`: Obrolan, Cari Member, dan Ulasan.
 class CommunityScreen extends ConsumerWidget {
-  const CommunityScreen({super.key});
+  const CommunityScreen({super.key, this.initialTab});
+
+  final String? initialTab;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,12 +41,17 @@ class CommunityScreen extends ConsumerWidget {
       );
     }
     return DefaultTabController(
-      length: 2,
+      length: 3,
+      initialIndex: communityTabIndex(initialTab),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Komunitas'),
           bottom: const TabBar(
-            tabs: [Tab(text: 'Obrolan'), Tab(text: 'Cari Member')],
+            tabs: [
+              Tab(text: 'Obrolan'),
+              Tab(text: 'Cari Member'),
+              Tab(text: 'Ulasan'),
+            ],
           ),
         ),
         body: TabBarView(
@@ -50,6 +59,7 @@ class CommunityScreen extends ConsumerWidget {
             chat,
             // Ganti akun membuang hasil milik akun lama.
             MemberSearch(key: ValueKey('cari-$userId'), viewerId: userId),
+            const ReviewsTab(),
           ],
         ),
       ),

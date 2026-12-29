@@ -12,6 +12,11 @@ final reviewSummaryProvider = FutureProvider.autoDispose<ReviewSummary>(
   retry: (retryCount, error) => null,
 );
 
+final reviewListProvider = FutureProvider.autoDispose<List<PublicReview>>(
+  (ref) => ref.watch(reviewRepositoryProvider).listReviews(),
+  retry: (retryCount, error) => null,
+);
+
 final myReviewProvider = FutureProvider.autoDispose<MyReview?>(
   (ref) async {
     final userId = ref.watch(userIdProvider).value;
