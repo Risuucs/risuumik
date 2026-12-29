@@ -1,8 +1,25 @@
+/// Kolom `profiles` yang dibaca chat dan komentar.
+const kAuthorColumns =
+    'profiles(username, avatar_url, level, is_developer, handle, tag_code)';
+
 class ChatAuthor {
-  const ChatAuthor({required this.username, this.avatarUrl});
+  const ChatAuthor({
+    required this.username,
+    this.avatarUrl,
+    this.level,
+    this.isDeveloper = false,
+    this.handle,
+    this.tagCode,
+  });
 
   final String username;
   final String? avatarUrl;
+  final int? level;
+  final bool isDeveloper;
+  final String? handle;
+
+  /// Sudah berawalan `#`.
+  final String? tagCode;
 
   /// Huruf awal username (kapital) untuk avatar.
   String get initial {
@@ -31,6 +48,10 @@ class ChatMessage {
       author: ChatAuthor(
         username: profile?['username'] as String? ?? 'Pembaca',
         avatarUrl: profile?['avatar_url'] as String?,
+        level: profile?['level'] as int?,
+        isDeveloper: profile?['is_developer'] as bool? ?? false,
+        handle: profile?['handle'] as String?,
+        tagCode: profile?['tag_code'] as String?,
       ),
     );
   }

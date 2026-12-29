@@ -2,16 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme.dart';
+import '../../level/level.dart';
+import '../../level/title_badge.dart';
+import '../../level/title_panel.dart';
 import '../profile.dart';
 import 'profile_avatar.dart';
 
-class ProfileHeader extends StatelessWidget {
+class ProfileHeader extends StatefulWidget {
   const ProfileHeader({super.key, required this.profile});
 
   final Profile profile;
 
   @override
+  State<ProfileHeader> createState() => _ProfileHeaderState();
+}
+
+class _ProfileHeaderState extends State<ProfileHeader> {
+  var _open = false;
+
+  @override
   Widget build(BuildContext context) {
+    final profile = widget.profile;
+    final progress = levelProgress(profile.exp);
+    final still = MediaQuery.disableAnimationsOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -32,7 +45,34 @@ class ProfileHeader extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(profile.tagCode,
                       style: const TextStyle(color: AppColors.textMuted)),
-                  const SizedBox(height: 8),
+                  Semantics(
+                    button: true,
+                    expanded: _open,
+                    hint: 'Lihat daftar gelar',
+                    child: InkWell(
+                      key: const Key('buka-gelar'),
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => setState(() => _open = !_open),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 40),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: TitleBadge(
+                                  level: profile.level,
+                                  isDeveloper: profile.isDeveloper,
+                                  large: true),
+                            ),
+                            Icon(
+                                _open ? Icons.expand_less : Icons.expand_more,
+                                color: AppColors.textMuted),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
                   Wrap(
                     spacing: 8,
                     runSpacing: 4,
@@ -58,14 +98,28 @@ class ProfileHeader extends StatelessWidget {
             ),
           ],
         ),
+        AnimatedSize(
+          duration: still ? Duration.zero : const Duration(milliseconds: 200),
+          alignment: Alignment.topCenter,
+          child: _open
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: TitlePanel(
+                      exp: profile.exp, isDeveloper: profile.isDeveloper),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
         const SizedBox(height: 16),
-        Text('EXP ${profile.expInLevel} / $kExpPerLevel',
+        Text(
+            progress.max
+                ? 'EXP MAX'
+                : 'EXP ${progress.current} / $kExpPerLevel',
             style: const TextStyle(color: AppColors.textMuted)),
         const SizedBox(height: 6),
         ClipRRect(
           borderRadius: BorderRadius.circular(4),
           child: LinearProgressIndicator(
-            value: profile.expInLevel / kExpPerLevel,
+            value: progress.ratio,
             minHeight: 8,
             backgroundColor: AppColors.cardRaised,
             color: AppColors.primary,

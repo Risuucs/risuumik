@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import '../../core/ui/skeleton.dart';
 import '../auth/providers.dart';
+import '../level/title_badge.dart';
 import 'providers.dart';
 
 class CommentsSection extends ConsumerStatefulWidget {
@@ -105,7 +106,16 @@ class _CommentsState extends ConsumerState<CommentsSection> {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: CircleAvatar(child: Text(c.author.initial)),
-                      title: Text(c.author.username),
+                      title: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
+                        children: [
+                          Text(c.author.username),
+                          TitleBadge(
+                              level: c.author.level,
+                              isDeveloper: c.author.isDeveloper),
+                        ],
+                      ),
                       subtitle: Text(c.content),
                       trailing: c.userId != userId
                           ? null

@@ -263,8 +263,7 @@ class SupabaseComicRepository implements ComicRepository {
   Future<List<ChatMessage>> comments(String key, {double? chapter}) async {
     final query = _client
         .from('chapter_comments')
-        .select('id, user_id, content, created_at, '
-            'profiles(username, avatar_url)')
+        .select('id, user_id, content, created_at, $kAuthorColumns')
         .eq('comic_key', key);
     final filtered = chapter == null
         ? query.isFilter('chapter_number', null)

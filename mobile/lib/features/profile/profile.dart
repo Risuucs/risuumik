@@ -1,5 +1,6 @@
-/// EXP per level akun; sama dengan `private.level_for_exp` di `0012_exp_gelar.sql`.
-const kExpPerLevel = 100;
+import '../level/level.dart';
+
+export '../level/level.dart' show kExpPerLevel;
 
 /// EXP per level pet; sama dengan `c_pet_per_level` di `0012_exp_gelar.sql`.
 const kPetExpPerLevel = 500;
@@ -16,6 +17,8 @@ class Profile {
     required this.petLevel,
     required this.petExp,
     required this.createdAt,
+    this.handle = '',
+    this.isDeveloper = false,
   });
 
   factory Profile.fromMap(Map<String, dynamic> map) => Profile(
@@ -29,6 +32,8 @@ class Profile {
         petLevel: map['pet_level'] as int,
         petExp: map['pet_exp'] as int,
         createdAt: DateTime.parse(map['created_at'] as String).toUtc(),
+        handle: map['handle'] as String? ?? '',
+        isDeveloper: map['is_developer'] as bool? ?? false,
       );
 
   final String username;
@@ -43,6 +48,12 @@ class Profile {
   final int petLevel;
   final int petExp;
   final DateTime createdAt;
+
+  /// @username tanpa `@`; kosong bila tidak dibaca.
+  final String handle;
+
+  /// Hanya diubah lewat SQL Editor; klien tidak boleh menulisnya.
+  final bool isDeveloper;
 
   /// EXP akun di dalam level berjalan (0 sampai 99).
   int get expInLevel => exp % kExpPerLevel;
@@ -69,5 +80,7 @@ class Profile {
         petLevel: petLevel,
         petExp: petExp,
         createdAt: createdAt,
+        handle: handle,
+        isDeveloper: isDeveloper,
       );
 }

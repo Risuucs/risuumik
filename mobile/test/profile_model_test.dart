@@ -15,6 +15,19 @@ Map<String, dynamic> _map({int exp = 0, int petExp = 0}) => {
     };
 
 void main() {
+  test('fromMap membaca handle dan is_developer, aman bila kosong', () {
+    final p = Profile.fromMap(
+        {..._map(), 'handle': 'risuu.r', 'is_developer': true});
+    expect(p.handle, 'risuu.r');
+    expect(p.isDeveloper, isTrue);
+    expect(p.copyWith(username: 'x').handle, 'risuu.r');
+    expect(p.copyWith(username: 'x').isDeveloper, isTrue);
+
+    final kosong = Profile.fromMap(_map());
+    expect(kosong.handle, '');
+    expect(kosong.isDeveloper, isFalse);
+  });
+
   test('fromMap membaca semua kolom', () {
     final p = Profile.fromMap(_map(exp: 120, petExp: 40));
     expect(p.username, 'risuu');

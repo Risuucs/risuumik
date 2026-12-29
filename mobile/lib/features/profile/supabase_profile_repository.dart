@@ -9,7 +9,8 @@ class SupabaseProfileRepository implements ProfileRepository {
   final SupabaseClient _client;
 
   static const _columns = 'username, tag_code, avatar_url, exp, level, '
-      'streak_days, pet_name, pet_level, pet_exp, created_at';
+      'streak_days, pet_name, pet_level, pet_exp, created_at, handle, '
+      'is_developer';
 
   @override
   Future<Profile> fetch(String userId) async {
@@ -34,6 +35,7 @@ class SupabaseProfileRepository implements ProfileRepository {
       _update(userId, 'avatar_url', url);
 
   Future<void> _update(String userId, String column, String value) async {
+    assert(kEditableProfileColumns.contains(column), column);
     await _client.from('profiles').update({column: value}).eq('id', userId);
   }
 }

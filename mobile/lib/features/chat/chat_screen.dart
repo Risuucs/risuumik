@@ -7,6 +7,7 @@ import '../../core/ui/skeleton.dart';
 import '../../core/wib.dart';
 import '../auth/leave_on_account_change.dart';
 import '../auth/providers.dart';
+import '../level/title_badge.dart';
 import 'chat_avatar.dart';
 import 'chat_controller.dart';
 import 'chat_message.dart';
@@ -224,10 +225,21 @@ class _MessageTile extends StatelessWidget {
         crossAxisAlignment:
             mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
-          Text(message.author.username,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: AppColors.accent)),
+          Wrap(
+            alignment: mine ? WrapAlignment.end : WrapAlignment.start,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            children: [
+              Text(message.author.username,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      const TextStyle(fontSize: 12, color: AppColors.accent)),
+              TitleBadge(
+                  level: message.author.level,
+                  isDeveloper: message.author.isDeveloper),
+            ],
+          ),
           const SizedBox(height: 2),
           GestureDetector(
             onLongPress: onLongPress,

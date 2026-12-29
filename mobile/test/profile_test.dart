@@ -82,6 +82,51 @@ void main() {
     expect(find.text('EXP 63 / 100'), findsOneWidget);
   });
 
+  testWidgets('badge gelar membuka dan menutup daftar gelar', (tester) async {
+    await _bukaProfil(
+        tester, FakeAuthRepository(userId: 'u1'), FakeProfileRepository());
+    const panel = Key('daftar-gelar');
+    expect(find.byKey(panel), findsNothing);
+
+    await tester.tap(find.byKey(const Key('buka-gelar')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(panel), findsOneWidget);
+    expect(_di('daftar-gelar', '9 level lagi (900 EXP) ke Knight'),
+        findsOneWidget);
+    expect(_di('daftar-gelar', 'Saat ini'), findsOneWidget);
+    expect(_di('daftar-gelar', 'Lv 10–49'), findsOneWidget);
+    expect(_di('daftar-gelar', 'mulai 99.900 EXP'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('buka-gelar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('buka-gelar')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(panel), findsNothing);
+  });
+
+  testWidgets('Developer: badge override di header', (tester) async {
+    final p = Profile.fromMap({
+      'username': 'dev',
+      'tag_code': '#1',
+      'avatar_url': null,
+      'exp': 0,
+      'level': 1,
+      'streak_days': 0,
+      'pet_name': 'Risuu',
+      'pet_level': 1,
+      'pet_exp': 0,
+      'created_at': '2026-12-24T17:30:00+00:00',
+      'handle': 'dev',
+      'is_developer': true,
+    });
+    await _bukaProfil(tester, FakeAuthRepository(userId: 'u1'),
+        FakeProfileRepository({'u1': p}));
+    expect(
+        find.descendant(
+            of: find.byType(ProfileHeader), matching: find.text('Developer')),
+        findsOneWidget);
+  });
+
   testWidgets('foto gagal dimuat jatuh ke huruf awal tanpa exception',
       (tester) async {
     final profil = FakeProfileRepository({

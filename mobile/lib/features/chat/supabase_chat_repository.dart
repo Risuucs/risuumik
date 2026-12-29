@@ -12,8 +12,7 @@ class SupabaseChatRepository implements ChatRepository {
   var _channelNumber = 0;
 
   static const _table = 'global_messages';
-  static const _columns =
-      'id, user_id, content, created_at, profiles(username, avatar_url)';
+  static const _columns = 'id, user_id, content, created_at, $kAuthorColumns';
 
   @override
   Future<List<ChatMessage>> fetchRecent() async {
