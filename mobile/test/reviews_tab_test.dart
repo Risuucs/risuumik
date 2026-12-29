@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:risuumik/core/shell.dart';
 import 'package:risuumik/features/profile/profile.dart';
 import 'package:risuumik/features/review/review_repository.dart';
+import 'package:risuumik/features/review/widgets/reviews_tab.dart';
 
 import 'fakes.dart';
 
@@ -76,6 +77,16 @@ void main() {
     expect(find.byKey(const Key('ulasan-r7')), findsOneWidget);
 
     final starBar4 = find.byKey(const Key('bar-bintang-4'));
+    await tester.scrollUntilVisible(
+      starBar4,
+      -300,
+      scrollable: find
+          .descendant(
+            of: find.byType(ReviewsTab),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.ensureVisible(starBar4);
     await tester.pumpAndSettle();
     await tester.tap(starBar4);
