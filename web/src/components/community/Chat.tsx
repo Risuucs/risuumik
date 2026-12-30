@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
-import { ChatSkeleton } from "@/components/Skeletons";
+import { ChatSkeleton } from "./CommunitySkeletons";
 import { Composer, MESSAGE_COLUMNS, MessageList, type Message, type ReplyTarget } from "./Messages";
 import { Guest } from "@/components/auth/Guest";
 import { BanHint, BannedDialog } from "@/components/BanNotice";

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Trophy } from "lucide-react";
-import { LeaderboardSkeleton } from "@/components/Skeletons";
+import { LeaderboardSkeleton } from "./CommunitySkeletons";
 import { TitleBadge } from "@/components/TitleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import {

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Megaphone, Pencil, Pin, Plus, Trash2 } from "lucide-react";
-import { AnnouncementsSkeleton } from "@/components/Skeletons";
+import { AnnouncementsSkeleton } from "./CommunitySkeletons";
 import {
   ANNOUNCEMENT_EMOJIS,
   type AnnouncementEmoji,
