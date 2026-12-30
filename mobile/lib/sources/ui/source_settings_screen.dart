@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme.dart';
+import '../adapters/kiryuu_adapter.dart';
 import '../adapters/shinigami_adapter.dart';
 import '../net/doh_resolver.dart';
 import '../providers.dart';
@@ -93,12 +94,25 @@ class SourceSettingsScreen extends ConsumerWidget {
               title: const Text('Kiryuu'),
               subtitle: const Text('v8.kiryuu.to • id'),
               onTap: () => context.push('/pengaturan/sumber/uji/kiryuu'),
-              trailing: Switch(
-                key: const Key('saklar-kiryuu'),
-                value: kiryuuOn,
-                onChanged: (on) => ref
-                    .read(disabledSourceIdsProvider.notifier)
-                    .setEnabled('kiryuu', on),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Portal info domain Kiryuu',
+                    icon: const Icon(Icons.open_in_new_rounded, size: 20),
+                    onPressed: () => launchUrl(
+                      Uri.parse(kKiryuuPortalUrl),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                  ),
+                  Switch(
+                    key: const Key('saklar-kiryuu'),
+                    value: kiryuuOn,
+                    onChanged: (on) => ref
+                        .read(disabledSourceIdsProvider.notifier)
+                        .setEnabled('kiryuu', on),
+                  ),
+                ],
               ),
             ),
           ),

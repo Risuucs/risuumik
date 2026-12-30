@@ -1,2 +1,2 @@
 /// Harus sama dengan `version:` di `pubspec.yaml` (dijaga oleh tes).
-const kAppVersion = '1.3.0+3';
+const kAppVersion = '1.4.0+4';
