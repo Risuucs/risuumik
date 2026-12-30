@@ -7,6 +7,7 @@ import '../auth/auth_messages.dart';
 import 'chat_message.dart';
 import 'chat_read_store.dart';
 import 'chat_repository.dart';
+import 'supabase_chat_repository.dart';
 
 /// Di-override di `main` dan di tes.
 final chatRepositoryProvider = Provider<ChatRepository>(
@@ -64,11 +65,16 @@ class ChatController extends AsyncNotifier<List<ChatMessage>> {
     }
   }
 
-  Future<void> send(String content) async {
-    await ref
-        .read(chatRepositoryProvider)
-        .send(userId, content.trim())
-        .timeout(kRequestTimeout);
+  Future<void> send(String content, {String? replyToId}) async {
+    final repo = ref.read(chatRepositoryProvider);
+    final trimmed = content.trim();
+    if (replyToId != null && repo is SupabaseChatRepository) {
+      await repo
+          .sendWithReply(userId, trimmed, replyToId: replyToId)
+          .timeout(kRequestTimeout);
+    } else {
+      await repo.send(userId, trimmed).timeout(kRequestTimeout);
+    }
     if (ref.mounted) reload();
   }
 

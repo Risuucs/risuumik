@@ -36,6 +36,8 @@ class ChatMessage {
     required this.content,
     required this.createdAt,
     required this.author,
+    this.replyToId,
+    this.isPinned = false,
   });
 
   factory ChatMessage.fromMap(Map<String, dynamic> map) {
@@ -45,6 +47,8 @@ class ChatMessage {
       userId: map['user_id'] as String,
       content: map['content'] as String,
       createdAt: DateTime.parse(map['created_at'] as String).toUtc(),
+      replyToId: map['reply_to_id'] as String?,
+      isPinned: map['is_pinned'] == true,
       author: ChatAuthor(
         username: profile?['username'] as String? ?? 'Pembaca',
         avatarUrl: profile?['avatar_url'] as String?,
@@ -63,4 +67,6 @@ class ChatMessage {
   /// UTC, waktu dari server.
   final DateTime createdAt;
   final ChatAuthor author;
+  final String? replyToId;
+  final bool isPinned;
 }

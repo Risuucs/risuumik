@@ -3,6 +3,9 @@ import 'chat_message.dart';
 /// Jumlah pesan terakhir yang ditampilkan.
 const kChatLimit = 50;
 
+/// Jeda slow mode chat umum (detik) untuk non-developer.
+const kChatSlowModeSeconds = 10;
+
 sealed class ChatEvent {
   const ChatEvent();
 }

@@ -12,7 +12,8 @@ class SupabaseChatRepository implements ChatRepository {
   var _channelNumber = 0;
 
   static const _table = 'global_messages';
-  static const _columns = 'id, user_id, content, created_at, $kAuthorColumns';
+  static const _columns =
+      'id, user_id, content, created_at, reply_to_id, is_pinned, $kAuthorColumns';
 
   @override
   Future<List<ChatMessage>> fetchRecent() async {
@@ -70,7 +71,20 @@ class SupabaseChatRepository implements ChatRepository {
 
   @override
   Future<void> send(String userId, String content) async {
-    await _client.from(_table).insert({'user_id': userId, 'content': content});
+    await sendWithReply(userId, content);
+  }
+
+  /// Kirim pesan dengan dukungan `reply_to_id` tanpa mematahkan fake tes lama.
+  Future<void> sendWithReply(
+    String userId,
+    String content, {
+    String? replyToId,
+  }) async {
+    await _client.from(_table).insert({
+      'user_id': userId,
+      'content': content,
+      if (replyToId != null) 'reply_to_id': replyToId,
+    });
   }
 
   @override

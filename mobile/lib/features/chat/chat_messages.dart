@@ -13,6 +13,8 @@ String? validateChat(String? value) {
 String chatErrorMessage(Object error) {
   if (error is PostgrestException) {
     switch (error.message) {
+      case 'slow_mode_active':
+        return 'Slow mode aktif. Tunggu 10 detik sebelum mengirim lagi.';
       case 'chat_terlalu_cepat':
         return 'Terlalu cepat. Tunggu 3 detik.';
       case 'chat_batas_menit':
