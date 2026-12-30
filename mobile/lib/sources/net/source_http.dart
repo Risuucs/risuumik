@@ -103,9 +103,8 @@ class DioSourceHttp implements SourceHttp {
   DioSourceHttp(
     this._resolver, {
     HttpClientAdapter? adapter,
-    SourceCookieJar? cookieJar,
-  })  : _cookieJar = cookieJar,
-        _dio = Dio(BaseOptions(
+    this.cookieJar,
+  }) : _dio = Dio(BaseOptions(
           followRedirects: false,
           responseType: ResponseType.stream,
           validateStatus: (_) => true,
@@ -118,11 +117,11 @@ class DioSourceHttp implements SourceHttp {
   }
 
   final DohResolver _resolver;
-  final SourceCookieJar? _cookieJar;
+  final SourceCookieJar? cookieJar;
   final Dio _dio;
 
   Map<String, String> _withCookies(Uri url, Map<String, String> headers) {
-    final jar = _cookieJar;
+    final jar = cookieJar;
     if (jar == null) return headers;
     final cookie = jar.cookieHeaderFor(url);
     final ua = jar.userAgentFor(url);
