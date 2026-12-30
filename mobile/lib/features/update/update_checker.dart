@@ -144,11 +144,12 @@ Future<void> maybeShowUpdateDialog(BuildContext context, WidgetRef ref) async {
     return;
   }
   if (latest == null) return;
-  if (!isNewerVersion(latest.version, kAppVersion)) return;
+  final release = latest;
+  if (!isNewerVersion(release.version, kAppVersion)) return;
   if (!context.mounted) return;
 
-  final changelog = latest.changelog?.trim();
-  final targetUrl = resolveUpdateUrl(latest);
+  final changelog = release.changelog?.trim();
+  final targetUrl = resolveUpdateUrl(release);
 
   final shouldUpdate = await showDialog<bool>(
     context: context,
@@ -167,7 +168,7 @@ Future<void> maybeShowUpdateDialog(BuildContext context, WidgetRef ref) async {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Versi terbaru ${latest.version} tersedia (kamu memakai $kAppVersion).',
+            'Versi terbaru ${release.version} tersedia (kamu memakai $kAppVersion).',
           ),
           if (changelog != null && changelog.isNotEmpty) ...[
             const SizedBox(height: 12),
