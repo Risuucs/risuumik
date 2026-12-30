@@ -83,7 +83,7 @@ class SupabaseChatRepository implements ChatRepository {
     await _client.from(_table).insert({
       'user_id': userId,
       'content': content,
-      if (replyToId != null) 'reply_to_id': replyToId,
+      'reply_to_id': ?replyToId,
     });
   }
 
