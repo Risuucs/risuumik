@@ -33,7 +33,7 @@ void main() {
     expect(find.byKey(const Key('pengaturan')), findsOneWidget);
   });
 
-  testWidgets('login: header, waktu akun, statistik, kartu Pet',
+  testWidgets('login: header, waktu akun, statistik',
       (tester) async {
     await _bukaProfil(
         tester, FakeAuthRepository(userId: 'u1'), FakeProfileRepository());
@@ -62,8 +62,7 @@ void main() {
     expect(_di('stat-menit', 'Menit membaca'), findsOneWidget);
     expect(_di('stat-menit', '0'), findsOneWidget);
 
-    expect(_di('kartu-pet', 'Risuu'), findsOneWidget);
-    expect(_di('kartu-pet', 'Lvl. 1'), findsOneWidget);
+    expect(find.byKey(const Key('kartu-pet')), findsNothing);
 
     expect(find.text('Keluar'), findsNothing);
     expect(find.textContaining('Teman'), findsNothing);

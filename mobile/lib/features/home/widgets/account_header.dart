@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme.dart';
 import '../../../core/ui/skeleton.dart';
 import '../../auth/providers.dart';
+import '../../level/level.dart';
 import '../../profile/profile.dart';
 import '../../profile/widgets/profile_avatar.dart';
 
@@ -17,34 +18,40 @@ class AccountHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider(userId));
-    return profile.when(
-      skipError: true,
-      loading: () => const Skeleton(
-        width: double.infinity,
-        height: 64,
-        radius: 16,
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      child: profile.when(
+        skipError: true,
+        loading: () => const Skeleton(
+          key: ValueKey('account-header-skeleton'),
+          width: double.infinity,
+          height: 68,
+          radius: 16,
+        ),
+        error: (error, stack) => Row(
+          key: const ValueKey('account-header-error'),
+          children: [
+            const Expanded(child: Text('Gagal memuat profil.')),
+            TextButton(
+              onPressed: () => ref.invalidate(profileProvider(userId)),
+              child: const Text('Coba lagi'),
+            ),
+          ],
+        ),
+        data: (p) => _Content(key: ValueKey('account-${p.tagCode}'), profile: p),
       ),
-      error: (error, stack) => Row(
-        children: [
-          const Expanded(child: Text('Gagal memuat profil.')),
-          TextButton(
-            onPressed: () => ref.invalidate(profileProvider(userId)),
-            child: const Text('Coba lagi'),
-          ),
-        ],
-      ),
-      data: (p) => _Content(profile: p),
     );
   }
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.profile});
+  const _Content({super.key, required this.profile});
 
   final Profile profile;
 
   @override
   Widget build(BuildContext context) {
+    final progress = levelProgress(profile.exp);
     return Row(
       children: [
         ProfileAvatar(profile: profile, size: 56),
@@ -64,23 +71,29 @@ class _Content extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text('Lvl. ${profile.level}',
-                      style: const TextStyle(color: AppColors.accent)),
+                      style: const TextStyle(
+                          color: AppColors.accent, fontWeight: FontWeight.w700)),
                 ],
               ),
               const SizedBox(height: 6),
               ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(999),
                 child: LinearProgressIndicator(
-                  value: profile.expInLevel / kExpPerLevel,
-                  minHeight: 8,
+                  value: progress.ratio,
+                  minHeight: 10,
                   backgroundColor: AppColors.cardRaised,
                   color: AppColors.primary,
                 ),
               ),
               const SizedBox(height: 4),
-              Text('${profile.expInLevel} / $kExpPerLevel',
+              Text(
+                  progress.max
+                      ? 'EXP MAX'
+                      : '${progress.current} / $kExpPerLevel',
                   style: const TextStyle(
-                      fontSize: 12, color: AppColors.textMuted)),
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                      fontWeight: FontWeight.w600)),
             ],
           ),
         ),

@@ -40,8 +40,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Judul a'), findsOneWidget);
     expect(find.text('Judul b'), findsOneWidget);
-    expect(find.text('Chapter 2\nHalaman 3 dari 10'), findsOneWidget);
-    expect(find.text('Chapter 1\nHalaman 3 dari 10'), findsNothing);
+    expect(find.text('Ch. 2 · Hal 3/10'), findsOneWidget);
+    expect(find.text('Ch. 1 · Hal 3/10'), findsNothing);
   });
 
   testWidgets('tamu melihat keadaan kosong', (tester) async {

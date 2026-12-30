@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/empty_state.dart';
+import '../../core/theme.dart';
 import '../../core/ui/skeleton.dart';
 import '../../sources/ui/cover_image.dart';
 import '../auth/providers.dart';
@@ -66,7 +67,10 @@ class _Favorites extends ConsumerWidget {
     }
     final items = favorites.value;
     if (items == null) {
-      return const SkeletonList();
+      return const AnimatedSwitcher(
+        duration: Duration(milliseconds: 220),
+        child: SkeletonList(key: ValueKey('lib-skeleton')),
+      );
     }
     if (items.isEmpty) {
       return EmptyState(
@@ -79,23 +83,34 @@ class _Favorites extends ConsumerWidget {
       );
     }
     if (!byStatus) {
-      return ListView(
-        children: [for (final item in items) _tile(context, ref, item)],
+      return ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, i) => _tile(context, ref, items[i]),
       );
     }
     return ListView(
+      padding: const EdgeInsets.all(16),
       children: [
         for (final status in _statuses.entries)
           if (items.any((i) => i.category == status.key)) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              padding: const EdgeInsets.fromLTRB(0, 8, 0, 8),
               child: Text(
                 status.value,
-                style: Theme.of(context).textTheme.titleMedium,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
               ),
             ),
             for (final item in items)
-              if (item.category == status.key) _tile(context, ref, item),
+              if (item.category == status.key)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _tile(context, ref, item),
+                ),
+            const SizedBox(height: 4),
           ],
       ],
     );
@@ -103,28 +118,82 @@ class _Favorites extends ConsumerWidget {
 
   Widget _tile(BuildContext context, WidgetRef ref, FavoriteComic item) {
     final cover = item.cover;
-    return ListTile(
-      leading: SizedBox(
-        width: 40,
-        height: 56,
-        child: cover == null || !cover.hasScheme
-            ? const Icon(Icons.menu_book_rounded)
-            : CoverImage(sourceId: item.sourceId, url: cover),
+    final statusLabel = _statuses[item.category] ?? item.category;
+    return Material(
+      color: AppColors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.border),
       ),
-      title: Text(item.title),
-      trailing: byStatus
-          ? PopupMenuButton<String>(
-              tooltip: 'Ubah status',
-              initialValue: item.category,
-              onSelected: (category) => _setStatus(context, ref, item, category),
-              itemBuilder: (context) => [
-                for (final status in _statuses.entries)
-                  PopupMenuItem(value: status.key, child: Text(status.value)),
-              ],
-            )
-          : null,
-      onTap: () => context.push(
-        '/komik/${item.sourceId}/${Uri.encodeComponent(item.slug)}',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => context.push(
+          '/komik/${item.sourceId}/${Uri.encodeComponent(item.slug)}',
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  width: 48,
+                  height: 68,
+                  child: cover == null || !cover.hasScheme
+                      ? const ColoredBox(
+                          color: AppColors.cardRaised,
+                          child: Icon(Icons.menu_book_rounded,
+                              color: AppColors.textMuted),
+                        )
+                      : CoverImage(sourceId: item.sourceId, url: cover),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      statusLabel,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (byStatus)
+                PopupMenuButton<String>(
+                  tooltip: 'Ubah status',
+                  initialValue: item.category,
+                  onSelected: (category) =>
+                      _setStatus(context, ref, item, category),
+                  itemBuilder: (context) => [
+                    for (final status in _statuses.entries)
+                      PopupMenuItem(
+                        value: status.key,
+                        child: Text(status.value),
+                      ),
+                  ],
+                )
+              else
+                const Icon(Icons.chevron_right_rounded,
+                    color: AppColors.textDim),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -166,21 +235,42 @@ class _Downloads extends ConsumerWidget {
         message: 'Belum ada unduhan',
       );
     }
-    return ListView.builder(
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
       itemCount: items.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, i) {
         final item = items[i];
-        return ListTile(
-          title: Text(item.comicTitle),
-          subtitle: Text(item.chapterTitle),
-          onTap: () => context.push(
-            readerPath(item.sourceId, item.comicSlug, item.chapterSlug),
+        return Material(
+          color: AppColors.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: AppColors.border),
           ),
-          trailing: IconButton(
-            tooltip: 'Hapus unduhan',
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () =>
-                ref.read(downloadQueueProvider.notifier).remove(item),
+          child: ListTile(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            title: Text(
+              item.comicTitle,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              item.chapterTitle,
+              style: const TextStyle(color: AppColors.textMuted),
+            ),
+            onTap: () => context.push(
+              readerPath(item.sourceId, item.comicSlug, item.chapterSlug),
+            ),
+            trailing: IconButton(
+              tooltip: 'Hapus unduhan',
+              icon: const Icon(Icons.delete_outline,
+                  color: AppColors.textMuted),
+              onPressed: () =>
+                  ref.read(downloadQueueProvider.notifier).remove(item),
+            ),
           ),
         );
       },

@@ -15,17 +15,34 @@ class ExpBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-            progress.max
-                ? 'EXP MAX'
-                : 'EXP ${progress.current} / $kExpPerLevel',
-            style: const TextStyle(color: AppColors.textMuted)),
-        const SizedBox(height: 6),
+        Row(
+          children: [
+            Text(
+              progress.max
+                  ? 'EXP MAX'
+                  : 'EXP ${progress.current} / $kExpPerLevel',
+              style: const TextStyle(
+                color: AppColors.textMuted,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              progress.max ? 'MAX' : '${progress.total} total EXP',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: progress.max ? AppColors.accent : AppColors.textDim,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
         ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(999),
           child: LinearProgressIndicator(
             value: progress.ratio,
-            minHeight: 8,
+            minHeight: 10,
             backgroundColor: AppColors.cardRaised,
             color: AppColors.primary,
           ),

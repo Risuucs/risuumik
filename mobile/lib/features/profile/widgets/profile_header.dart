@@ -111,12 +111,13 @@ class _ProfileHeaderState extends State<ProfileHeader> {
         const SizedBox(height: 16),
         ExpBar(exp: profile.exp),
         const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerRight,
-          child: OutlinedButton(
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
             key: const Key('kelola-profil'),
             onPressed: () => context.push('/profil/kelola'),
-            child: const Text('Kelola Profil'),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('Kelola Profil'),
           ),
         ),
       ],

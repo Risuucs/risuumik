@@ -9,7 +9,7 @@ import '../review/review_rules.dart';
 import '../review/widgets/reviews_tab.dart';
 import '../social/member_search.dart';
 
-/// `/komunitas`: Obrolan, Cari Member, dan Ulasan.
+/// `/komunitas`: Ulasan, Obrolan, dan Cari Member.
 class CommunityScreen extends ConsumerWidget {
   const CommunityScreen({super.key, this.initialTab});
 
@@ -48,18 +48,18 @@ class CommunityScreen extends ConsumerWidget {
           title: const Text('Komunitas'),
           bottom: const TabBar(
             tabs: [
+              Tab(text: 'Ulasan'),
               Tab(text: 'Obrolan'),
               Tab(text: 'Cari Member'),
-              Tab(text: 'Ulasan'),
             ],
           ),
         ),
         body: TabBarView(
           children: [
+            const ReviewsTab(),
             chat,
             // Ganti akun membuang hasil milik akun lama.
             MemberSearch(key: ValueKey('cari-$userId'), viewerId: userId),
-            const ReviewsTab(),
           ],
         ),
       ),

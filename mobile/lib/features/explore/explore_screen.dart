@@ -7,12 +7,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/empty_state.dart';
 import '../../core/ui/skeleton.dart';
-import '../../sources/models.dart';
 import '../../sources/source_error.dart';
 import '../comic/providers.dart';
 import 'explore_controller.dart';
 import 'widgets/comic_card.dart';
-import 'widgets/content_toggle.dart';
 import 'widgets/explore_header.dart';
 import 'widgets/search_row.dart';
 import 'widgets/source_chips.dart';
@@ -33,7 +31,6 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
   Timer? _timer;
   String? _sourceId;
   var _columns = 3;
-  var _type = ContentType.comic;
 
   @override
   void initState() {
@@ -60,10 +57,13 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
   }
 
   void _openFilter() {
+    final sources = ref.read(exploreProvider).sources;
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       builder: (sheet) => ExploreFilterSheet(
         query: ref.read(exploreQueryProvider),
+        activeSources: [for (final s in sources) s.name],
         onSort: (sort) {
           ref.read(exploreQueryProvider.notifier).setSort(sort);
           Navigator.pop(sheet);
@@ -86,46 +86,36 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: Stack(
+        child: Column(
           children: [
-            Column(
-              children: [
-                ExploreHeader(
-                  sourceCount: state.sources.length,
-                  columns: _columns,
-                  onToggleColumns: () =>
-                      setState(() => _columns = _columns == 3 ? 2 : 3),
-                  onSources: () => context.push(_sourcesPath),
-                  onRefresh: () =>
-                      ref.read(exploreProvider.notifier).refresh(),
-                ),
-                ExploreSearchRow(
-                  controller: _search,
-                  onChanged: _onChanged,
-                  onSubmitted: _apply,
-                  onClear: () {
-                    _search.clear();
-                    _apply('');
-                  },
-                  onFilter: _openFilter,
-                ),
-                SourceChips(
-                  sources: state.sources,
-                  selected: selected,
-                  onSelected: (id) => setState(() => _sourceId = id),
-                ),
-                Expanded(child: _body(state, selected)),
-              ],
+            ExploreHeader(
+              sourceCount: state.sources.length,
+              columns: _columns,
+              onToggleColumns: () =>
+                  setState(() => _columns = _columns == 3 ? 2 : 3),
+              onSources: () => context.push(_sourcesPath),
+              onRefresh: () =>
+                  ref.read(exploreProvider.notifier).refresh(),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 12,
-              child: Center(
-                child: ContentToggle(
-                  selected: _type,
-                  onSelected: (type) => setState(() => _type = type),
-                ),
+            ExploreSearchRow(
+              controller: _search,
+              onChanged: _onChanged,
+              onSubmitted: _apply,
+              onClear: () {
+                _search.clear();
+                _apply('');
+              },
+              onFilter: _openFilter,
+            ),
+            SourceChips(
+              sources: state.sources,
+              selected: selected,
+              onSelected: (id) => setState(() => _sourceId = id),
+            ),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                child: _body(state, selected),
               ),
             ),
           ],
@@ -135,14 +125,8 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
   }
 
   Widget _body(ExploreState state, String? selected) {
-    if (_type == ContentType.novel) {
-      return const EmptyState(
-        icon: Icons.article_outlined,
-        message: 'Fitur Novel segera hadir',
-      );
-    }
     if (!state.ready) {
-      return const SkeletonGrid();
+      return const SkeletonGrid(key: ValueKey('explore-skeleton'));
     }
     if (state.sources.isEmpty) return _noSources();
 
@@ -214,8 +198,7 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
                   ),
                 ),
             ],
-            // Ruang supaya baris terbawah tidak tertutup pil KOMIK/NOVEL.
-            const SliverToBoxAdapter(child: SizedBox(height: 80)),
+            const SliverToBoxAdapter(child: SizedBox(height: 16)),
           ],
         ),
       ),
@@ -249,7 +232,7 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
 
   Widget _noSources() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: 80),
+      padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         children: [
           const EmptyState(

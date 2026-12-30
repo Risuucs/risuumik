@@ -10,7 +10,6 @@ import '../moderation/ban_widgets.dart';
 import '../social/social.dart';
 import 'profile.dart';
 import 'widgets/account_time_cards.dart';
-import 'widgets/pet_summary_card.dart';
 import 'widgets/profile_header.dart';
 import 'widgets/stats_cards.dart';
 
@@ -149,8 +148,6 @@ class _ProfileView extends StatelessWidget {
           AccountTimeCards(createdAt: profile.createdAt),
           const SizedBox(height: 20),
           StatsCards(userId: userId),
-          const SizedBox(height: 20),
-          PetSummaryCard(profile: profile),
         ],
       ),
     );

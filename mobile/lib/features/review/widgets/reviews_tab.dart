@@ -150,15 +150,13 @@ class _ReviewsTabState extends ConsumerState<ReviewsTab> {
                     child: Row(
                       children: [
                         for (final star in kReviewFilterChips) ...[
-                          ChoiceChip(
+                          _ReviewFilterChip(
                             key: Key('chip-bintang-$star'),
                             selected: _filter == star,
-                            onSelected: (_) => _pickFilter(star),
-                            label: Text(
-                              star == 0
-                                  ? 'Semua Ulasan (${reviews.length})'
-                                  : '★ $star Bintang (${countReviewsForStar(reviews, star)})',
-                            ),
+                            label: star == 0
+                                ? 'Semua Ulasan (${reviews.length})'
+                                : '★ $star Bintang (${countReviewsForStar(reviews, star)})',
+                            onTap: () => _pickFilter(star),
                           ),
                           const SizedBox(width: 8),
                         ],
@@ -514,6 +512,55 @@ class _ReviewCard extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewFilterChip extends StatelessWidget {
+  const _ReviewFilterChip({
+    super.key,
+    required this.selected,
+    required this.label,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: still ? Duration.zero : const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.primary : AppColors.card,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.border,
+              ),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? Colors.white : AppColors.textMuted,
+              ),
+            ),
+          ),
         ),
       ),
     );

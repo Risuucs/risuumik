@@ -105,18 +105,6 @@ void main() {
     expect(find.text('Populer b'), findsOneWidget);
   });
 
-  testWidgets('toggle NOVEL lalu kembali ke KOMIK', (tester) async {
-    await _buka(tester, [a]);
-    await tester.tap(find.text('NOVEL'));
-    await tester.pumpAndSettle();
-    expect(find.text('Fitur Novel segera hadir'), findsOneWidget);
-    expect(find.text('Populer a'), findsNothing);
-
-    await tester.tap(find.text('KOMIK'));
-    await tester.pumpAndSettle();
-    expect(find.text('Populer a'), findsOneWidget);
-  });
-
   testWidgets('tanpa sumber aktif', (tester) async {
     await _buka(tester, const []);
     expect(find.text('Belum ada sumber aktif'), findsOneWidget);

@@ -15,7 +15,7 @@ class CommunityCard extends StatelessWidget {
         key: const Key('kartu-komunitas'),
         leading: const Icon(Icons.groups_outlined, color: AppColors.accent),
         title: const Text('Komunitas'),
-        subtitle: const Text('Obrolan dan cari member'),
+        subtitle: const Text('Ulasan, obrolan & cari member'),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => context.push('/komunitas'),
       ),

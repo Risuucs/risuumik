@@ -40,37 +40,53 @@ class HomeScreen extends ConsumerWidget {
             ChatPreview(key: ValueKey('chat-$id'), userId: id),
             RecentReads(key: ValueKey('baca-$id')),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           const CommunityCard(),
           const SizedBox(height: 24),
-          ...ref.watch(homeComicsProvider).when<List<Widget>>(
-                loading: () => const [
-                  SkeletonGrid(columns: 3, count: 3),
-                ],
-                error: (error, _) => [
-                  Text('Gagal memuat komik: $error'),
-                  TextButton(
-                    onPressed: () => ref.invalidate(homeComicsProvider),
-                    child: const Text('Coba lagi'),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: ref.watch(homeComicsProvider).when<Widget>(
+                  loading: () => const Column(
+                    key: ValueKey('home-comics-skeleton'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Skeleton(width: 96, height: 18, radius: 6),
+                      SizedBox(height: 10),
+                      SkeletonGrid(columns: 3, count: 3),
+                    ],
                   ),
-                ],
-                data: (comics) =>
-                    comics.popular.isEmpty && comics.latest.isEmpty
-                        ? const [
-                            SizedBox(
+                  error: (error, _) => Column(
+                    key: const ValueKey('home-comics-error'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Gagal memuat komik: $error'),
+                      TextButton(
+                        onPressed: () => ref.invalidate(homeComicsProvider),
+                        child: const Text('Coba lagi'),
+                      ),
+                    ],
+                  ),
+                  data: (comics) =>
+                      comics.popular.isEmpty && comics.latest.isEmpty
+                          ? const SizedBox(
+                              key: ValueKey('home-comics-empty'),
                               height: 240,
                               child: EmptyState(
                                 icon: Icons.menu_book_rounded,
                                 message: 'Belum ada komik',
                               ),
+                            )
+                          : Column(
+                              key: const ValueKey('home-comics-data'),
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _ComicRow('Populer', comics.popular),
+                                const SizedBox(height: 20),
+                                _ComicRow('Terbaru', comics.latest),
+                              ],
                             ),
-                          ]
-                        : [
-                            _ComicRow('Populer', comics.popular),
-                            const SizedBox(height: 16),
-                            _ComicRow('Terbaru', comics.latest),
-                          ],
-              ),
+                ),
+          ),
           const SizedBox(height: 24),
           const RatingCard(),
         ],

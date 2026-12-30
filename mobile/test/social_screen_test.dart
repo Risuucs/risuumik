@@ -54,8 +54,10 @@ void main() {
         buildTestApp(FakeAuthRepository(), FakeProfileRepository()));
     await tester.pumpAndSettle();
     await _ketuk(tester, find.byKey(const Key('kartu-komunitas')));
+    expect(find.text('Ulasan'), findsOneWidget);
     expect(find.text('Obrolan'), findsOneWidget);
     expect(find.text('Cari Member'), findsOneWidget);
+    await _ketuk(tester, find.text('Obrolan'));
     expect(find.text('Masuk untuk ikut obrolan.'), findsOneWidget);
   });
 
