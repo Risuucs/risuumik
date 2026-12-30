@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Settings } from "lucide-react";
@@ -155,6 +154,16 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
     setBars((b) => !b);
   }
 
+  const detailHref = `/komik/${sourceId}:${comicId}`;
+  const backToDetail = useCallback(() => {
+    try {
+      window.sessionStorage.setItem("risuumik:from-reader", `${sourceId}:${comicId}`);
+    } catch {
+      // Abaikan bila sessionStorage tidak tersedia.
+    }
+    router.replace(detailHref);
+  }, [comicId, detailHref, router, sourceId]);
+
   const width = prefs.wide ? "max-w-5xl" : "max-w-3xl";
   const icon = "grid size-11 shrink-0 place-items-center rounded-full hover:bg-lift disabled:opacity-30";
   const choice = (on: boolean) => `flex-1 rounded-xl px-2 py-2 text-xs font-bold ${on ? "bg-blue" : "bg-lift text-mute"}`;
@@ -163,7 +172,7 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
     <div className="min-h-dvh bg-black">
       <header inert={!bars} className={`fixed inset-x-0 top-0 z-20 border-b border-line bg-bg/95 pt-[env(safe-area-inset-top)] motion-safe:transition-transform motion-safe:duration-200 ${bars ? "" : "-translate-y-full"}`}>
           <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-2">
-            <Link href={`/komik/${sourceId}:${comicId}`} aria-label="Kembali ke detail komik" className={icon}><ArrowLeft size={22} /></Link>
+            <button type="button" onClick={backToDetail} aria-label="Kembali ke detail komik" className={icon}><ArrowLeft size={22} /></button>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold">{comicTitle}</p>
               <h1 className="truncate text-xs text-cyan">{label}</h1>
@@ -195,7 +204,7 @@ export function Reader({ sourceId, comicId, chapterId, comicTitle, label, pages,
           {nextId ? (
             <button type="button" className="btn w-full" onClick={() => open(nextId)}>Chapter berikutnya</button>
           ) : (
-            <Link href={`/komik/${sourceId}:${comicId}`} className="btn w-full">Kembali ke detail</Link>
+            <button type="button" onClick={backToDetail} className="btn w-full">Kembali ke detail</button>
           )}
           <button type="button" className="text-sm text-cyan underline" onClick={() => router.refresh()}>Banyak gambar gagal? Muat ulang chapter</button>
         </div>

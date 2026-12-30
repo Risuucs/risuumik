@@ -39,11 +39,30 @@ export function TopBar({ title, comicKey }: { title: string; comicKey: string })
     setBusy(false);
   }
 
+  function goBack() {
+    let fromReader = false;
+    try {
+      if (window.sessionStorage.getItem("risuumik:from-reader") === comicKey) {
+        fromReader = true;
+        window.sessionStorage.removeItem("risuumik:from-reader");
+      }
+    } catch {
+      // Abaikan bila sessionStorage tidak tersedia.
+    }
+    const refIsReader = typeof document !== "undefined" && document.referrer.includes("/baca/");
+    if (fromReader || refIsReader) {
+      router.replace("/komik");
+    } else if (window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/komik");
+    }
+  }
+
   const icon = "grid size-11 place-items-center rounded-full border border-line bg-card hover:border-cyan";
   return (
     <div className="flex justify-between">
-      <button type="button" className={icon} aria-label="Kembali"
-        onClick={() => (window.history.length > 1 ? router.back() : router.push("/komik"))}>
+      <button type="button" className={icon} aria-label="Kembali" onClick={goBack}>
         <ArrowLeft size={20} />
       </button>
       <button type="button" className={icon} aria-label="Laporkan masalah"
