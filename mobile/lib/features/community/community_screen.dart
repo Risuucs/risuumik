@@ -8,9 +8,10 @@ import '../chat/chat_screen.dart';
 import '../review/review_rules.dart';
 import '../review/widgets/reviews_tab.dart';
 import '../social/member_search.dart';
+import 'announcements_tab.dart';
 import 'leaderboard_tab.dart';
 
-/// `/komunitas`: Ulasan, Obrolan, Cari Member, dan Leaderboard.
+/// `/komunitas`: Ulasan, Obrolan, Cari Member, Leaderboard, dan Info.
 class CommunityScreen extends ConsumerWidget {
   const CommunityScreen({super.key, this.initialTab});
 
@@ -42,10 +43,12 @@ class CommunityScreen extends ConsumerWidget {
       );
     }
     return DefaultTabController(
-      length: 4,
-      initialIndex: initialTab == 'leaderboard'
-          ? 3
-          : communityTabIndex(initialTab),
+      length: 5,
+      initialIndex: initialTab == 'info'
+          ? 4
+          : initialTab == 'leaderboard'
+              ? 3
+              : communityTabIndex(initialTab),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Komunitas'),
@@ -57,6 +60,7 @@ class CommunityScreen extends ConsumerWidget {
               Tab(text: 'Obrolan'),
               Tab(text: 'Cari Member'),
               Tab(text: 'Leaderboard'),
+              Tab(text: 'Info'),
             ],
           ),
         ),
@@ -67,6 +71,7 @@ class CommunityScreen extends ConsumerWidget {
             // Ganti akun membuang hasil milik akun lama.
             MemberSearch(key: ValueKey('cari-$userId'), viewerId: userId),
             LeaderboardTab(key: ValueKey('lb-$userId'), viewerId: userId),
+            AnnouncementsTab(key: ValueKey('info-$userId'), viewerId: userId),
           ],
         ),
       ),
