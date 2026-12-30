@@ -5,11 +5,14 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme.dart';
 import '../../core/ui/skeleton.dart';
 import '../../sources/models.dart';
 import '../../sources/providers.dart';
+import '../../sources/source_error.dart';
+import '../../sources/ui/challenge_webview_screen.dart';
 import '../../sources/ui/cover_image.dart';
 import '../auth/providers.dart';
 import 'chapter_list.dart';
@@ -288,6 +291,34 @@ class _ComicDetailState extends ConsumerState<ComicDetailScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Text('$error', textAlign: TextAlign.center),
               ),
+              if (error is ChallengeError) ...[
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () async {
+                    final ok = await openChallengeVerification(
+                      context,
+                      url: error.url,
+                      sourceName: widget.sourceId,
+                    );
+                    if (ok && mounted) ref.invalidate(comicProvider(comic));
+                  },
+                  icon: const Icon(Icons.shield_outlined),
+                  label: const Text('Verifikasi'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () => launchUrl(
+                    error.url,
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.open_in_browser_rounded),
+                  label: const Text('Buka di browser'),
+                ),
+                const SizedBox(height: 8),
+              ],
               FilledButton(
                 onPressed: () => ref.invalidate(comicProvider(comic)),
                 child: const Text('Coba lagi'),

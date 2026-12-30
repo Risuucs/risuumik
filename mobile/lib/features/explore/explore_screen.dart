@@ -6,8 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/empty_state.dart';
+import '../../core/theme.dart';
 import '../../core/ui/skeleton.dart';
 import '../../sources/source_error.dart';
+import '../../sources/ui/challenge_webview_screen.dart';
 import '../comic/providers.dart';
 import 'explore_controller.dart';
 import 'widgets/comic_card.dart';
@@ -213,8 +215,27 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
         leading: const Icon(Icons.warning_amber_rounded),
         title: Text('$name: ${error.message}'),
         trailing: Wrap(
+          spacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (error is ChallengeError)
+            if (error is ChallengeError) ...[
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  minimumSize: const Size(0, 34),
+                ),
+                onPressed: () async {
+                  final ok = await openChallengeVerification(
+                    context,
+                    url: error.url,
+                    sourceName: name,
+                  );
+                  if (ok && mounted) onRetry();
+                },
+                child: const Text('Verifikasi'),
+              ),
               IconButton(
                 tooltip: 'Buka di browser',
                 icon: const Icon(Icons.open_in_browser),
@@ -223,6 +244,7 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
                   mode: LaunchMode.externalApplication,
                 ),
               ),
+            ],
             TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
           ],
         ),

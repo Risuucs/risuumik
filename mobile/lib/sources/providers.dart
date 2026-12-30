@@ -7,6 +7,7 @@ import 'config/config_importer.dart';
 import 'config/source_config.dart';
 import 'config/source_store.dart';
 import 'net/doh_resolver.dart';
+import 'net/source_cookie_jar.dart';
 import 'net/source_http.dart';
 import 'source_adapter.dart';
 import 'source_manager.dart';
@@ -38,8 +39,15 @@ final dohResolverProvider = Provider<DohResolver>(
   (ref) => DohResolver(mode: () => ref.read(dohModeProvider)),
 );
 
+final sourceCookieJarProvider = Provider<SourceCookieJar>(
+  (ref) => SourceCookieJar(),
+);
+
 final sourceHttpProvider = Provider<SourceHttp>(
-  (ref) => DioSourceHttp(ref.watch(dohResolverProvider)),
+  (ref) => DioSourceHttp(
+    ref.watch(dohResolverProvider),
+    cookieJar: ref.watch(sourceCookieJarProvider),
+  ),
 );
 
 final configImporterProvider = Provider<ConfigImporter>(

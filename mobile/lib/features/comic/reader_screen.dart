@@ -6,12 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/theme.dart';
 import '../../core/ui/skeleton.dart';
 import '../../sources/adapters/mangadex_adapter.dart';
 import '../../sources/models.dart';
 import '../../sources/providers.dart';
 import '../../sources/source_error.dart';
+import '../../sources/ui/challenge_webview_screen.dart';
 import '../../sources/ui/source_image.dart';
 import '../auth/providers.dart';
 import 'chapter_list.dart';
@@ -413,9 +416,49 @@ class _ReaderState extends ConsumerState<ReaderScreen> {
                 child: Skeleton(width: double.infinity, height: double.infinity),
               ),
               error: (error, _) => Center(
-                child: TextButton(
-                  onPressed: () => ref.invalidate(pagesProvider(key)),
-                  child: Text('$error\nCoba lagi', textAlign: TextAlign.center),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('$error', textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      if (error is ChallengeError) ...[
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () async {
+                            final ok = await openChallengeVerification(
+                              context,
+                              url: error.url,
+                              sourceName: widget.sourceId,
+                            );
+                            if (ok && mounted) {
+                              ref.invalidate(pagesProvider(key));
+                            }
+                          },
+                          icon: const Icon(Icons.shield_outlined),
+                          label: const Text('Verifikasi'),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: () => launchUrl(
+                            error.url,
+                            mode: LaunchMode.externalApplication,
+                          ),
+                          icon: const Icon(Icons.open_in_browser_rounded),
+                          label: const Text('Buka di browser'),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      TextButton(
+                        onPressed: () => ref.invalidate(pagesProvider(key)),
+                        child: const Text('Coba lagi'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               data: (list) {

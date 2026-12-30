@@ -10,6 +10,7 @@ import '../../core/app_version.dart';
 import '../source_error.dart';
 import 'challenge.dart';
 import 'doh_resolver.dart';
+import 'source_cookie_jar.dart';
 
 const _maxBytes = 10 * 1024 * 1024;
 const _maxRedirects = 5;
@@ -99,8 +100,12 @@ abstract class SourceHttp {
 }
 
 class DioSourceHttp implements SourceHttp {
-  DioSourceHttp(this._resolver, {HttpClientAdapter? adapter})
-      : _dio = Dio(BaseOptions(
+  DioSourceHttp(
+    this._resolver, {
+    HttpClientAdapter? adapter,
+    SourceCookieJar? cookieJar,
+  })  : _cookieJar = cookieJar,
+        _dio = Dio(BaseOptions(
           followRedirects: false,
           responseType: ResponseType.stream,
           validateStatus: (_) => true,
@@ -113,7 +118,28 @@ class DioSourceHttp implements SourceHttp {
   }
 
   final DohResolver _resolver;
+  final SourceCookieJar? _cookieJar;
   final Dio _dio;
+
+  Map<String, String> _withCookies(Uri url, Map<String, String> headers) {
+    final jar = _cookieJar;
+    if (jar == null) return headers;
+    final cookie = jar.cookieHeaderFor(url);
+    final ua = jar.userAgentFor(url);
+    if (cookie == null && ua == null) return headers;
+
+    final hasCookie = headers.keys.any((k) => k.toLowerCase() == 'cookie');
+    final hasUa = headers.keys.any((k) => k.toLowerCase() == 'user-agent');
+    if ((cookie == null || hasCookie) && (ua == null || hasUa)) {
+      return headers;
+    }
+
+    return {
+      if (cookie != null && !hasCookie) 'cookie': cookie,
+      if (ua != null && !hasUa) 'user-agent': ua,
+      ...headers,
+    };
+  }
 
   @override
   Future<SourceResponse> get(Uri url,
@@ -172,10 +198,10 @@ class DioSourceHttp implements SourceHttp {
           .postUri<ResponseBody>(
             url,
             data: body,
-            options: Options(headers: {
+            options: Options(headers: _withCookies(url, {
               'content-type': contentType,
               ...headers,
-            }),
+            })),
             cancelToken: cancel,
           )
           .timeout(_totalTimeout);
@@ -216,7 +242,7 @@ class DioSourceHttp implements SourceHttp {
       await _resolver.resolve(current.host);
       final response = await _dio.getUri<ResponseBody>(
         current,
-        options: Options(headers: headers),
+        options: Options(headers: _withCookies(current, headers)),
         cancelToken: cancel,
       );
       final data = response.data!;
