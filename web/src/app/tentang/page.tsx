@@ -45,7 +45,7 @@ export default async function About() {
           <div className="wrap grid items-center gap-10 md:grid-cols-[1.3fr_1fr]">
             <div>
               <h1 className="font-head text-4xl font-extrabold leading-tight sm:text-6xl">Baca manga, manhwa, dan komik di satu aplikasi</h1>
-              <p className="my-5 max-w-prose text-mute">Banyak sumber, bisa offline, dan pet yang tumbuh bersama bacaanmu.</p>
+              <p className="my-5 max-w-prose text-mute">Banyak sumber, bisa dibaca offline, dan naik level bersama bacaanmu.</p>
               <div className="flex flex-col items-start gap-3">
                 {release?.apk_universal_url ? (
                   <a href="/api/download?arch=universal" className="btn w-full max-w-xs"><Download size={18} />Download risuumik.apk</a>
@@ -65,7 +65,7 @@ export default async function About() {
 
         <section className="wrap">
           <h2 className="h2">Temui Risuu, teman bacamu</h2>
-          <p className="max-w-prose text-mute">Selesaikan chapter untuk mendapat 20 EXP, sampai 50 chapter per hari. Kamu naik level tiap 100 EXP, pet tiap 500 EXP.</p>
+          <p className="max-w-prose text-mute">Selesaikan chapter untuk mendapat 20 EXP, sampai 50 chapter per hari. Kamu naik level tiap 100 EXP.</p>
         </section>
 
         <section id="stats" className="wrap">
