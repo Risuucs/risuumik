@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'adapters/configurable_html_adapter.dart';
 import 'adapters/kiryuu_adapter.dart';
 import 'adapters/mangadex_adapter.dart';
+import 'adapters/shinigami_adapter.dart';
 import 'config/config_importer.dart';
 import 'config/source_config.dart';
 import 'config/source_store.dart';
@@ -109,15 +110,21 @@ final kiryuuAdapterProvider = Provider<KiryuuAdapter>(
   ),
 );
 
+final shinigamiAdapterProvider = Provider<ShinigamiAdapter>(
+  (ref) => ShinigamiAdapter(ref.watch(sourceHttpProvider)),
+);
+
 final allAdaptersProvider = Provider<List<ComicSourceAdapter>>((ref) {
   final http = ref.watch(sourceHttpProvider);
   final mangadex = ref.watch(mangaDexAdapterProvider);
   final kiryuu = ref.watch(kiryuuAdapterProvider);
+  final shinigami = ref.watch(shinigamiAdapterProvider);
   final installed = ref.watch(installedSourcesProvider).value ?? const [];
   final hasCustomKiryuu = installed.any((cfg) => cfg.id == 'kiryuu');
   return [
     mangadex,
     if (!hasCustomKiryuu) kiryuu,
+    shinigami,
     for (final cfg in installed)
       cfg.id == 'kiryuu'
           ? KiryuuAdapter(cfg, http)

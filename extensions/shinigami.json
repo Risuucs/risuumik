@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "shinigami",
+  "name": "Shinigami",
+  "language": "id",
+  "version": 1,
+  "baseUrl": "https://s2.shinigami.mx",
+  "apiBaseUrl": "https://api.shinigami.io/v1",
+  "portalUrl": "https://shinigami.to/",
+  "hostConfigUrl": "https://config.shinigami.gg/assets/config/web-host.json",
+  "headers": {
+    "Origin": "https://s2.shinigami.mx",
+    "Referer": "https://s2.shinigami.mx/",
+    "Accept-Language": "id-ID,id;q=0.9,en;q=0.8"
+  },
+  "endpoints": {
+    "latest": "/manga/list?type=project&page={page}&sort=latest&sort_order=desc",
+    "popular": "/manga/list?type=project&page={page}&sort=popularity&sort_order=desc",
+    "search": "/manga/list?q={query}&page={page}",
+    "detail": "/manga/detail/{manga_id}",
+    "chapters": "/chapter/{manga_id}/list?sort_by=chapter_number&sort_order=desc",
+    "pages": "/chapter/detail/{chapter_id}"
+  }
+}

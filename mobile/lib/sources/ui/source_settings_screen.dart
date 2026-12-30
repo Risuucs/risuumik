@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme.dart';
+import '../adapters/shinigami_adapter.dart';
 import '../net/doh_resolver.dart';
 import '../providers.dart';
 
@@ -16,6 +18,7 @@ class SourceSettingsScreen extends ConsumerWidget {
     final disabled = ref.watch(disabledSourceIdsProvider).value ?? const {};
     final mangadexOn = !disabled.contains('mangadex');
     final kiryuuOn = !disabled.contains('kiryuu');
+    final shinigamiOn = !disabled.contains('shinigami');
 
     return Scaffold(
       appBar: AppBar(
@@ -96,6 +99,33 @@ class SourceSettingsScreen extends ConsumerWidget {
                 onChanged: (on) => ref
                     .read(disabledSourceIdsProvider.notifier)
                     .setEnabled('kiryuu', on),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              title: const Text('Shinigami'),
+              subtitle: const Text('s2.shinigami.mx • id'),
+              onTap: () => context.push('/pengaturan/sumber/uji/shinigami'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Portal info domain Shinigami',
+                    icon: const Icon(Icons.open_in_new_rounded, size: 20),
+                    onPressed: () => launchUrl(
+                      Uri.parse(kShinigamiPortalUrl),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                  ),
+                  Switch(
+                    key: const Key('saklar-shinigami'),
+                    value: shinigamiOn,
+                    onChanged: (on) => ref
+                        .read(disabledSourceIdsProvider.notifier)
+                        .setEnabled('shinigami', on),
+                  ),
+                ],
               ),
             ),
           ),
