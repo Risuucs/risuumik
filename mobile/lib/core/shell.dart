@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/announcement/announcement_modal.dart';
 import '../features/auth/providers.dart';
+import '../features/update/update_checker.dart';
 import 'theme.dart';
 
 class AppShell extends ConsumerStatefulWidget {
@@ -19,8 +20,10 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) maybeShowAnnouncement(context, ref);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await maybeShowAnnouncement(context, ref);
+      if (mounted) await maybeShowUpdateDialog(context, ref);
     });
   }
 
