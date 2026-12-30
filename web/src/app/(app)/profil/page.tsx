@@ -1,6 +1,7 @@
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { BanNotice } from "@/components/BanNotice";
 import Link from "next/link";
+import { Suspense } from "react";
 import { CalendarDays, UsersRound, ShieldCheck, Smartphone } from "lucide-react";
 import { Guest } from "@/components/auth/Guest";
 import { SignOut } from "@/components/auth/SignOut";
