@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Megaphone, Pencil, Pin, Plus, Trash2 } from "lucide-react";
+import { AnnouncementsSkeleton } from "@/components/Skeletons";
 import {
   ANNOUNCEMENT_EMOJIS,
   type AnnouncementEmoji,
@@ -421,7 +422,7 @@ export function Announcements({
       )}
 
       {loading ? (
-        <p role="status" className="py-10 text-center text-sm text-mute">Memuat pengumuman...</p>
+        <AnnouncementsSkeleton />
       ) : initialError && items.length === 0 ? (
         <p role="alert" className="rounded-2xl border border-line bg-card p-6 text-center text-sm text-mute">
           Gagal memuat pengumuman. Periksa koneksi lalu muat ulang halaman.

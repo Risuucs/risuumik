@@ -55,10 +55,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/chat', builder: (context, state) => const ChatScreen()),
       GoRoute(
-        path: '/komunitas',
-        builder: (context, state) => CommunityScreen(
-          initialTab: state.uri.queryParameters['tab'],
-        ),
+        path: '/riwayat',
+        builder: (context, state) => const HistoryScreen(),
       ),
       GoRoute(
         path: '/u/:nomor',
@@ -126,8 +124,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           _branch('/', const HomeScreen()),
           _branch('/explore', const ExploreScreen()),
-          _branch('/riwayat', const HistoryScreen()),
           _branch('/koleksi', const LibraryScreen()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/komunitas',
+                builder: (context, state) => CommunityScreen(
+                  initialTab: state.uri.queryParameters['tab'],
+                ),
+              ),
+            ],
+          ),
           _branch('/profil', const ProfileScreen()),
         ],
       ),

@@ -1,5 +1,9 @@
 import { Suspense } from "react";
-import { RatingsSkeleton } from "@/components/Skeletons";
+import {
+  AnnouncementsSkeleton,
+  LeaderboardSkeleton,
+  RatingsSkeleton,
+} from "@/components/Skeletons";
 import { Announcements } from "@/components/community/Announcements";
 import { Chat } from "@/components/community/Chat";
 import { CommunityShell, type CommunityTab } from "@/components/community/CommunityShell";
@@ -31,9 +35,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
     <>
       <h1 className="mb-3 font-head text-2xl font-extrabold">Komunitas</h1>
       <CommunityShell active={tab}>
-        {tab === "info" ? <Suspense fallback={<p className="py-10 text-center text-sm text-mute">Memuat pengumuman...</p>}><AnnouncementsData /></Suspense>
+        {tab === "info" ? <Suspense fallback={<AnnouncementsSkeleton />}><AnnouncementsData /></Suspense>
           : tab === "obrolan" ? <Chat />
-          : tab === "leaderboard" ? <Suspense fallback={<p className="py-10 text-center text-sm text-mute">Memuat leaderboard...</p>}><LeaderboardData /></Suspense>
+          : tab === "leaderboard" ? <Suspense fallback={<LeaderboardSkeleton />}><LeaderboardData /></Suspense>
           : tab === "member" ? <MemberSearch />
           : <Suspense fallback={<RatingsSkeleton />}><Ratings /></Suspense>}
       </CommunityShell>

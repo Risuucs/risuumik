@@ -44,11 +44,7 @@ class CommunityScreen extends ConsumerWidget {
     }
     return DefaultTabController(
       length: 5,
-      initialIndex: initialTab == 'info'
-          ? 4
-          : initialTab == 'leaderboard'
-              ? 3
-              : communityTabIndex(initialTab),
+      initialIndex: communityTabIndex(initialTab),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Komunitas'),
@@ -56,22 +52,22 @@ class CommunityScreen extends ConsumerWidget {
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             tabs: [
-              Tab(text: 'Ulasan'),
-              Tab(text: 'Obrolan'),
-              Tab(text: 'Cari Member'),
               Tab(text: 'Leaderboard'),
               Tab(text: 'Info'),
+              Tab(text: 'Obrolan'),
+              Tab(text: 'Ulasan'),
+              Tab(text: 'Cari Member'),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            const ReviewsTab(),
-            chat,
-            // Ganti akun membuang hasil milik akun lama.
-            MemberSearch(key: ValueKey('cari-$userId'), viewerId: userId),
             LeaderboardTab(key: ValueKey('lb-$userId'), viewerId: userId),
             AnnouncementsTab(key: ValueKey('info-$userId'), viewerId: userId),
+            chat,
+            const ReviewsTab(),
+            // Ganti akun membuang hasil milik akun lama.
+            MemberSearch(key: ValueKey('cari-$userId'), viewerId: userId),
           ],
         ),
       ),

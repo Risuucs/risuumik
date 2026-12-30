@@ -94,13 +94,15 @@ abstract class AnnouncementsRepository {
 }
 
 class SupabaseAnnouncementsRepository implements AnnouncementsRepository {
-  SupabaseAnnouncementsRepository(this._client);
+  SupabaseAnnouncementsRepository([this._client]);
 
-  final SupabaseClient _client;
+  final SupabaseClient? _client;
+
+  SupabaseClient get _db => _client ?? Supabase.instance.client;
 
   @override
   Future<List<CommunityAnnouncement>> fetchAnnouncements() async {
-    final rows = await _client
+    final rows = await _db
         .from('community_announcements')
         .select()
         .order('is_pinned', ascending: false)
@@ -113,7 +115,7 @@ class SupabaseAnnouncementsRepository implements AnnouncementsRepository {
 
   @override
   Future<List<AnnouncementReactionRow>> fetchReactions() async {
-    final rows = await _client
+    final rows = await _db
         .from('announcement_reactions')
         .select('announcement_id,user_id,emoji');
     return (rows as List<dynamic>)
@@ -127,7 +129,7 @@ class SupabaseAnnouncementsRepository implements AnnouncementsRepository {
     String announcementId,
     String emoji,
   ) async {
-    final res = await _client.rpc<dynamic>(
+    final res = await _db.rpc<dynamic>(
       'toggle_announcement_reaction',
       params: {'p_announcement_id': announcementId, 'p_emoji': emoji},
     );
@@ -145,7 +147,7 @@ class SupabaseAnnouncementsRepository implements AnnouncementsRepository {
     String? imageUrl,
     required bool isPinned,
   }) async {
-    final row = await _client
+    final row = await _db
         .from('community_announcements')
         .insert({
           'author_id': authorId,
@@ -167,7 +169,7 @@ class SupabaseAnnouncementsRepository implements AnnouncementsRepository {
     String? imageUrl,
     required bool isPinned,
   }) async {
-    final row = await _client
+    final row = await _db
         .from('community_announcements')
         .update({
           'title': title,
@@ -184,12 +186,12 @@ class SupabaseAnnouncementsRepository implements AnnouncementsRepository {
 
   @override
   Future<void> deleteAnnouncement(String id) async {
-    await _client.from('community_announcements').delete().eq('id', id);
+    await _db.from('community_announcements').delete().eq('id', id);
   }
 }
 
 final announcementsRepositoryProvider = Provider<AnnouncementsRepository>(
-  (ref) => SupabaseAnnouncementsRepository(Supabase.instance.client),
+  (ref) => SupabaseAnnouncementsRepository(),
 );
 
 String _formatDate(DateTime dt) {

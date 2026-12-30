@@ -100,7 +100,7 @@ export function CommunityShell({ active, children }: { active: CommunityTab; chi
         </nav>
       </aside>
 
-      <div className="min-w-0">{children}</div>
+      <div key={active} className="enter min-w-0">{children}</div>
     </div>
   );
 }

@@ -18,13 +18,18 @@ void main() {
     expect(find.text('Belum ada sumber aktif'), findsOneWidget);
     expect(find.text('Semua'), findsOneWidget);
 
-    await buka('Riwayat');
-    expect(find.text('Belum ada riwayat'), findsOneWidget);
-
-    await buka('Koleksi');
+    await buka('Pustaka');
     expect(find.text('Favorit'), findsOneWidget);
+    expect(find.text('Riwayat'), findsOneWidget);
     expect(find.text('Diunduh'), findsOneWidget);
     expect(find.text('Status Baca'), findsOneWidget);
+
+    await buka('Komunitas');
+    expect(find.text('Leaderboard'), findsOneWidget);
+    expect(find.text('Info'), findsOneWidget);
+    expect(find.text('Obrolan'), findsOneWidget);
+    expect(find.text('Ulasan'), findsOneWidget);
+    expect(find.text('Cari Member'), findsOneWidget);
 
     await buka('Profil');
     expect(find.text('Masuk'), findsOneWidget);

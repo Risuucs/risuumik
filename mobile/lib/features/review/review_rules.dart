@@ -7,11 +7,14 @@ const kReviewsPageSize = 6;
 const kReviewBonusExp = 1000;
 const kReviewFilterChips = [0, 5, 4, 3, 2, 1];
 
-/// Urutan tab di `/komunitas`: Ulasan (0), Obrolan (1), Cari Member (2).
+/// Urutan tab di `/komunitas`:
+/// Leaderboard (0), Info (1), Obrolan (2), Ulasan (3), Cari Member (4).
 int communityTabIndex(String? tab) => switch (tab) {
-      'obrolan' => 1,
-      'member' => 2,
-      'ulasan' => 0,
+      'leaderboard' => 0,
+      'info' => 1,
+      'obrolan' => 2,
+      'ulasan' => 3,
+      'member' => 4,
       _ => 0,
     };
 

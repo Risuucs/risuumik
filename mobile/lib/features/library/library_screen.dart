@@ -11,6 +11,7 @@ import '../comic/comic_repository.dart';
 import '../comic/downloads.dart';
 import '../comic/providers.dart';
 import '../comic/reader_screen.dart';
+import '../history/history_screen.dart';
 
 class LibraryScreen extends StatelessWidget {
   const LibraryScreen({super.key});
@@ -18,13 +19,16 @@ class LibraryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Koleksi'),
+          title: const Text('Pustaka'),
           bottom: const TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               Tab(text: 'Favorit'),
+              Tab(text: 'Riwayat'),
               Tab(text: 'Diunduh'),
               Tab(text: 'Status Baca'),
             ],
@@ -33,6 +37,7 @@ class LibraryScreen extends StatelessWidget {
         body: const TabBarView(
           children: [
             _Favorites(),
+            HistoryListBody(),
             _Downloads(),
             _Favorites(byStatus: true),
           ],

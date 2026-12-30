@@ -53,8 +53,8 @@ class BottomBar extends StatelessWidget {
   static const _items = [
     (Icons.home_rounded, 'Beranda'),
     (Icons.explore_rounded, 'Explore'),
-    (Icons.history_rounded, 'Riwayat'),
-    (Icons.bookmarks_rounded, 'Koleksi'),
+    (Icons.bookmarks_rounded, 'Pustaka'),
+    (Icons.forum_rounded, 'Komunitas'),
     (Icons.person_rounded, 'Profil'),
   ];
   static const _middle = 2;

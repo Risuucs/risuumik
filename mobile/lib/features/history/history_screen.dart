@@ -9,17 +9,27 @@ import '../../sources/ui/cover_image.dart';
 import '../comic/providers.dart';
 import '../comic/reader_screen.dart';
 
-class HistoryScreen extends ConsumerWidget {
+class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Riwayat')),
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
-        child: _body(context, ref),
-      ),
+      body: const HistoryListBody(),
+    );
+  }
+}
+
+/// Isi daftar riwayat baca; dipakai oleh tab Riwayat di Pustaka dan `/riwayat`.
+class HistoryListBody extends ConsumerWidget {
+  const HistoryListBody({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      child: _body(context, ref),
     );
   }
 

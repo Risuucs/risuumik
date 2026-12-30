@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Trophy } from "lucide-react";
+import { LeaderboardSkeleton } from "@/components/Skeletons";
 import { TitleBadge } from "@/components/TitleBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import {
@@ -170,7 +171,7 @@ export function Leaderboard({ initialEntries = [], initialHasMore = false, initi
       </div>
 
       {loading ? (
-        <p role="status" className="py-10 text-center text-sm text-mute">Memuat leaderboard...</p>
+        <LeaderboardSkeleton />
       ) : failed && entries.length === 0 ? (
         <p role="alert" className="rounded-2xl border border-line bg-card p-6 text-center text-sm text-mute">
           Gagal memuat leaderboard. Periksa koneksi lalu muat ulang halaman.

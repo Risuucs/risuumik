@@ -83,9 +83,11 @@ abstract class LeaderboardRepository {
 }
 
 class SupabaseLeaderboardRepository implements LeaderboardRepository {
-  SupabaseLeaderboardRepository(this._client);
+  SupabaseLeaderboardRepository([this._client]);
 
-  final SupabaseClient _client;
+  final SupabaseClient? _client;
+
+  SupabaseClient get _db => _client ?? Supabase.instance.client;
 
   @override
   Future<List<LeaderboardEntry>> fetch({
@@ -93,7 +95,7 @@ class SupabaseLeaderboardRepository implements LeaderboardRepository {
     int offset = 0,
     bool includeDev = false,
   }) async {
-    final rows = await _client.rpc<List<dynamic>>(
+    final rows = await _db.rpc<List<dynamic>>(
       'get_exp_leaderboard',
       params: {
         'p_limit': limit.clamp(1, 50).toInt(),
@@ -109,7 +111,7 @@ class SupabaseLeaderboardRepository implements LeaderboardRepository {
 
   @override
   Future<LeaderboardEntry?> fetchMyRank({bool includeDev = false}) async {
-    final rows = await _client.rpc<List<dynamic>>(
+    final rows = await _db.rpc<List<dynamic>>(
       'get_my_leaderboard_rank',
       params: {'p_include_dev': includeDev},
     );
@@ -120,7 +122,7 @@ class SupabaseLeaderboardRepository implements LeaderboardRepository {
 
 /// Dapat di-override di tes widget tanpa harus mengubah `main.dart`.
 final leaderboardRepositoryProvider = Provider<LeaderboardRepository>(
-  (ref) => SupabaseLeaderboardRepository(Supabase.instance.client),
+  (ref) => SupabaseLeaderboardRepository(),
 );
 
 /// Tab Leaderboard Top EXP: Podium Top 3, daftar peringkat 4+, dan bar `KAMU`.

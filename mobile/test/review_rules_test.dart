@@ -21,9 +21,11 @@ PublicReview _rev(String id, int rating) => PublicReview(
 void main() {
   test('communityTabIndex memetakan query tab', () {
     expect(communityTabIndex(null), 0);
-    expect(communityTabIndex('ulasan'), 0);
-    expect(communityTabIndex('obrolan'), 1);
-    expect(communityTabIndex('member'), 2);
+    expect(communityTabIndex('leaderboard'), 0);
+    expect(communityTabIndex('info'), 1);
+    expect(communityTabIndex('obrolan'), 2);
+    expect(communityTabIndex('ulasan'), 3);
+    expect(communityTabIndex('member'), 4);
   });
 
   test('filterReviews, countReviewsForStar, ratingBarRatio, visibleReviews', () {

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown } from "lucide-react";
+import { ChatSkeleton } from "@/components/Skeletons";
 import { Composer, MESSAGE_COLUMNS, MessageList, type Message, type ReplyTarget } from "./Messages";
 import { Guest } from "@/components/auth/Guest";
 import { BanHint, BannedDialog } from "@/components/BanNotice";
@@ -196,7 +197,7 @@ export function Chat() {
     stopTypingTimerRef.current = setTimeout(clearTyping, 4000);
   }
 
-  if (user === undefined) return <div className="skeleton h-40 rounded-2xl" />;
+  if (user === undefined) return <section className="panel mx-auto max-w-xl"><ChatSkeleton /></section>;
   if (!user) {
     return (
       <Guest
@@ -268,7 +269,7 @@ export function Chat() {
           {failed ? (
             <p className="text-sm text-mute">Obrolan gagal dimuat.</p>
           ) : !items ? (
-            <p className="text-sm text-mute">Memuat obrolan...</p>
+            <ChatSkeleton />
           ) : !items.length ? (
             <p className="text-sm text-mute">Belum ada pesan.</p>
           ) : (
