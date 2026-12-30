@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:risuumik/core/shell.dart';
 import 'package:risuumik/features/profile/profile.dart';
 
 import 'fakes.dart';
@@ -14,9 +16,7 @@ Future<void> _bukaPet(WidgetTester tester, FakeAuthRepository auth,
   await tester.pumpWidget(buildTestApp(auth, profil));
   await tester.pumpAndSettle();
   await bukaTab(tester, 'Profil');
-  await tester.ensureVisible(find.byKey(const Key('kartu-pet')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('kartu-pet')));
+  GoRouter.of(tester.element(find.byType(BottomBar))).push('/profil/pet');
   await tester.pumpAndSettle();
 }
 

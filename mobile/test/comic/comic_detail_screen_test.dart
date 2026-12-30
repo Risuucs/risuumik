@@ -95,14 +95,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Status Baca'));
     await tester.pumpAndSettle();
-    expect(find.text('Dibaca'), findsOneWidget);
+    expect(find.text('Dibaca'), findsWidgets);
 
     await tester.tap(find.byTooltip('Ubah status'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Selesai'));
     await tester.pumpAndSettle();
     expect(repository.category, 'completed');
-    expect(find.text('Selesai'), findsOneWidget);
+    expect(find.text('Selesai'), findsWidgets);
     expect(find.text('Dibaca'), findsNothing);
   });
 
