@@ -15,5 +15,11 @@ export async function GET(req: Request) {
 
   // kena batas: tetap bisa unduh, hanya tidak dihitung
   if (await allowed(req, `download:${arch}`, 2, 3600)) await db.rpc("increment_download_count");
-  return Response.redirect(url, 302);
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: url,
+      "Cache-Control": "no-store, max-age=0",
+    },
+  });
 }

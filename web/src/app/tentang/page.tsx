@@ -6,7 +6,7 @@ import { Reviews } from "@/components/Reviews";
 import { Features, Preview } from "@/components/Tabs";
 import { db, type Review, type Stats } from "@/lib/public";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Aplikasi Android RisuuMik" };
 
 async function load() {
@@ -36,7 +36,7 @@ export default async function About() {
             <Link href="/">Baca komik</Link>
             {nav.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
           </div>
-          <a href="#download" className="btn ml-auto !py-2 md:ml-0">Download APK</a>
+          <a href={release?.apk_universal_url ? "/api/download?arch=universal" : "#download"} className="btn ml-auto !py-2 md:ml-0">Download APK</a>
         </nav>
       </header>
 
@@ -94,7 +94,7 @@ export default async function About() {
 
       <footer className="border-t border-cyan/20">
         <div className="wrap text-sm text-mute">
-          <a href="#download" className="btn mb-5">Download APK</a>
+          <a href={release?.apk_universal_url ? "/api/download?arch=universal" : "#download"} className="btn mb-5">Download APK</a>
           <p>RisuuMik menampilkan konten dari sumber pihak ketiga dan tidak menyimpan file komik di server sendiri. Hak cipta tetap milik pemiliknya.</p>
         </div>
       </footer>
