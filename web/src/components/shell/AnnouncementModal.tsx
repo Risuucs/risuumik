@@ -68,7 +68,7 @@ function Popup({ pathname, onDismiss }: { pathname: string; onDismiss: () => voi
           <p>Web masih dalam tahap pengembangan. Kritik dan saran silakan tuliskan di tab <span className="whitespace-nowrap">Komunitas &gt; Ulasan.</span></p>
           <div className="flex items-start gap-2.5 rounded-xl border border-[#60A5FA]/20 bg-lift p-3 text-mute">
             <Info size={16} aria-hidden className="mt-[3px] shrink-0 text-[#93C5FD]" />
-            <p>Daftar komik akan dilengkapi secara bertahap <span className="whitespace-nowrap">(Coming Soon).</span></p>
+            <p>Koleksi komik di versi APK lebih lengkap karena mendukung lebih banyak sumber. Unduh versi APK untuk pilihan bacaan yang lebih lengkap — daftar komik di web juga akan dilengkapi secara bertahap <span className="whitespace-nowrap">(Coming Soon).</span></p>
           </div>
         </div>
         <div className="flex flex-col-reverse gap-2.5 sm:grid sm:grid-cols-2 sm:gap-3">

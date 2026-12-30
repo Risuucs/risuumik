@@ -1,8 +1,7 @@
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { BanNotice } from "@/components/BanNotice";
 import Link from "next/link";
-import { Suspense } from "react";
-import { CalendarDays, Download, UsersRound, ShieldCheck, Smartphone } from "lucide-react";
+import { CalendarDays, UsersRound, ShieldCheck, Smartphone } from "lucide-react";
 import { Guest } from "@/components/auth/Guest";
 import { SignOut } from "@/components/auth/SignOut";
 import { LevelBar } from "@/components/profile/LevelBar";
@@ -14,7 +13,6 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { handleTag } from "@/lib/identity";
 import { profileHref } from "@/lib/social";
 import { accountAge, joinedDate } from "@/lib/level";
-import { db } from "@/lib/public";
 import { providers } from "@/lib/sources/registry";
 import { session } from "@/lib/supabase/server";
 
@@ -96,21 +94,14 @@ export default async function Page() {
       <EditProfile userId={user.id} name={p.username} handle={p.handle} avatarUrl={p.avatar_url} />
       <ScrollReveal><ReaderSettings sources={providers.map((s) => s.name)} /></ScrollReveal>
       <ScrollReveal><SignOut /></ScrollReveal>
-      <Suspense><Footer /></Suspense>
+      <Footer />
     </div>
   );
 }
 
-/** Tautan APK hanya tampil bila rilisnya benar-benar ada. */
-async function Footer() {
-  const release = await db?.from("app_releases").select("version, apk_universal_url").eq("is_latest", true).maybeSingle();
+function Footer() {
   return (
     <footer className="mt-6 space-y-3 text-center text-sm text-mute">
-      {release?.data?.apk_universal_url && (
-        <a href="/api/download?arch=universal" className="inline-flex items-center gap-2 font-bold text-cyan">
-          <Download size={16} />Unduh APK Android {release.data.version}
-        </a>
-      )}
       <p><Link href="/tentang" className="inline-flex items-center gap-2 underline"><Smartphone size={14} />Tentang aplikasi</Link></p>
       <p className="text-xs text-dim">RisuuMik menampilkan konten dari sumber pihak ketiga dan tidak menyimpan file komik sendiri.</p>
     </footer>

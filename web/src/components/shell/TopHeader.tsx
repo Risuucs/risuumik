@@ -1,20 +1,15 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { MessageCircle, Search, User } from "lucide-react";
+import { Download, Search, User } from "lucide-react";
 import { TopNav } from "./Nav";
 import { useScrollState } from "@/lib/useScrollState";
 
-const actions = [
-  ["/komik", "Cari", Search],
-  ["/komunitas", "Komunitas", MessageCircle],
-  ["/profil", "Profil", User],
-] as const;
-
 const ease = "motion-safe:transition-transform motion-safe:duration-[240ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]";
 
-export function TopHeader() {
+export function TopHeader({ hasApk = false }: { hasApk?: boolean }) {
   const { scrolled } = useScrollState();
+  const apkHref = hasApk ? "/api/download?arch=universal" : "/tentang#download";
   return (
     // Tinggi header tetap 56px agar konten tidak lompat; yang menyusut hanya tampilannya (44px).
     <header className="pointer-events-none sticky top-0 z-20">
@@ -27,11 +22,15 @@ export function TopHeader() {
         </Link>
         <TopNav />
         <nav aria-label="Pintasan" className="ml-auto flex">
-          {actions.map(([href, label, Icon]) => (
-            <Link key={href} href={href} aria-label={label} className="press grid size-11 place-items-center rounded-full text-mute hover:text-cyan">
-              <Icon size={22} />
-            </Link>
-          ))}
+          <Link href="/komik" aria-label="Cari" className="press grid size-11 place-items-center rounded-full text-mute hover:text-cyan">
+            <Search size={22} />
+          </Link>
+          <a href={apkHref} title="Unduh APK Android" aria-label="Unduh APK Android" className="press grid size-11 place-items-center rounded-full text-mute hover:text-cyan">
+            <Download size={22} />
+          </a>
+          <Link href="/profil" aria-label="Profil" className="press grid size-11 place-items-center rounded-full text-mute hover:text-cyan">
+            <User size={22} />
+          </Link>
         </nav>
       </div>
     </header>
