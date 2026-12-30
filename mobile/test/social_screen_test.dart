@@ -48,14 +48,16 @@ Future<void> _ketuk(WidgetTester tester, Finder finder) async {
 const _tombol = Key('ikuti-x');
 
 void main() {
-  testWidgets('kartu Beranda membuka Komunitas; tamu diajak masuk',
+  testWidgets('tab Komunitas membuka halaman Komunitas; tamu diajak masuk',
       (tester) async {
     await tester.pumpWidget(
         buildTestApp(FakeAuthRepository(), FakeProfileRepository()));
     await tester.pumpAndSettle();
-    await _ketuk(tester, find.byKey(const Key('kartu-komunitas')));
-    expect(find.text('Ulasan'), findsOneWidget);
+    await bukaTab(tester, 'Komunitas');
+    expect(find.text('Leaderboard'), findsOneWidget);
+    expect(find.text('Info'), findsOneWidget);
     expect(find.text('Obrolan'), findsOneWidget);
+    expect(find.text('Ulasan'), findsOneWidget);
     expect(find.text('Cari Member'), findsOneWidget);
     await _ketuk(tester, find.text('Obrolan'));
     expect(find.text('Masuk untuk ikut obrolan.'), findsOneWidget);
