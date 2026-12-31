@@ -30,102 +30,118 @@ class RankingStrip extends ConsumerStatefulWidget {
 
 class _RankingStripState extends ConsumerState<RankingStrip> {
   RankingTab _activeTab = RankingTab.recommended;
+  bool _hasLoadedAny = false;
 
   @override
   Widget build(BuildContext context) {
     final feedAsync = ref.watch(homeRankingProvider(_activeTab));
-    final usedFallback = feedAsync.value?.usedFallback ?? false;
+    final currentResult = feedAsync.value;
+    if (currentResult != null && currentResult.items.isNotEmpty) {
+      _hasLoadedAny = true;
+    }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Text(
-              'Peringkat',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            if (usedFallback) ...[
-              const SizedBox(width: 8),
-              const Text(
-                'MangaDex (darurat)',
-                style: TextStyle(fontSize: 11, color: AppColors.textDim),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 10),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
+    if (!_hasLoadedAny &&
+        !feedAsync.isLoading &&
+        !feedAsync.hasError &&
+        (currentResult == null || currentResult.items.isEmpty)) {
+      return const SizedBox.shrink();
+    }
+
+    final usedFallback = currentResult?.usedFallback ?? false;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              for (var i = 0; i < _kRankingTabs.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                _TabPill(
-                  label: _kRankingTabs[i].label,
-                  selected: _activeTab == _kRankingTabs[i].tab,
-                  onTap: () {
-                    final tab = _kRankingTabs[i].tab;
-                    if (_activeTab != tab) {
-                      setState(() => _activeTab = tab);
-                    }
-                  },
+              const Text(
+                'Peringkat',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              if (usedFallback) ...[
+                const SizedBox(width: 8),
+                const Text(
+                  'MangaDex (darurat)',
+                  style: TextStyle(fontSize: 11, color: AppColors.textDim),
                 ),
               ],
             ],
           ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: _kStripHeight,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            child: feedAsync.when<Widget>(
-              loading: () => _RankingSkeleton(
-                key: ValueKey('ranking-skeleton-${_activeTab.name}'),
-              ),
-              error: (error, _) => Center(
-                key: ValueKey('ranking-error-${_activeTab.name}'),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Gagal memuat peringkat.',
-                      style: TextStyle(color: AppColors.textMuted),
-                    ),
-                    TextButton(
-                      onPressed: () =>
-                          ref.invalidate(homeRankingProvider(_activeTab)),
-                      child: const Text('Coba lagi'),
-                    ),
-                  ],
-                ),
-              ),
-              data: (result) {
-                if (result.items.isEmpty) {
-                  return Center(
-                    key: ValueKey('ranking-empty-${_activeTab.name}'),
-                    child: const Text(
-                      'Belum ada peringkat untuk tab ini.',
-                      style: TextStyle(color: AppColors.textMuted),
-                    ),
-                  );
-                }
-                return ListView.separated(
-                  key: ValueKey('ranking-data-${_activeTab.name}'),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: result.items.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (context, index) => _RankedComicCard(
-                    rank: index + 1,
-                    comic: result.items[index],
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (var i = 0; i < _kRankingTabs.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  _TabPill(
+                    label: _kRankingTabs[i].label,
+                    selected: _activeTab == _kRankingTabs[i].tab,
+                    onTap: () {
+                      final tab = _kRankingTabs[i].tab;
+                      if (_activeTab != tab) {
+                        setState(() => _activeTab = tab);
+                      }
+                    },
                   ),
-                );
-              },
+                ],
+              ],
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: 12),
+          SizedBox(
+            height: _kStripHeight,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: feedAsync.when<Widget>(
+                loading: () => _RankingSkeleton(
+                  key: ValueKey('ranking-skeleton-${_activeTab.name}'),
+                ),
+                error: (error, _) => Center(
+                  key: ValueKey('ranking-error-${_activeTab.name}'),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Gagal memuat peringkat.',
+                        style: TextStyle(color: AppColors.textMuted),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            ref.invalidate(homeRankingProvider(_activeTab)),
+                        child: const Text('Coba lagi'),
+                      ),
+                    ],
+                  ),
+                ),
+                data: (result) {
+                  if (result.items.isEmpty) {
+                    return Center(
+                      key: ValueKey('ranking-empty-${_activeTab.name}'),
+                      child: const Text(
+                        'Belum ada peringkat untuk tab ini.',
+                        style: TextStyle(color: AppColors.textMuted),
+                      ),
+                    );
+                  }
+                  return ListView.separated(
+                    key: ValueKey('ranking-data-${_activeTab.name}'),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: result.items.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) => _RankedComicCard(
+                      rank: index + 1,
+                      comic: result.items[index],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

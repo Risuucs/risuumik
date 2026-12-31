@@ -21,12 +21,14 @@ class SpotlightCarousel extends ConsumerWidget {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 220),
       child: ref.watch(homeSpotlightProvider).when<Widget>(
-            loading: () => const _SpotlightSkeleton(
+            loading: () => const Padding(
               key: ValueKey('spotlight-skeleton'),
+              padding: EdgeInsets.only(top: 24),
+              child: _SpotlightSkeleton(),
             ),
             error: (error, _) => Padding(
               key: const ValueKey('spotlight-error'),
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.only(top: 24, bottom: 8),
               child: Row(
                 children: [
                   const Expanded(
@@ -46,10 +48,13 @@ class SpotlightCarousel extends ConsumerWidget {
               if (result.items.isEmpty) {
                 return const SizedBox.shrink(key: ValueKey('spotlight-empty'));
               }
-              return _SpotlightCoverflow(
+              return Padding(
                 key: const ValueKey('spotlight-data'),
-                items: result.items,
-                usedFallback: result.usedFallback,
+                padding: const EdgeInsets.only(top: 24),
+                child: _SpotlightCoverflow(
+                  items: result.items,
+                  usedFallback: result.usedFallback,
+                ),
               );
             },
           ),
@@ -58,7 +63,7 @@ class SpotlightCarousel extends ConsumerWidget {
 }
 
 class _SpotlightSkeleton extends StatelessWidget {
-  const _SpotlightSkeleton({super.key});
+  const _SpotlightSkeleton();
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +123,6 @@ class _SpotlightSkeleton extends StatelessWidget {
 
 class _SpotlightCoverflow extends StatefulWidget {
   const _SpotlightCoverflow({
-    super.key,
     required this.items,
     required this.usedFallback,
   });

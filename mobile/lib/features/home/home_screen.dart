@@ -41,9 +41,7 @@ class HomeScreen extends ConsumerWidget {
             ChatPreview(key: ValueKey('chat-$id'), userId: id),
             RecentReads(key: ValueKey('baca-$id')),
           ],
-          const SizedBox(height: 24),
           const SpotlightCarousel(),
-          const SizedBox(height: 24),
           const RankingStrip(),
           const SizedBox(height: 24),
           AnimatedSwitcher(
