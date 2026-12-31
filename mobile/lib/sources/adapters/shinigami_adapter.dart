@@ -19,7 +19,7 @@ const _maxChapterPages = 100;
 /// Adapter API JSON resmi yang digunakan frontend Shinigami (`s2.shinigami.mx`).
 /// Menggunakan [SourceHttp] sehingga cookie/User-Agent hasil verifikasi manual
 /// di `SourceCookieJar` otomatis ikut terkirim saat tersedia.
-class ShinigamiAdapter implements ComicSourceAdapter {
+class ShinigamiAdapter implements ComicSourceAdapter, RankingSource {
   ShinigamiAdapter(
     this._http, {
     Uri? apiBaseUrl,
@@ -136,6 +136,24 @@ class ShinigamiAdapter implements ComicSourceAdapter {
         'sort': 'popularity',
         'sort_order': 'desc',
       });
+
+  // Endpoint ranking periode khusus di api.shinigami.io/v1 belum terverifikasi;
+  // sementara gunakan fallback aman ke getPopular()/getLatestUpdates().
+  @override
+  Future<ComicList> getRanking(RankingTab tab, {int page = 1}) => switch (tab) {
+        RankingTab.recommended => getPopular(page: page),
+        RankingTab.daily => getLatestUpdates(page: page),
+        RankingTab.weekly => getPopular(page: page),
+        RankingTab.allTime => getPopular(page: page),
+      };
+
+  @override
+  Future<List<ComicSummary>> getSpotlight({int limit = 10}) async {
+    final safeLimit = limit < 0 ? 0 : limit;
+    if (safeLimit == 0) return const [];
+    final list = await getPopular(page: 1);
+    return list.items.take(safeLimit).toList(growable: false);
+  }
 
   @override
   Future<ComicList> searchComics(String query, {int page = 1}) => _fetchList({

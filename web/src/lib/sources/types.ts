@@ -4,6 +4,7 @@ export type ComicType = "manga" | "manhwa" | "manhua";
 export type ComicStatus = "ongoing" | "completed" | "hiatus" | "cancelled";
 export type ComicSort = "latest" | "popular" | "rating" | "title" | "relevance";
 export type ComicLanguage = "id" | "en";
+export type RankingTab = "recommended" | "daily" | "weekly" | "all_time";
 
 export interface ComicFilter {
   query?: string;
@@ -34,6 +35,11 @@ export interface ComicSummary {
 export interface ComicStats {
   rating: number | null;
   follows: number | null;
+}
+
+export interface RankedComic extends ComicSummary {
+  rating?: number | null;
+  follows?: number | null;
 }
 
 export interface Genre {
@@ -89,6 +95,10 @@ export interface ComicSourceProvider {
   /** Situs publik untuk atribusi, bila ada. */
   readonly website?: string;
   list(filter?: ComicFilter): Promise<Paged<ComicSummary>>;
+  /** Opsional: daftar unggulan untuk coverflow spotlight Beranda. */
+  getSpotlight?(limit?: number): Promise<ComicSummary[]>;
+  /** Opsional: daftar ranking per tab periode untuk strip ranking Beranda. */
+  getRanking?(tab: RankingTab, limit?: number): Promise<ComicSummary[]>;
   getGenres(): Promise<Genre[]>;
   /** Opsional: banyak chapter dalam satu permintaan, dikunci per ID komik. */
   getChaptersByIds?(chapterIds: string[], language?: ComicLanguage): Promise<Record<string, ChapterItem>>;
