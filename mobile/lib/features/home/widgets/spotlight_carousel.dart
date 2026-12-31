@@ -62,9 +62,9 @@ class _SpotlightSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Semantics(
+    return Semantics(
       label: 'Memuat sorotan',
-      child: Column(
+      child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Skeleton(width: 92, height: 18, radius: 6),
