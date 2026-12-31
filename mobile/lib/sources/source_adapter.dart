@@ -34,9 +34,8 @@ abstract class RankingSource {
 
 extension ComicSourceRankingX on ComicSourceAdapter {
   Future<ComicList> getRankingOrFallback(RankingTab tab, {int page = 1}) {
-    final self = this;
-    if (self is RankingSource) {
-      return self.getRanking(tab, page: page);
+    if (this is RankingSource) {
+      return (this as RankingSource).getRanking(tab, page: page);
     }
     return switch (tab) {
       RankingTab.recommended => getPopular(page: page),
@@ -49,9 +48,8 @@ extension ComicSourceRankingX on ComicSourceAdapter {
   Future<List<ComicSummary>> getSpotlightOrFallback({int limit = 10}) async {
     final safeLimit = limit < 0 ? 0 : limit;
     if (safeLimit == 0) return const [];
-    final self = this;
-    if (self is RankingSource) {
-      return self.getSpotlight(limit: safeLimit);
+    if (this is RankingSource) {
+      return (this as RankingSource).getSpotlight(limit: safeLimit);
     }
     final list = await getPopular(page: 1);
     return list.items.take(safeLimit).toList(growable: false);

@@ -9,15 +9,14 @@ import 'package:risuumik/sources/source_error.dart';
 class _FakeFeedAdapter implements ComicSourceAdapter {
   _FakeFeedAdapter(
     this.id, {
-    Future<ComicList> Function(int page)? onPopular,
-    Future<ComicList> Function(int page)? onLatest,
-  })  : _onPopular = onPopular,
-        _onLatest = onLatest;
+    this.onPopular,
+    this.onLatest,
+  });
 
   @override
   final String id;
-  final Future<ComicList> Function(int page)? _onPopular;
-  final Future<ComicList> Function(int page)? _onLatest;
+  final Future<ComicList> Function(int page)? onPopular;
+  final Future<ComicList> Function(int page)? onLatest;
 
   int popularCalls = 0;
   int latestCalls = 0;
@@ -46,16 +45,16 @@ class _FakeFeedAdapter implements ComicSourceAdapter {
   @override
   Future<ComicList> getPopular({int page = 1}) async {
     popularCalls++;
-    final onPopular = _onPopular;
-    if (onPopular != null) return onPopular(page);
+    final handler = onPopular;
+    if (handler != null) return handler(page);
     return const ComicList(items: []);
   }
 
   @override
   Future<ComicList> getLatestUpdates({int page = 1}) async {
     latestCalls++;
-    final onLatest = _onLatest;
-    if (onLatest != null) return onLatest(page);
+    final handler = onLatest;
+    if (handler != null) return handler(page);
     return const ComicList(items: []);
   }
 
