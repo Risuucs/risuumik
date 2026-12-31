@@ -14,7 +14,9 @@ import 'widgets/account_header.dart';
 import 'widgets/chat_preview.dart';
 import 'widgets/guest_invite.dart';
 import 'widgets/home_search.dart';
+import 'widgets/ranking_strip.dart';
 import 'widgets/recent_reads.dart';
+import 'widgets/spotlight_carousel.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -39,6 +41,10 @@ class HomeScreen extends ConsumerWidget {
             ChatPreview(key: ValueKey('chat-$id'), userId: id),
             RecentReads(key: ValueKey('baca-$id')),
           ],
+          const SizedBox(height: 24),
+          const SpotlightCarousel(),
+          const SizedBox(height: 24),
+          const RankingStrip(),
           const SizedBox(height: 24),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),

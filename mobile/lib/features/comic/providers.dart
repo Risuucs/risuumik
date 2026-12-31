@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../sources/adapters/mangadex_adapter.dart';
+import '../../sources/home_feed.dart';
 import '../../sources/models.dart';
 import '../../sources/providers.dart';
+import '../../sources/source_adapter.dart';
 import '../../sources/source_error.dart';
 import '../auth/providers.dart';
 import '../chat/chat_message.dart';
@@ -36,6 +38,22 @@ final homeComicsProvider = FutureProvider<HomeComics>(
     final popular = await mangadex.getPopular();
     final latest = await mangadex.getLatestUpdates();
     return (popular: popular.items, latest: latest.items);
+  },
+  retry: (retryCount, error) => null,
+);
+
+final homeSpotlightProvider = FutureProvider<HomeFeedResult>(
+  (ref) {
+    final active = ref.watch(activeAdaptersProvider);
+    return loadHomeSpotlight(active);
+  },
+  retry: (retryCount, error) => null,
+);
+
+final homeRankingProvider = FutureProvider.family<HomeFeedResult, RankingTab>(
+  (ref, tab) {
+    final active = ref.watch(activeAdaptersProvider);
+    return loadHomeRanking(active, tab);
   },
   retry: (retryCount, error) => null,
 );

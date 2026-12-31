@@ -21,6 +21,7 @@ import 'package:risuumik/features/comic/providers.dart';
 import 'package:risuumik/features/moderation/ban_rules.dart';
 import 'package:risuumik/features/moderation/moderation_providers.dart';
 import 'package:risuumik/features/moderation/moderation_repository.dart';
+import 'package:risuumik/sources/home_feed.dart';
 import 'package:risuumik/sources/models.dart';
 import 'package:risuumik/features/profile/avatar_image.dart';
 import 'package:risuumik/features/profile/avatar_picker.dart';
@@ -640,6 +641,12 @@ Widget buildTestApp(FakeAuthRepository auth, FakeProfileRepository profile,
       // Beranda tidak boleh memanggil jaringan di tes.
       homeComicsProvider.overrideWith(
         (ref) async => (popular: <ComicSummary>[], latest: <ComicSummary>[]),
+      ),
+      homeSpotlightProvider.overrideWith(
+        (ref) async => const HomeFeedResult(items: []),
+      ),
+      homeRankingProvider.overrideWith(
+        (ref, _) async => const HomeFeedResult(items: []),
       ),
       sourceStoreProvider.overrideWithValue(sourceStore ?? FakeSourceStore()),
       if (sourceHttp != null) sourceHttpProvider.overrideWithValue(sourceHttp),
