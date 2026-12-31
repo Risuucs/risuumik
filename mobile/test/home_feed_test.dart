@@ -114,8 +114,8 @@ void main() {
 
     expect(merged.map((e) => '${e.sourceId}:${e.slug}').toList(), [
       'shinigami:s1',
-      'kiryuu:k2',
       'shinigami:s2',
+      'kiryuu:k2',
     ]);
   });
 
