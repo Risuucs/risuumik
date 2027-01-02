@@ -65,9 +65,23 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
       isScrollControlled: true,
       builder: (sheet) => ExploreFilterSheet(
         query: ref.read(exploreQueryProvider),
-        activeSources: [for (final s in sources) s.name],
-        onSort: (sort) {
-          ref.read(exploreQueryProvider.notifier).setSort(sort);
+        activeSources: [
+          for (final s in sources) (id: s.id, name: s.name),
+        ],
+        onApply: (draft) {
+          ref.read(exploreQueryProvider.notifier).applyFilter(
+                sort: draft.sort,
+                type: draft.type,
+                status: draft.status,
+                language: draft.language,
+                selectedGenres: draft.selectedGenres,
+                activeSourceIds: draft.activeSourceIds,
+              );
+          if (_sourceId != null &&
+              draft.activeSourceIds.isNotEmpty &&
+              !draft.activeSourceIds.contains(_sourceId)) {
+            setState(() => _sourceId = null);
+          }
           Navigator.pop(sheet);
         },
       ),
@@ -77,14 +91,20 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(exploreProvider);
+    final query = ref.watch(exploreQueryProvider);
     ref.listen(exploreQueryProvider, (previous, next) {
       if (next.query == _search.text.trim()) return;
       _timer?.cancel();
       _search.text = next.query;
     });
-    // Sumber yang dipilih bisa saja baru dimatikan.
+    final visibleSources = state.filteredSources;
+    // Sumber yang dipilih bisa saja baru dimatikan atau disaring.
     final selected =
-        state.sources.any((s) => s.id == _sourceId) ? _sourceId : null;
+        visibleSources.any((s) => s.id == _sourceId) ? _sourceId : null;
+    final showGenreNote = query.selectedGenres.isNotEmpty &&
+        (selected == null
+            ? visibleSources.any((s) => s.id != 'mangadex')
+            : selected != 'mangadex');
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -101,6 +121,7 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
             ),
             ExploreSearchRow(
               controller: _search,
+              filterCount: query.activeFilterCount,
               onChanged: _onChanged,
               onSubmitted: _apply,
               onClear: () {
@@ -110,10 +131,21 @@ class _ExploreState extends ConsumerState<ExploreScreen> {
               onFilter: _openFilter,
             ),
             SourceChips(
-              sources: state.sources,
+              sources: visibleSources,
               selected: selected,
               onSelected: (id) => setState(() => _sourceId = id),
             ),
+            if (showGenreNote)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 6),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Filter genre penuh tersedia di MangaDex; sumber lain disaring dari metadata yang ada.',
+                    style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                  ),
+                ),
+              ),
             Expanded(
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),

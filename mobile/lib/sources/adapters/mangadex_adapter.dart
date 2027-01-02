@@ -36,6 +36,7 @@ class MangaDexAdapter implements ComicSourceAdapter {
   Future<void> _queue = Future.value();
   DateTime? _lastRequestAt;
   final _atHomeTimes = Queue<DateTime>();
+  Map<String, String>? _genreTagIds;
 
   @override
   String get id => 'mangadex';
@@ -90,10 +91,101 @@ class MangaDexAdapter implements ComicSourceAdapter {
     );
   }
 
+  /// Pencarian / daftar MangaDex dengan filter API lengkap (`originalLanguage[]`,
+  /// `status[]`, `availableTranslatedLanguage[]`, dan `includedTags[]`).
+  Future<ComicList> getFilteredComics(
+    ComicFilter filter, {
+    String orderKey = 'order[followedCount]',
+    String orderDir = 'desc',
+    int page = 1,
+  }) async {
+    final trimmed = filter.query.trim();
+    final originalLanguages = switch (filter.type?.toLowerCase()) {
+      'manga' => const ['ja'],
+      'manhwa' => const ['ko'],
+      'manhua' => const ['zh', 'zh-hk'],
+      _ => null,
+    };
+    final statuses = switch (filter.status?.toLowerCase()) {
+      'ongoing' => const ['ongoing'],
+      'completed' => const ['completed'],
+      _ => null,
+    };
+    final translatedLanguages = switch (filter.language?.toLowerCase()) {
+      'id' => const ['id'],
+      'en' => const ['en'],
+      _ => null,
+    };
+
+    List<String>? includedTagIds;
+    if (filter.genres.isNotEmpty) {
+      final tagMap = await _loadGenreTagIds();
+      final ids = <String>[];
+      for (final genre in filter.genres) {
+        final tagId = tagMap[genre.trim().toLowerCase()];
+        if (tagId != null && tagId.isNotEmpty && !ids.contains(tagId)) {
+          ids.add(tagId);
+        }
+      }
+      if (ids.isNotEmpty) includedTagIds = ids;
+    }
+
+    return _listManga(
+      page: page,
+      orderKey: orderKey,
+      orderDir: orderDir,
+      title: trimmed.isEmpty ? null : trimmed,
+      originalLanguages: originalLanguages,
+      statuses: statuses,
+      translatedLanguages: translatedLanguages,
+      includedTagIds: includedTagIds,
+    );
+  }
+
+  Future<Map<String, String>> _loadGenreTagIds() async {
+    final cached = _genreTagIds;
+    if (cached != null) return cached;
+    try {
+      final json = await _getJson(Uri.https(_apiHost, '/manga/tag'));
+      final data = _asList(json['data']);
+      final map = <String, String>{};
+      final fallback = <String, String>{};
+      for (final raw in data) {
+        final tag = _asMap(raw);
+        final tagId = _asString(tag?['id']);
+        final attrs = _asMap(tag?['attributes']);
+        final group = _asString(attrs?['group']);
+        final name = _asString(_asMap(attrs?['name'])?['en']) ??
+            _pickLocale(_asMap(attrs?['name']));
+        if (tagId == null || tagId.isEmpty || name == null || name.isEmpty) {
+          continue;
+        }
+        final key = name.trim().toLowerCase();
+        if (group == 'genre') {
+          map[key] = tagId;
+        } else {
+          fallback.putIfAbsent(key, () => tagId);
+        }
+      }
+      for (final entry in fallback.entries) {
+        map.putIfAbsent(entry.key, () => entry.value);
+      }
+      _genreTagIds = map;
+      return map;
+    } on SourceError {
+      return const {};
+    }
+  }
+
   Future<ComicList> _listManga({
     required int page,
     required String orderKey,
+    String orderDir = 'desc',
     String? title,
+    List<String>? originalLanguages,
+    List<String>? statuses,
+    List<String>? translatedLanguages,
+    List<String>? includedTagIds,
   }) async {
     final safePage = page < 1 ? 1 : page;
     final offset = (safePage - 1) * _listLimit;
@@ -106,8 +198,14 @@ class MangaDexAdapter implements ComicSourceAdapter {
       'offset': '$offset',
       'contentRating[]': const ['safe', 'suggestive'],
       'includes[]': const ['cover_art'],
-      orderKey: 'desc',
+      orderKey: orderDir,
       'title': ?title,
+      if (translatedLanguages != null) 'hasAvailableChapters': 'true',
+      if (originalLanguages != null) 'originalLanguage[]': originalLanguages,
+      if (statuses != null) 'status[]': statuses,
+      if (translatedLanguages != null)
+        'availableTranslatedLanguage[]': translatedLanguages,
+      if (includedTagIds != null) 'includedTags[]': includedTagIds,
     };
 
     final json = await _getJson(Uri.https(_apiHost, '/manga', query));
@@ -380,12 +478,28 @@ class MangaDexAdapter implements ComicSourceAdapter {
     if (mangaId == null || mangaId.isEmpty || title == null || title.isEmpty) {
       return null;
     }
+    final genres = <String>[];
+    for (final t in _asList(attrs?['tags'])) {
+      final tAttrs = _asMap(_asMap(t)?['attributes']);
+      final name = _asString(_asMap(tAttrs?['name'])?['en']) ??
+          _pickLocale(_asMap(tAttrs?['name']));
+      if (name != null && name.isNotEmpty) genres.add(name);
+    }
+    final languages = <String>[];
+    for (final lang in _asList(attrs?['availableTranslatedLanguages'])) {
+      final s = _asString(lang);
+      if (s != null && s.isNotEmpty) languages.add(s.toLowerCase());
+    }
     return ComicSummary(
       sourceId: id,
       slug: mangaId,
       title: title,
       cover: _coverUrl(mangaId, _asList(map?['relationships'])),
       latestChapter: _asString(attrs?['lastChapter']),
+      type: _comicType(_asString(attrs?['originalLanguage'])),
+      status: _asString(attrs?['status']),
+      genres: genres,
+      languages: languages,
     );
   }
 

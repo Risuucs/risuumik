@@ -106,6 +106,8 @@ class ShinigamiAdapter implements ComicSourceAdapter, RankingSource {
       if (slug.isEmpty || title.isEmpty) continue;
       final latestNum = entry['latest_chapter_number'];
       final latestLabel = latestNum != null ? 'Ch. $latestNum' : null;
+      final taxonomy = entry['taxonomy'];
+      final status = _mapStatus(entry['status']);
       items.add(
         ComicSummary(
           sourceId: id,
@@ -113,6 +115,10 @@ class ShinigamiAdapter implements ComicSourceAdapter, RankingSource {
           title: title,
           cover: _pickCover(entry),
           latestChapter: latestLabel,
+          type: _firstTaxonomyName(taxonomy, 'Format'),
+          status: status.isEmpty ? null : status,
+          genres: _taxonomyNames(taxonomy, 'Genre'),
+          languages: const ['id'],
         ),
       );
     }

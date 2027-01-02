@@ -11,6 +11,7 @@ class ExploreSearchRow extends StatelessWidget {
     required this.onSubmitted,
     required this.onClear,
     required this.onFilter,
+    this.filterCount = 0,
   });
 
   final TextEditingController controller;
@@ -18,12 +19,19 @@ class ExploreSearchRow extends StatelessWidget {
   final ValueChanged<String> onSubmitted;
   final VoidCallback onClear;
   final VoidCallback onFilter;
+  final int filterCount;
 
   @override
   Widget build(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(24),
       borderSide: const BorderSide(color: AppColors.border),
+    );
+    final filterButton = IconButton.outlined(
+      key: const Key('tombol-filter'),
+      tooltip: 'Filter',
+      onPressed: onFilter,
+      icon: const Icon(Icons.tune_rounded),
     );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -58,29 +66,44 @@ class ExploreSearchRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          IconButton.outlined(
-            tooltip: 'Filter',
-            onPressed: onFilter,
-            icon: const Icon(Icons.tune_rounded),
-          ),
+          if (filterCount > 0)
+            Badge(
+              label: Text('$filterCount'),
+              backgroundColor: AppColors.primary,
+              textColor: Colors.white,
+              child: filterButton,
+            )
+          else
+            filterButton,
         ],
       ),
     );
   }
 }
 
-/// Sheet filter & urutan Explore yang rapi mengikuti desain web.
+typedef ExploreFilterSource = ({String id, String name});
+
+typedef ExploreFilterDraft = ({
+  ExploreSort sort,
+  String? type,
+  String? status,
+  String? language,
+  List<String> selectedGenres,
+  List<String> activeSourceIds,
+});
+
+/// Sheet filter & urutan Explore yang lengkap mengikuti versi web.
 class ExploreFilterSheet extends StatefulWidget {
   const ExploreFilterSheet({
     super.key,
     required this.query,
-    required this.onSort,
+    required this.onApply,
     this.activeSources = const [],
   });
 
   final ExploreQuery query;
-  final ValueChanged<ExploreSort> onSort;
-  final List<String> activeSources;
+  final ValueChanged<ExploreFilterDraft> onApply;
+  final List<ExploreFilterSource> activeSources;
 
   @override
   State<ExploreFilterSheet> createState() => _ExploreFilterSheetState();
@@ -88,178 +111,362 @@ class ExploreFilterSheet extends StatefulWidget {
 
 class _ExploreFilterSheetState extends State<ExploreFilterSheet> {
   late ExploreSort _sort = widget.query.sort;
+  late String? _type = widget.query.type;
+  late String? _status = widget.query.status;
+  late String? _language = widget.query.language;
+  late final Set<String> _selectedGenres = {...widget.query.selectedGenres};
+  late final Set<String> _activeSourceIds = {...widget.query.activeSourceIds};
+
+  void _reset() {
+    setState(() {
+      _sort = ExploreSort.popular;
+      _type = null;
+      _status = null;
+      _language = null;
+      _selectedGenres.clear();
+      _activeSourceIds.clear();
+    });
+  }
+
+  void _toggleGenre(String genre) {
+    setState(() {
+      if (!_selectedGenres.add(genre)) {
+        _selectedGenres.remove(genre);
+      }
+    });
+  }
+
+  void _toggleSource(String id) {
+    setState(() {
+      if (!_activeSourceIds.add(id)) {
+        _activeSourceIds.remove(id);
+      }
+    });
+  }
+
+  bool get _hasNonMangaDexSelected {
+    if (widget.activeSources.isEmpty) return false;
+    final selected = _activeSourceIds.isEmpty
+        ? widget.activeSources
+        : [
+            for (final s in widget.activeSources)
+              if (_activeSourceIds.contains(s.id)) s,
+          ];
+    return selected.any((s) => s.id != 'mangadex');
+  }
 
   @override
   Widget build(BuildContext context) {
     final searching = widget.query.query.isNotEmpty;
     final still = MediaQuery.disableAnimationsOf(context);
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
+
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Text(
-                  'Filter & Urutan',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const Spacer(),
-                IconButton(
-                  tooltip: 'Tutup',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded,
-                      color: AppColors.textMuted),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const _SectionLabel('Urutan'),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _FilterPill(
-                  label: 'Populer',
-                  active: _sort == ExploreSort.popular,
-                  enabled: !searching,
-                  still: still,
-                  onTap: () => setState(() => _sort = ExploreSort.popular),
-                ),
-                _FilterPill(
-                  label: 'Terbaru',
-                  active: _sort == ExploreSort.latest,
-                  enabled: !searching,
-                  still: still,
-                  onTap: () => setState(() => _sort = ExploreSort.latest),
-                ),
-              ],
-            ),
-            if (searching) ...[
-              const SizedBox(height: 8),
-              const Text(
-                'Saat mencari, urutan ditentukan oleh sumber.',
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-              ),
-            ],
-            const SizedBox(height: 16),
-            const _SectionLabel('Tipe'),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _FilterPill(
-                  label: 'Semua Tipe',
-                  active: true,
-                  enabled: true,
-                  still: still,
-                  onTap: () {},
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const _SectionLabel('Status'),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _FilterPill(
-                  label: 'Semua Status',
-                  active: true,
-                  enabled: true,
-                  still: still,
-                  onTap: () {},
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const _SectionLabel('Bahasa'),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _FilterPill(
-                  label: 'Semua Bahasa',
-                  active: true,
-                  enabled: true,
-                  still: still,
-                  onTap: () {},
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const _SectionLabel('Sumber aktif'),
-            const SizedBox(height: 8),
-            if (widget.activeSources.isEmpty)
-              const Text(
-                'Belum ada sumber aktif.',
-                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-              )
-            else
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Column(
                 children: [
-                  for (final name in widget.activeSources)
-                    _FilterPill(
-                      label: name,
-                      active: true,
-                      enabled: true,
-                      still: still,
-                      onTap: () {},
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.border,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Text(
+                        'Filter & Urutan',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        tooltip: 'Tutup',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
-            const SizedBox(height: 16),
-            const _SectionLabel('Genre'),
-            const SizedBox(height: 8),
-            const Text(
-              'Filter genre, tipe, status, dan bahasa mengikuti dukungan masing-masing sumber.',
-              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
             ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: searching
-                        ? null
-                        : () => setState(() => _sort = ExploreSort.popular),
-                    child: const Text('Reset'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: searching ? () => Navigator.pop(context) : () => widget.onSort(_sort),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
+            const Divider(height: 1, color: AppColors.border),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _SectionLabel('Urutan'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _FilterPill(
+                          label: 'Populer',
+                          active: _sort == ExploreSort.popular,
+                          enabled: !searching,
+                          still: still,
+                          onTap: () =>
+                              setState(() => _sort = ExploreSort.popular),
+                        ),
+                        _FilterPill(
+                          label: 'Terbaru',
+                          active: _sort == ExploreSort.latest,
+                          enabled: !searching,
+                          still: still,
+                          onTap: () =>
+                              setState(() => _sort = ExploreSort.latest),
+                        ),
+                        _FilterPill(
+                          label: 'Rating tertinggi',
+                          active: _sort == ExploreSort.rating,
+                          enabled: !searching,
+                          still: still,
+                          onTap: () =>
+                              setState(() => _sort = ExploreSort.rating),
+                        ),
+                        _FilterPill(
+                          label: 'A–Z',
+                          active: _sort == ExploreSort.title,
+                          enabled: !searching,
+                          still: still,
+                          onTap: () =>
+                              setState(() => _sort = ExploreSort.title),
+                        ),
+                      ],
                     ),
-                    child: const Text('Terapkan'),
-                  ),
+                    if (searching) ...[
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Saat mencari, urutan ditentukan oleh sumber.',
+                        style:
+                            TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    const _SectionLabel('Tipe'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _FilterPill(
+                          label: 'Semua',
+                          active: _type == null,
+                          enabled: true,
+                          still: still,
+                          onTap: () => setState(() => _type = null),
+                        ),
+                        _FilterPill(
+                          label: 'Manga',
+                          active: _type == 'manga',
+                          enabled: true,
+                          still: still,
+                          onTap: () => setState(() => _type = 'manga'),
+                        ),
+                        _FilterPill(
+                          label: 'Manhwa',
+                          active: _type == 'manhwa',
+                          enabled: true,
+                          still: still,
+                          onTap: () => setState(() => _type = 'manhwa'),
+                        ),
+                        _FilterPill(
+                          label: 'Manhua',
+                          active: _type == 'manhua',
+                          enabled: true,
+                          still: still,
+                          onTap: () => setState(() => _type = 'manhua'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const _SectionLabel('Status'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _FilterPill(
+                          label: 'Semua',
+                          active: _status == null,
+                          enabled: true,
+                          still: still,
+                          onTap: () => setState(() => _status = null),
+                        ),
+                        _FilterPill(
+                          label: 'Ongoing',
+                          active: _status == 'ongoing',
+                          enabled: true,
+                          still: still,
+                          onTap: () => setState(() => _status = 'ongoing'),
+                        ),
+                        _FilterPill(
+                          label: 'Tamat',
+                          active: _status == 'completed',
+                          enabled: true,
+                          still: still,
+                          onTap: () => setState(() => _status = 'completed'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const _SectionLabel('Bahasa'),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _FilterPill(
+                          label: 'Semua',
+                          active: _language == null,
+                          enabled: true,
+                          still: still,
+                          onTap: () => setState(() => _language = null),
+                        ),
+                        _FilterPill(
+                          label: 'Indonesia',
+                          active: _language == 'id',
+                          enabled: true,
+                          still: still,
+                          onTap: () => setState(() => _language = 'id'),
+                        ),
+                        _FilterPill(
+                          label: 'Inggris',
+                          active: _language == 'en',
+                          enabled: true,
+                          still: still,
+                          onTap: () => setState(() => _language = 'en'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const _SectionLabel('Sumber aktif'),
+                    const SizedBox(height: 8),
+                    if (widget.activeSources.isEmpty)
+                      const Text(
+                        'Belum ada sumber aktif.',
+                        style:
+                            TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      )
+                    else
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _FilterPill(
+                            label: 'Semua',
+                            active: _activeSourceIds.isEmpty,
+                            enabled: true,
+                            still: still,
+                            onTap: () =>
+                                setState(() => _activeSourceIds.clear()),
+                          ),
+                          for (final source in widget.activeSources)
+                            _FilterPill(
+                              label: source.name,
+                              active: _activeSourceIds.contains(source.id),
+                              enabled: true,
+                              still: still,
+                              onTap: () => _toggleSource(source.id),
+                            ),
+                        ],
+                      ),
+                    const SizedBox(height: 16),
+                    _SectionLabel(
+                      _selectedGenres.isEmpty
+                          ? 'Genre'
+                          : 'Genre (${_selectedGenres.length})',
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final genre in kExploreGenres)
+                          _FilterPill(
+                            label: genre,
+                            active: _selectedGenres.contains(genre),
+                            enabled: true,
+                            still: still,
+                            onTap: () => _toggleGenre(genre),
+                          ),
+                      ],
+                    ),
+                    if (_hasNonMangaDexSelected) ...[
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Catatan: Filter genre penuh diterapkan oleh MangaDex. Sumber lain disaring dari metadata yang tersedia.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ],
+              ),
+            ),
+            const Divider(height: 1, color: AppColors.border),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('filter-reset'),
+                      onPressed: _reset,
+                      child: const Text('Reset'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      key: const Key('filter-terapkan'),
+                      onPressed: () {
+                        widget.onApply((
+                          sort: _sort,
+                          type: _type,
+                          status: _status,
+                          language: _language,
+                          selectedGenres: [
+                            for (final g in kExploreGenres)
+                              if (_selectedGenres.contains(g)) g,
+                          ],
+                          activeSourceIds: [
+                            for (final s in widget.activeSources)
+                              if (_activeSourceIds.contains(s.id)) s.id,
+                          ],
+                        ));
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                      ),
+                      child: const Text('Terapkan'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

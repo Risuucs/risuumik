@@ -7,6 +7,10 @@ class ComicSummary {
     required this.title,
     this.cover,
     this.latestChapter,
+    this.type,
+    this.status,
+    this.genres = const [],
+    this.languages = const [],
   });
 
   final String sourceId;
@@ -14,6 +18,48 @@ class ComicSummary {
   final String title;
   final Uri? cover;
   final String? latestChapter;
+
+  /// Opsional: `Manga`, `Manhwa`, atau `Manhua`.
+  final String? type;
+
+  /// Opsional: `ongoing`, `completed`, `hiatus`, atau `cancelled`.
+  final String? status;
+
+  /// Opsional: daftar nama genre dari sumber.
+  final List<String> genres;
+
+  /// Opsional: kode bahasa terjemahan yang tersedia (mis. `id`, `en`).
+  final List<String> languages;
+}
+
+class ComicFilter {
+  const ComicFilter({
+    this.query = '',
+    this.type,
+    this.status,
+    this.language,
+    this.genres = const [],
+  });
+
+  final String query;
+
+  /// `manga`, `manhwa`, atau `manhua`; null = semua.
+  final String? type;
+
+  /// `ongoing` atau `completed`; null = semua.
+  final String? status;
+
+  /// `id` atau `en`; null = semua.
+  final String? language;
+
+  /// Daftar nama genre (multi-select).
+  final List<String> genres;
+
+  bool get hasAny =>
+      type != null ||
+      status != null ||
+      language != null ||
+      genres.isNotEmpty;
 }
 
 class ComicDetail {
