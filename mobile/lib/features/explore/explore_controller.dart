@@ -492,7 +492,7 @@ class ExploreController extends Notifier<ExploreState> {
       );
     }
 
-    final ComicList raw;
+    ComicList raw;
     if (query.query.isNotEmpty) {
       raw = await source.searchComics(query.query, page: page);
     } else {

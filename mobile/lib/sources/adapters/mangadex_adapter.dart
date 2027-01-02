@@ -201,11 +201,10 @@ class MangaDexAdapter implements ComicSourceAdapter {
       orderKey: orderDir,
       'title': ?title,
       if (translatedLanguages != null) 'hasAvailableChapters': 'true',
-      if (originalLanguages != null) 'originalLanguage[]': originalLanguages,
-      if (statuses != null) 'status[]': statuses,
-      if (translatedLanguages != null)
-        'availableTranslatedLanguage[]': translatedLanguages,
-      if (includedTagIds != null) 'includedTags[]': includedTagIds,
+      'originalLanguage[]': ?originalLanguages,
+      'status[]': ?statuses,
+      'availableTranslatedLanguage[]': ?translatedLanguages,
+      'includedTags[]': ?includedTagIds,
     };
 
     final json = await _getJson(Uri.https(_apiHost, '/manga', query));
