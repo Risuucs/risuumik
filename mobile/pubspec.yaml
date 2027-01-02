@@ -1,7 +1,7 @@
 name: risuumik
 description: Aplikasi Android RisuuMik.
 publish_to: none
-version: 1.4.3+7
+version: 1.4.4+8
 
 
 environment:
